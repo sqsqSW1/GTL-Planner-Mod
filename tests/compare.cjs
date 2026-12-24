@@ -21,6 +21,6 @@ function compare(id,v){
 }
 setImmediate(()=>{
  compare('ptfe',call('view'));
- for(let id of ['platinum','radox'])compare(id,call('loadPresetPlan',id));
+ for(let id of ['platinum','radox','radoxClassic','radoxQft'])compare(id,call('loadPresetPlan',id));
  compare('full',call('import',read('resources/data/platinum_line_full.json')));
 });

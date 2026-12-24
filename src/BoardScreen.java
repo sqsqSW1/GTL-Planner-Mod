@@ -856,8 +856,8 @@ public final class BoardScreen extends Screen {
                 String eLabel=ec>0&&!s(d,"energyHatchId").isEmpty()?s(b.info,"energyHatchName")+" ×"+ec:"未配置";
                 String lLabel=lc>0&&!s(d,"laserHatchId").isEmpty()?s(b.info,"laserHatchName")+" ×"+lc:"未配置";
                 String mLabel=mc>0&&!s(d,"maintenanceHatchId").isEmpty()?s(b.info,"maintenanceHatchName")+" ×"+mc:"未配置";
-                row("能源仓 (0~2)    "+eLabel,GOLD,"选择能源仓型号与数量（最多 2 个），计入清单与一键下单",()->hatchPicker(b,"energy",2,true),ec>0?s(d,"energyHatchId"):null);
-                row("激光仓 (0~1)    "+lLabel,BLUE,"选择激光靶仓型号与数量（最多 1 个），计入清单与一键下单",()->hatchPicker(b,"laser",1,true),lc>0?s(d,"laserHatchId"):null);
+                row("能源仓 (0~2)    "+eLabel+(ec>0?(yes(b.info,"energySync")?" · 同步":" · 仅清单"):""),GOLD,"选择能源仓型号与数量（最多 2 个），计入清单与一键下单",()->hatchPicker(b,"energy",2,true),ec>0?s(d,"energyHatchId"):null);
+                row("激光仓 (0~1)    "+lLabel+(lc>0?(yes(b.info,"laserSync")?" · 同步":" · 仅清单"):""),BLUE,"选择激光靶仓型号与数量（最多 1 个），计入清单与一键下单",()->hatchPicker(b,"laser",1,true),lc>0?s(d,"laserHatchId"):null);
                 row("维护仓 (0~1)    "+mLabel,TEAL,"选择维护仓型号（最多 1 个），计入清单与一键下单",()->hatchPicker(b,"maintenance",1,false),mc>0?s(d,"maintenanceHatchId"):null);
                 if(yes(b.info,"supportsCoil")){
                     int cc=(int)num(d,"coilCount");
@@ -868,13 +868,17 @@ public final class BoardScreen extends Screen {
             }
             if(!yes(b.info,"fixed")){
                 row("电压等级    "+tier((int)num(d,"voltageTier")),()->choose("电压等级",arr(state,"tiers"),true,v->patch(b,"voltageTier",v)));
-                row("输入安培    "+s(d,"amps")+" A",()->choose("能源 / 激光仓安培",arr(state,"amps"),false,v->patch(b,"amps",v)));
-                row("并行上限    "+s(d,"parallelLimit"),()->choose("并行上限",arr(state,"parallel"),false,v->patch(b,"parallelLimit",v)));
+                row("总输入电流    "+s(d,"amps")+" A",()->choose("能源 / 激光仓安培",arr(state,"amps"),false,v->patch(b,"amps",v)));
+                if(yes(b.info,"parallel")){
+                    row("并行仓上限    "+s(d,"parallelLimit"),()->choose("并行上限",arr(state,"parallel"),false,v->patch(b,"parallelLimit",v)));
+                    row("自定义并行仓上限",()->number("并行仓设置值，至少 1",num(d,"parallelLimit"),n->patch(b,"parallelLimit",(int)Math.max(1,n))));
+                }
             }
             if(!yes(b.info,"multi")&&yes(b.info,"supportsCoil"))row("线圈    "+arr(state,"coils").get((int)num(d,"coilIndex")).getAsString(),()->coilPicker(b));
             row("锁定台数    "+(s(d,"pinnedCount").isEmpty()?"自动":s(d,"pinnedCount")),()->number("锁定机器台数  (0 解锁)",num(d,"pinnedCount"),n->patch(b,"pinnedCount",n==0?null:n)));
-            row("超频模式    "+s(d,"ocModeOverride"),()->choose("超频模式",new String[]{"auto","standard","perfect","none"},v->patch(b,"ocModeOverride",v)));
-            row("Subtick    "+(yes(d,"subtickEnabled")?"开":"关"),()->patch(b,"subtickEnabled",!yes(d,"subtickEnabled")));
+            if(yes(b.info,"multi"))row("每批可用配方套数    "+(num(d,"availableCrafts")>0?s(d,"availableCrafts"):"不限"),TEAL,
+                "按最少原料或输出空间折算完整套数，限制并行仓与亚刻并行。0 表示不限。超频规则由机型决定。",
+                ()->number("每批最多几套原料  (0 不限)",num(d,"availableCrafts"),n->patch(b,"availableCrafts",(int)n)),null);
             row("专用参数   /   激光仓、聚变、算力、星阵、太空电梯、转子…",()->special(b));
             for(var alt:arr(b.info,"alternatives")){
                 var a=alt.getAsJsonObject();
@@ -912,7 +916,7 @@ public final class BoardScreen extends Screen {
                 row("清除已选"+catName+"（设为 0 个）",RED,"从清单中移除此机器的"+catName,()->action("setHatch",b.id,cat,null,0,false),null);
                 if(maxCount==2&&!curId.isEmpty()){
                     int altCnt=curCnt==2?1:2;
-                    row("保持当前型号，数量改为 ×"+altCnt,TEAL,"",()->action("setHatch",b.id,cat,curId,altCnt,false),curId);
+                    row("保持当前型号，数量改为 ×"+altCnt,TEAL,"",()->action("setHatch",b.id,cat,curId,altCnt,yes(b.info,cat+"Sync")),curId);
                 }
             }
             if(!"maintenance".equals(cat)){
@@ -1024,7 +1028,10 @@ public final class BoardScreen extends Screen {
         row("载入示例   /   PTFE、铂系、拉多 X、完整铂系",()->{
             menu("新建示例方案");row("聚四氟乙烯 · PTFE 闭环",()->action("loadPresetPlan","ptfe"));
             row("铂系金属处理核心线",()->action("loadPresetPlan","platinum"));
-            row("UXV 拉多 X",()->action("loadPresetPlan","radox"));row("完整铂系产线 · 65 个机器节点",()->action("example"));
+            row("拉多 X · 七步并行回流",TEAL,"1440 L/s，使用大型机器。开机先备拉多 X 气，稳态补原油。",()->action("loadPresetPlan","radox"),null);
+            row("拉多 X · 双量子操纵者",BLUE,"1440 L/s，需外供其他原料和非消耗工具，详见节点。",()->action("loadPresetPlan","radoxQft"),null);
+            row("拉多 X · 旧版设备对照",()->action("loadPresetPlan","radoxClassic"));
+            row("完整铂系产线 · 65 个机器节点",()->action("example"));
         });
         row("重命名当前方案",()->ask("重命名",s(plan,"name"),v->{if(!v.isBlank())action("renamePlan",s(plan,"id"),v);}));
         row("复制当前方案",()->action("duplicatePlan",s(plan,"id")));
@@ -1097,7 +1104,7 @@ public final class BoardScreen extends Screen {
         row("一键为所有未配仓多方块自动补全默认仓室与线圈",BLUE,"按各多方块电压/结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->{pendingOpenBom=true;action("autoFillHatches",null,MultiblockThumb.knownCoilCounts());},null);
         row("复制完整建造与仓室清单",TEAL,"",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");},null);
 
-        String[][] cats={{"machine","机器本体"},{"energy","能源仓"},{"laser","激光仓"},{"maintenance","维护仓"},{"coil","线圈"}};
+        String[][] cats={{"machine","机器本体"},{"energy","能源仓"},{"laser","激光仓"},{"maintenance","维护仓"},{"coil","线圈"},{"parallel","并行控制仓"}};
         for(String[] cat:cats){
             List<JsonObject> group=new ArrayList<>();
             for(var el:bomItems){
@@ -1128,7 +1135,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()==1)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.1.2   /   快捷操作");
+        menu("GTL Planner  0.1.3   /   快捷操作");
         for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","机器卡片自动显示单方块 3D 图或完整的真 3D 成型多方块实机画面。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径。","工具栏「零流」按钮可切换零流量连线显示 / 淡化 / 隐藏（不删除连线）。","拖动输出到同种输入来连线，右键连线断开（折线全段均可拾取）。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。Ctrl + S 保存或重试。","B 打开建造与仓室清单。速率单位 /s /m /h /t 全局一致，流体标 L，电力始终 EU/t。"))info(line);
     }
     public void m_7400_(List<Path> paths){

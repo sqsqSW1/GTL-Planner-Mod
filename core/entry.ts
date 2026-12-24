@@ -3,7 +3,7 @@ import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
 import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics} from './engine/gtlPhysics';
-import {getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
+import {linkedPower,parallelHatch,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
 const mem=new Map(), key='gtl_planner_snapshot_v3';
 let lastSnapPlans:unknown, lastSnapActive:unknown, lastSnapStr='';
@@ -62,6 +62,9 @@ function view(){
    if(d.nodeType==='note'){info.name=d.title;continue}
    const r=resolveInputs(ds.recipesById.get(d.recipeId),d),m=ds.machinesById.get(d.machineId);
    info.name=d.customLabel||m?.n||d.machineId;
+   info.parallel=!!m?.supportsParallelHatch;
+   info.energySync=!!d.energyLinked&&d.energyLinked.id===d.energyHatchId&&d.energyLinked.count===d.energyHatchCount;
+   info.laserSync=!!d.laserLinked&&d.laserLinked.id===d.laserHatchId&&d.laserLinked.count===d.laserHatchCount;
    info.fixed=fixedTier(m);info.multi=!!m?.multi;info.supportsLaser=!!m&&laser(m);info.supportsCoil=!!m?.supportsCoil;info.circuit=r.cir;
    const coilObj=GTL_COILS[d.coilIndex]??GTL_COILS[0];
    if(m?.supportsCoil&&coilObj){
@@ -89,6 +92,8 @@ function view(){
      bom[label]=(bom[label]||0)+z.ceilMachineCount;
      addBomItem('machine',d.machineId,z.ceilMachineCount);
      if(m?.multi){
+       const ph=m.supportsParallelHatch&&d.parallelLimit>1?parallelHatch(d.parallelLimit):null;
+       if(ph&&ds.catalog.items[ph])addBomItem('parallel',ph,z.ceilMachineCount);
        if(d.energyHatchId&&(d.energyHatchCount??0)>0)addBomItem('energy',d.energyHatchId,z.ceilMachineCount*d.energyHatchCount);
        if(d.laserHatchId&&(d.laserHatchCount??0)>0)addBomItem('laser',d.laserHatchId,z.ceilMachineCount*d.laserHatchCount);
        if(d.maintenanceHatchId&&(d.maintenanceHatchCount??0)>0)addBomItem('maintenance',d.maintenanceHatchId,z.ceilMachineCount*d.maintenanceHatchCount);
@@ -96,7 +101,7 @@ function view(){
      }
    }
  }
- const catOrder:Record<string,number>={machine:0,energy:1,laser:2,maintenance:3,coil:4};
+ const catOrder:Record<string,number>={machine:0,energy:1,laser:2,maintenance:3,coil:4,parallel:5};
  const bomItems=[...bomItemMap.values()].sort((a,b)=>(catOrder[a.category]??9)-(catOrder[b.category]??9)||b.count-a.count||(a.id<b.id?-1:1));
  return {plan:p,solve:sol,detail,names,bom,bomItems,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
  tiers:VOLTAGE_TIERS.map(v=>v.name),coils:GTL_COILS.map(c=>c.name+' '+c.temperature+'K'),amps:AMP_PRESETS,parallel:PARALLEL_PRESETS};
@@ -167,7 +172,7 @@ function dispatch(op,a){
    if(cat==='energy'){
      patch.energyHatchId=count>0?hatchId:null;
      patch.energyHatchCount=Math.max(0,Math.min(2,Number(count)||0));
-     if(count>0)patch.hatchCount=Math.max(1,Math.min(2,Number(count)||1));
+
    }else if(cat==='laser'){
      patch.laserHatchId=count>0?hatchId:null;
      patch.laserHatchCount=Math.max(0,Math.min(1,Number(count)||0));
@@ -175,11 +180,18 @@ function dispatch(op,a){
      patch.maintenanceHatchId=count>0?hatchId:null;
      patch.maintenanceHatchCount=Math.max(0,Math.min(1,Number(count)||0));
    }else throw Error('未知仓室类型');
-   if(syncPower&&count>0&&hatchId&&!fixedTier(m)){
-     const opt=getHatchCatalog(ds.catalog).byId.get(hatchId);
-     if(opt&&(cat==='energy'||cat==='laser')){
-       patch.voltageTier=opt.tier;
-       patch.amps=opt.amps;
+   if(!Number.isInteger(count)||count<0||count>(cat==='energy'?2:1))throw Error('无效仓室数量');
+   if(count>0&&getHatchCatalog(ds.catalog).byId.get(hatchId)?.category!==cat)throw Error('仓室型号不匹配');
+   if((cat==='energy'||cat==='laser')&&!fixedTier(m)){
+     const d=node.data;
+     const key=cat+'Linked';
+     if((syncPower&&count>0)||(!count&&d[key])){
+       patch.energyLinked=d.energyLinked??null;
+       patch.laserLinked=d.laserLinked??null;
+       patch[key]=count>0?{id:hatchId,count}:null;
+       const supply=linkedPower({...d,...patch});
+       if(supply)Object.assign(patch,{voltageTier:supply.tier,amps:supply.amps,hatchCount:supply.count});
+       else if(!count)patch.hatchCount=1;
      }
    }
    s.updateMachineConfig(nodeId,patch);
@@ -202,6 +214,10 @@ function dispatch(op,a){
        continue;
      }
      const patch=suggestDefaultHatches(ds.catalog,m,n.data,liveCnt);
+     if(n.data.energyLinked||n.data.laserLinked){
+       // A parts-list refresh must not replace the physical supply being modelled.
+       for(const k of ['energyHatchId','energyHatchCount','laserHatchId','laserHatchCount'])delete patch[k];
+     }
      if(Object.keys(patch).length)patches.set(n.id,patch);
    }
    if(patches.size)s.applyHatches(patches);

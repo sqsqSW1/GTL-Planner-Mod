@@ -32,6 +32,7 @@ public class WorldHarness {
         }
         if(stage==1&&mc.f_91074_!=null&&JeiLink.runtime!=null&&mc.f_91080_==null){
             try{
+                MachineProbe.run(mc);
                 var ids=mc.f_91073_.m_7465_().m_44051_().stream().map(r->r.m_6423_().toString()).sorted().toList();
                 java.nio.file.Files.write(java.nio.file.Path.of("recipe-ids.txt"),ids);
                 for(var recipe:mc.f_91073_.m_7465_().m_44051_()){
@@ -91,7 +92,16 @@ public class WorldHarness {
             }
             shot(mc,stage++);return;
         }
-        if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("example");stage++;return;}
+        if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("loadPresetPlan","radox");stage=20;return;}
+        if(stage==20||stage==21){
+            if(mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
+                shot(mc,stage);
+                System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" saved="+BoardScreen.yes(b.state,"diskSaved"));
+                if(stage==20){b.action("loadPresetPlan","radoxQft");stage=21;}
+                else{b.action("example");stage=7;}
+            }
+            return;
+        }
         if(stage==7&&mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
             shot(mc,stage++);System.out.println("[WORLD] full count "+b.boxes.size()+" saved="+BoardScreen.yes(b.state,"diskSaved"));b.action("save");return;
         }

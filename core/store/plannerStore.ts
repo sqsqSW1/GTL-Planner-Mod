@@ -1,3 +1,4 @@
+import { linkedPower, suggestDefaultHatches } from '../engine/hatches';
 import { resolveInputs } from '../engine/materials';
 import { validatePlan } from './validation';
 import { create } from 'zustand';
@@ -140,7 +141,7 @@ export interface PlannerStore {
   deletePlan: (id: string) => void;
   importPlanJson: (jsonText: string) => { ok: boolean; error?: string };
   exportActivePlanJson: () => string;
-  loadPresetPlan: (preset: 'ptfe' | 'platinum' | 'radox') => void;
+  loadPresetPlan: (preset: 'ptfe' | 'platinum' | 'radox' | 'radoxClassic' | 'radoxQft') => void;
 
   // UI controls
   setRateUnit: (unit: RateUnit) => void;
@@ -209,7 +210,8 @@ export function buildMachineConfig(
     dataset.getDefaultMachineForRecipe(recipe, maxTier);
   if (!machine) throw Error('没有可用机型');
   const power = recipe.eu || recipe.eup || 0;
-  const neededPower = machine.ocProfile === 'gcym' ? Math.floor(power * 0.8) : power;
+  // GCyM checks the incoming tier before applying its 20% EU reduction.
+  const neededPower = power;
   const rt = getTierForVoltage(neededPower);
   const voltageTier = fixedTier(machine)
     ? machine.tier
@@ -297,7 +299,7 @@ function autoWireNodes(
 /**
  * Dynamically builds a real GTL 1.4.5.5 sample plan by searching actual recipes from the dataset.
  */
-function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 'radox'): SavedPlan {
+function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 'radox' | 'radoxClassic' | 'radoxQft'): SavedPlan {
   const byIdOrSearch = (
     preferredIds: string[],
     fallback?: () => CatalogRecipe | undefined,
@@ -415,25 +417,53 @@ function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 
       mode: 'output',
     });
   } else {
-    name = '示例 · UXV 拉多X (Radox) 聚合物核心线';
-    description =
-      '基于 GTL 1.4.5.5 真实后期配方：富集异氙回流 + 裂化拉多X + 蒸馏拉多X气 + 量子操纵者直出拉多X聚合物！';
-    const rPureX = byIdOrSearch(['gtceu:electrolyzer/purified_xenoxene']);
-    const rEnrichX = byIdOrSearch(['gtceu:mixer/enriched_xenoxene']);
-    const rCrack = byIdOrSearch(['gtceu:cracker/crackedradox']);
-    const rDistill = byIdOrSearch([
-      'gtceu:distillation_tower/radox_gas',
-      'gtceu:distillery/radox_gas_to_radox_gas',
-    ]);
-    const rQft = byIdOrSearch(['gtladditions:qft/radox_easy']);
-
-    pushRecipe(rPureX, 0, 300, 8, 4);
-    pushRecipe(rEnrichX, 420, 300, 9, 4);
-    pushRecipe(byIdOrSearch(['gtceu:pyrolyse_oven/rawradox1']), 840, 300, 10, 4);
-    pushRecipe(byIdOrSearch(['gtceu:distillation_tower/rawradox']), 1260, 300, 9, 4);
-    pushRecipe(rCrack, 1680, 300, 9, 16);
-    pushRecipe(rDistill, 2100, 300, 9, 16);
-    pushRecipe(rQft, 2520, 300, 14, 256);
+    const classic = preset === 'radoxClassic';
+    const direct = preset === 'radoxQft';
+    name = classic ? '拉多 X · 旧版设备对照' : direct ? '拉多 X · 双量子操纵者' : '拉多 X · 并行回流线';
+    description = direct
+      ? '外供异氙、不明液体、富快子时间流体、氧等离子体及氧化物等。制气需量子反常，不消耗。'
+      : '拉多 X 气分给富集工序和量子操纵者。启动需预存拉多 X 气，稳态需补充原油。';
+    // Each row specifies the controller and physical supply, never an assumed throughput.
+    // The LP derives every machine count from current recipe data, including the recycle.
+    const add = (recipe: string, machine: string, tier: number, amps: number,
+                 limit: number, count = 1, coil = 0) => {
+      const rid = recipe.includes(':') ? recipe : 'gtceu:' + recipe;
+      const r = dataset.recipesById.get(rid);
+      const m = dataset.machinesById.get('gtceu:' + machine);
+      if (!r || !m?.types.includes(r.t)) throw Error('拉多 X 示例缺少匹配机型或配方 ' + rid);
+      const cfg = buildMachineConfig(dataset, r, m.id);
+      Object.assign(cfg, {voltageTier: tier, amps, parallelLimit: limit, coilIndex: coil});
+      if (!classic) {
+        cfg.hatchCount = count;
+        cfg.amps = amps * count;
+        Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg));
+        if (cfg.energyHatchId) cfg.energyLinked = {id:cfg.energyHatchId, count:cfg.energyHatchCount!};
+        if (cfg.laserHatchId) cfg.laserLinked = {id:cfg.laserHatchId, count:cfg.laserHatchCount!};
+        const supply = linkedPower(cfg);
+        if (supply) Object.assign(cfg,{voltageTier:supply.tier,amps:supply.amps,hatchCount:supply.count});
+      }
+      nodes.push({id: uid('node'), type:'machineNode',position:{x:nodes.length*420,y:300},data:cfg});
+    };
+    if (direct) {
+      add('qft/radox_gas','qft',14,2,1);
+      add('qft/radox','qft',14,16,64);
+    } else if (classic) {
+      add('electrolyzer/purified_xenoxene','large_electrolyzer',8,4,16);
+      add('mixer/enriched_xenoxene','large_mixer',9,4,16);
+      add('pyrolyse_oven/rawradox1','pyrolyse_oven',10,4,1);
+      add('distillation_tower/rawradox','distillation_tower',9,4,1);
+      add('cracker/crackedradox','cracker',9,16,1);
+      add('distillation_tower/radox_gas','distillation_tower',9,16,1);
+      add('gtladditions:qft/radox_easy','qft',14,256,16);
+    } else {
+      add('electrolyzer/purified_xenoxene','large_electrolyzer',12,2,8192);
+      add('mixer/enriched_xenoxene','large_mixer',12,2,1024);
+      add('pyrolyse_oven/rawradox1','large_pyrolyse_oven',12,16,1024,2,13);
+      add('distillation_tower/rawradox','large_distillery',12,16,16384,2);
+      add('cracker/crackedradox','large_cracker',12,16,16384,2,13);
+      add('distillation_tower/radox_gas','large_distillery',12,4,4096);
+      add('gtladditions:qft/radox_easy','qft',14,16384,18);
+    }
 
     targets.push({
       key: 'fluid:gtceu:radox',
@@ -449,8 +479,9 @@ function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 
       position: { x: 420, y: -135 },
       data: {
         nodeType: 'note',
-        title: 'GTL UXV 拉多X 核心链',
-        body: '热解富集异氙得到粗制拉多X，蒸馏、裂化后将气体分给搅拌机和量子操纵者。启动需预存拉多X气，稳态需补充原油。',
+        title: name,
+        body: description + (classic ? ' 原始档位与普通单路机型，用于对照。' :
+          direct ? ' 两台主机不含上游制料设备。' : ' 先回流供搅拌，再供量子操纵者。每批满并行搅拌需 68,200 L 气。'),
         color: 'violet',
       },
     });
@@ -466,9 +497,9 @@ function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 
     updatedAt: Date.now(),
     version: 3,
     supply: {
-      ...(preset === 'radox' ? { 'fluid:gtceu:oil': 'external' as const } : {}),
+      ...(preset.startsWith('radox') && preset !== 'radoxQft' ? { 'fluid:gtceu:oil': 'external' as const } : {}),
       ...Object.fromEntries(
-        (preset === 'radox'
+        (preset === 'radoxQft' ? ['fluid:gtceu:radox_gas'] : preset.startsWith('radox')
           ? [
               'purified_xenoxene',
               'enriched_xenoxene',
@@ -875,6 +906,8 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               maintenanceHatchId: cfg.maintenanceHatchId,
               maintenanceHatchCount: cfg.maintenanceHatchCount,
               coilCount: cfg.coilCount,
+              ...((patch.amps != null || patch.voltageTier != null || patch.hatchCount != null)
+                ? {energyLinked:null, laserLinked:null} : {}),
               ...patch,
             },
           };

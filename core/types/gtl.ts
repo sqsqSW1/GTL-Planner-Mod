@@ -123,6 +123,7 @@ export interface MachineNodeConfig {
   machineId: string;
   voltageTier: number; // 0 (ULV) .. 14 (MAX)
   amps: number; // 1, 2, 4, 16, 64, 256, 1024, 4096...
+  availableCrafts?: number; // Complete input/output sets per cycle, 0 means unlimited
   parallelLimit: number; // Hatch parallel limit (1, 4, 16, 64, 256, 1024, ...)
   coilIndex: number; // 0..16 index into GTL_COILS
   coilCount?: number; // Number of coil blocks per machine for BOM / AE2 ordering (0 = omit from BOM)
@@ -131,6 +132,9 @@ export interface MachineNodeConfig {
   pinnedCount?: number | null; // If set, fixes machine count to this exact value
   inputChoices?: Record<number, string>;
   hatchCount?: number;
+  // Manual mode stores total amps. Linked mode reads each fitted hatch at its own voltage.
+  energyLinked?: {id:string; count:number} | null;
+  laserLinked?: {id:string; count:number} | null;
   energyHatchId?: string | null;
   energyHatchCount?: number;
   laserHatchId?: string | null;

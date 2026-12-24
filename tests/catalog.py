@@ -19,6 +19,8 @@ with Path('work/catalog-diff.csv').open('w',encoding='utf-8-sig',newline='') as 
  for ids,label,note in [(extra,'仅客户端','离线未收录，不能直接加入'),(missing,'仅离线','当前客户端路线隐藏，旧方案保留并提示'),(mismatch,'同 ID 异类型','按离线类型计算，机型与耗时待核对')]:
   for i in sorted(ids):
    writer.writerow([label,i,*types.get(i,('','')),offline.get(i,''),note])
+if any(types[i][0].startswith('gtceu:') for i in extra) or mismatch:
+ print('Review GTCEu or cooking changes against the pack snapshot')
 print(report)
 Path('work/missing.txt').write_text('\n'.join(sorted(missing)),encoding='utf8')
 Path('work/catalog-check.json').write_text(json.dumps(report,indent=2),encoding='utf8')

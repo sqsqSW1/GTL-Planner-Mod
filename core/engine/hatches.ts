@@ -168,6 +168,8 @@ export function getHatchCatalog(catalog: GtlCatalog): HatchCatalog {
 const DEFAULT_COIL_COUNTS: Record<string, number> = {
   'gtceu:electric_blast_furnace': 16,
   'gtceu:cracker': 16,
+  'gtceu:large_pyrolyse_oven': 72,
+  'gtceu:large_cracker': 84,
   'gtceu:alloy_blast_smelter': 16,
   'gtceu:vacuum_drying_furnace': 16,
   'gtceu:pyrolyse_oven': 9,
@@ -185,6 +187,29 @@ export function defaultCoilCount(machine: CatalogMachine | undefined): number {
   return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
 }
 
+// Only explicitly synchronized hatches affect physics. Legacy amps is a total.
+export function linkedPower(cfg: MachineNodeConfig) {
+  let tier = -1, count = 0, amps = 0, power = 0;
+  const terms: string[] = [];
+  for (const cat of ['energy', 'laser'] as const) {
+    const src = cat === 'energy' ? cfg.energyLinked : cfg.laserLinked;
+    if (!src) continue;
+    const {id, count:qty} = src;
+    const opt = parseHatchOption(id, '');
+    if (!opt || opt.category !== cat) continue;
+    if (opt.tier > tier) { tier = opt.tier; count = 0; }
+    if (opt.tier === tier) count += qty;
+    amps += opt.amps * qty;
+    power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
+    terms.push(qty + '×' + opt.tierName + ' ' + opt.amps + 'A');
+  }
+  return tier < 0 ? null : {tier, count:Math.min(2,count), amps, power, terms:terms.join(' + ')};
+}
+
+export function parallelHatch(limit:number) {
+  for(let i=5;i<TIER_KEYS.length;i++) if(limit<=4**(i-2)) return 'gtceu:'+TIER_KEYS[i]+'_parallel_hatch';
+}
+
 export function suggestDefaultHatches(
   catalog: GtlCatalog,
   machine: CatalogMachine | undefined,
@@ -195,6 +220,7 @@ export function suggestDefaultHatches(
   const hc = getHatchCatalog(catalog);
   const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
   const tk = TIER_KEYS[tier] ?? 'iv';
+  const amps = cfg.amps / (cfg.hatchCount ?? 1);
   const patch: Partial<MachineNodeConfig> = {};
 
   if ((cfg.amps ?? 4) >= 256) {
@@ -210,7 +236,7 @@ export function suggestDefaultHatches(
       patch.energyHatchCount = 0;
     }
   } else {
-    const targetAmps = cfg.amps >= 64 ? 64 : cfg.amps >= 16 ? 16 : cfg.amps >= 4 ? 4 : 2;
+    const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
     const candidateId =
       targetAmps === 64
         ? `gtceu:${tk}_substation_input_hatch_64a`
@@ -234,7 +260,15 @@ export function suggestDefaultHatches(
     hc.byId.get('gtceu:auto_maintenance_hatch') ??
     hc.byId.get('gtceu:maintenance_hatch') ??
     hc.maintenance[0];
-  if (maint) {
+  if (machine.id === 'gtceu:qft') {
+    // QFT's casing accepts a laser in addition to the normal energy input.
+    if (patch.laserHatchCount) {
+      patch.energyHatchId = 'gtceu:' + tk + '_energy_input_hatch';
+      patch.energyHatchCount = 1;
+    }
+    patch.maintenanceHatchId = null;
+    patch.maintenanceHatchCount = 0;
+  } else if (maint) {
     patch.maintenanceHatchId = maint.id;
     patch.maintenanceHatchCount = 1;
   }

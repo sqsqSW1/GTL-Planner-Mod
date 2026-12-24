@@ -21,6 +21,7 @@ def build(test=False):
  out.mkdir(exist_ok=True)
  src=[P('src/RuntimeEngine.java'),P('src/SimplexKernel.java'),P('tests/EngineTest.java')] if test else list(P('src').glob('*.java'))
  if not test and '--harness' in sys.argv:src.append(P('tests/WorldHarness.java' if '--world' in sys.argv else 'tests/Harness.java'))
+ if not test and '--harness' in sys.argv and '--world' in sys.argv:src.append(P('tests/MachineProbe.java'))
  if '--combined' in sys.argv:
   if test or '--harness' not in sys.argv or '--world' not in sys.argv:raise SystemExit('Use --harness --world --combined')
   src.append(P('tests/TransferQA.java'))

@@ -1,3 +1,4 @@
+import { getHatchCatalog, linkedPower } from '../engine/hatches';
 import { markFeedback } from '../engine/layout';
 import type { SavedPlan } from '../types/gtl';
 import type { GtlDataset } from '../engine/dataset';
@@ -48,8 +49,14 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
     );
     ids.add(n.id);
     if (d.nodeType === 'machine') {
-      const m = ds.machinesById.get(d.machineId),
-        r = ds.recipesById.get(d.recipeId);
+      const r = ds.recipesById.get(d.recipeId);
+      // Up to 0.1.2 all vanilla cooking recipes were assigned to the furnace.
+      if (d.machineId === 'minecraft:furnace' && r) {
+        if (r.t === 'minecraft:blasting') d.machineId = 'minecraft:blast_furnace';
+        if (r.t === 'minecraft:smoking') d.machineId = 'minecraft:smoker';
+        if (r.t === 'minecraft:campfire_cooking') d.machineId = 'minecraft:campfire';
+      }
+      const m = ds.machinesById.get(d.machineId);
       check(r && m && m.types.includes(r.t), '机型或配方不匹配 ' + d.recipeId);
       check(
         d.customLabel == null || typeof d.customLabel === 'string',
@@ -73,6 +80,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.coilIndex, 0, GTL_COILS.length - 1) &&
           int(d.coilCount ?? 0, 0, 65536) &&
           int(d.amps, 1, MAX_VALID_AMPS) &&
+          int(d.availableCrafts ?? 0, 0, 2147483647) &&
           int(d.parallelLimit, 1, 2147483647) &&
           (d.pinnedCount == null || rate(d.pinnedCount)) &&
           int(d.hatchCount ?? 1, 1, 2) &&
@@ -103,6 +111,15 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.rotorEfficiency ?? 1, 1),
         '机器参数不合法',
       );
+      for (const cat of ['energy','laser'] as const) {
+        const src = cat === 'energy' ? d.energyLinked : d.laserLinked;
+        if (src != null)
+          check(!fixedTier(m) && int(src.count,1,cat === 'energy' ? 2 : 1) &&
+            getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, '同步仓室无效');
+      }
+      const supply = linkedPower(d);
+      if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier &&
+        d.hatchCount === supply.count, '同步供电参数不匹配');
       for (const [index, id] of Object.entries(d.inputChoices ?? {}))
         check(r.ii?.[Number(index)]?.alts?.includes(id), '无效的替代材料');
       const actual = resolveInputs(r, d)!;

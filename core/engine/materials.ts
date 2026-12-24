@@ -12,7 +12,8 @@ export function indexIngredients(catalog: GtlCatalog, recipes: CatalogRecipe[]) 
     for (const i of r.ii ?? [])
       if (i.tag) {
         add(i.tag, i.id);
-        for (const alt of i.alts ?? []) add(i.tag, alt);
+        if (!r.t.startsWith('minecraft:') || r.t === 'minecraft:crafting')
+          for (const alt of i.alts ?? []) add(i.tag, alt);
       }
   const alias: Record<string, string[]> = {
     'forge:rods/wood': ['stick'],
@@ -114,7 +115,8 @@ export function indexIngredients(catalog: GtlCatalog, recipes: CatalogRecipe[]) 
   };
   for (const r of recipes) {
     const ii = r.ii;
-    if (!ii) continue;
+    if (!ii || r.t === 'minecraft:smelting' || r.t === 'minecraft:blasting' ||
+        r.t === 'minecraft:smoking' || r.t === 'minecraft:campfire_cooking') continue; // exact client ingredients
     for (let idx = 0; idx < ii.length; idx++) {
       const i = ii[idx];
       const tag = i.tag ?? (i.id.charCodeAt(0) === 35 ? i.id.slice(1) : '');

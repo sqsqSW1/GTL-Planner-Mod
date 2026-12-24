@@ -247,8 +247,7 @@ export class GtlDataset {
     const poweredList = baseList.filter((m) => {
       if (fixedTier(m) || !m.multi) return true;
       const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
-      const discount = m.ocProfile === 'gcym' ? 0.8 : m.ocProfile === 'processing_plant' ? 0.9 : 1;
-      return Math.floor(consumeEu * discount) <= maxV * maxAmps;
+      return consumeEu <= maxV * maxAmps;
     });
     return poweredList.length > 0 ? poweredList : baseList;
   }

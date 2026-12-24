@@ -1,3 +1,4 @@
+import { linkedPower } from './hatches';
 import type {
   CatalogMachine,
   CatalogRecipe,
@@ -379,10 +380,11 @@ export function computeMachinePhysics(
   const base = r.eu || 0,
     gen = r.eup || 0,
     d = Math.max(1, r.d || 1);
-  const tier = Math.min(14, Math.max(0, c.voltageTier)),
+  const supply = linkedPower(c);
+  const tier = supply?.tier ?? Math.min(14, Math.max(0, c.voltageTier)),
     v = getTierVoltage(tier);
-  const amps = c.amps,
-    power = v * amps,
+  const amps = supply?.amps ?? c.amps,
+    power = supply?.power ?? v * amps,
     rt = getTierForVoltage(base || gen);
   const steps: FormulaStep[] = [];
   const step = (label: string, expr: string) => steps.push({ label, expr });
@@ -442,8 +444,8 @@ export function computeMachinePhysics(
     profile = m.ocProfile,
     steam = profile === 'steam';
   const coil = GTL_COILS[c.coilIndex] ?? GTL_COILS[0];
-  const recipeTier = Number(r.data?.euTier ?? rt);
-  const dual = (c.hatchCount ?? 1) > 1;
+  const recipeTier = Math.max(Number(r.data?.euTier ?? rt), profile === 'gcym' ? rt : 0);
+  const dual = (supply?.count ?? c.hatchCount ?? 1) > 1;
   const mt = m.multi && !fusion(m) ? Math.min(14, tier + Number(dual)) : tier;
   p.chanceBoostTiers = Math.max(0, mt - Math.max(1, recipeTier));
   const required = Number(r.data?.ebf_temp || 0),
@@ -452,6 +454,10 @@ export function computeMachinePhysics(
   if (r.ii?.some((i) => i.inferred)) p.caution = '部分标签按物品目录推断，请核对游戏内 JEI';
   if (multiOnlyLaser(m) && amps < 256) return fail('需要激光仓，请设置对应总安培');
   if (profile === 'crafting' || r.t === 'minecraft:crafting' || r.t === 'minecraft:smelting') {
+    if (r.t === 'minecraft:campfire_cooking') {
+      step('营火', '点燃时四个烹饪槽同时工作，未计人工补料');
+      return finish(d, 4);
+    }
     step('无电力', '按数据库的单次时长估计，未计人工操作和燃料');
     return finish(d);
   }
@@ -555,7 +561,7 @@ export function computeMachinePhysics(
   if (gen) return fail('暂未校验双向能量配方');
   step(
     '供电',
-    formatExactInt(v) + ' V × ' + amps + ' A = ' + formatExactInt(power) + ' EU/t · 准入 ' + getTierName(mt),
+    (supply?.terms ?? (formatExactInt(v) + ' V × ' + amps + ' A')) + ' = ' + formatExactInt(power) + ' EU/t · 准入 ' + getTierName(mt),
   );
   if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
     return fail('并行设置超过 MAX 并行仓上限');
@@ -785,7 +791,11 @@ export function computeMachinePhysics(
   } else if (nano) maxPar = Math.min(64, c.swarmCount ?? 1) * 2 ** (nano - nt);
   else if (processing) maxPar = Math.max(1, 4 * mt - 1);
   else if (!isFusion && m.multi && m.supportsParallelHatch) maxPar = c.parallelLimit;
-  const par = Math.max(1, Math.min(maxPar, Math.floor(budget / eu)));
+  const stock = c.availableCrafts || Infinity;
+  const powerCap = Math.floor(budget / eu);
+  const par = Math.max(1, Math.min(maxPar, powerCap, stock));
+  if (maxPar > 1 || stock < Infinity)
+    step('并行限制', '机器 ' + maxPar + ' · 供电 ' + powerCap + (stock < Infinity ? ' · 每批 ' + stock : '') + ' → ' + par);
   eu *= par;
   if (par > 1) step('并行', par + ' 路 · 超频前 ' + formatExactInt(eu) + ' EU/t');
   if (fixedDurMulti) {
@@ -810,10 +820,11 @@ export function computeMachinePhysics(
     !(laserPlant && r.t !== 'gtceu:laser_engraver') &&
     m.multi &&
     (ebf || (profile !== 'standard' && profile !== 'perfect'));
-  let sub = 1;
+  let sub = 1, beforeSub = eu;
   while (p.ocCount < limit && eu * factor <= budget && sub < INT_MAX) {
     if (sub > 1 || ticks / speed < 1) {
       if (!subtick) break;
+      if (sub === 1) beforeSub = eu;
       sub *= speed;
     } else ticks /= speed;
     eu *= factor;
@@ -829,8 +840,20 @@ export function computeMachinePhysics(
     let mul = 1;
     for (let i = 0; i < reductions; i++) mul *= 0.95;
     eu = Math.max(1, Math.floor(eu * mul));
+    beforeSub = Math.max(1, Math.floor(beforeSub * mul));
     step('炉温节能', '超频后 × 0.95 ^ ' + reductions);
   }
+  // GTLCore RecipeModifierListMixin recalculates energy when only part of
+  // the requested sub-tick multiplier can fit in one inventory transaction.
+  if (sub > 1 && par * sub > stock) {
+    const applied = Math.floor(stock / par);
+    const extra = Math.ceil(Math.log(applied) / Math.log(speed));
+    eu = applied === 1 ? beforeSub : Math.round(factor ** extra * beforeSub * applied / sub);
+    step('每批限制', 'Subtick ×' + sub + ' → ×' + applied + ' · ' + stock + ' 套可用');
+    sub = applied;
+  }
+  if (cracker) step('裂化节能', '线圈等级 ' + coil.tier + ' · 超频后 EU/t × ' + Math.max(0, 100 - coil.tier * 10) + '% · 最少 1 EU/t');
+  if (pyro) step('热解耗时', '线圈等级 ' + coil.tier + (coil.tier ? ' · × 2 ÷ ' + (coil.tier + 1) : ' · × 4 ÷ 3'));
   if (cracker) eu = Math.max(1, Math.floor(eu * (1 - coil.tier * 0.1)));
   if (pyro)
     ticks = Math.max(1, Math.floor(coil.tier === 0 ? (ticks * 4) / 3 : (ticks * 2) / (coil.tier + 1)));

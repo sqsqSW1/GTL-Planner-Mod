@@ -19,7 +19,7 @@ public class EngineTest{
    try(RuntimeEngine engine=new RuntimeEngine(Path.of("work/cache"),"","")){
     e=engine;
     record("ptfe",cmd("view"));
-    for(String id:new String[]{"platinum","radox"})record(id,cmd("loadPresetPlan",id));
+    for(String id:new String[]{"platinum","radox","radoxClassic","radoxQft"})record(id,cmd("loadPresetPlan",id));
     JsonObject full=cmd("import",RuntimeEngine.resource("data/platinum_line_full.json"));
     record("full",full);
     req(full.getAsJsonObject("solve").getAsJsonObject("nodes").size()==65,"full");

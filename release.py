@@ -8,7 +8,7 @@ with zipfile.ZipFile(jar) as z:
  assert z.read('data/recipe-ids.txt').decode().splitlines()==sorted(r['id'] for r in json.loads(z.read('data/gtl-recipes.json')))
  assert all(not n.endswith('Test.class') and 'EditBench' not in n for n in z.namelist())
  assert z.testzip() is None
- assert not any("Harness" in n or 'EngineTest' in n or 'UiLogicTest' in n or 'TransferQA' in n or n.startswith(('work/','saves/','mods/')) for n in z.namelist())
+ assert not any("Harness" in n or 'EngineTest' in n or 'UiLogicTest' in n or 'TransferQA' in n or 'MachineProbe' in n or n.startswith(('work/','saves/','mods/')) for n in z.namelist())
  assert all(n in z.namelist() for n in ['META-INF/mods.toml','gtl/planner/JeiLink.class','data/gtl-recipes.json','notices/GTCB-MIT.txt','planner.js'])
  for tested in [P('work/gtlplanner-test.jar'),P('work/world-test.jar')]:
   if not tested.exists():continue

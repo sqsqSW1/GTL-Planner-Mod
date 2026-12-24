@@ -34,7 +34,7 @@ describe('GTL 1.4.5.5 · 本地导出数据', () => {
   it('does not choose discontinued machines and resolves common tag inputs', () => {
     const ds = data();
     expect(ds.catalog.meta.pack).toContain('1.4.5.5');
-    expect(ds.recipesById.size).toBe(59131);
+    expect(ds.recipesById.size).toBe(59132);
     expect(
       ds.recipes.filter((r) => ds.getDefaultMachineForRecipe(r)?.tips?.some((t) => t.includes('已废弃'))),
     ).toHaveLength(0);

@@ -3797,224 +3797,6 @@ var GTL = (() => {
     return { status, result: NaN, variables: [] };
   }
 
-  // core/engine/materials.ts
-  function indexIngredients(catalog, recipes) {
-    const tags = /* @__PURE__ */ new Map();
-    const add = (tag, id) => {
-      if (!catalog.items[id]) return;
-      if (!tags.has(tag)) tags.set(tag, /* @__PURE__ */ new Set());
-      tags.get(tag).add(id);
-    };
-    for (const r of recipes)
-      for (const i of r.ii ?? [])
-        if (i.tag) {
-          add(i.tag, i.id);
-          for (const alt of i.alts ?? []) add(i.tag, alt);
-        }
-    const alias = {
-      "forge:rods/wood": ["stick"],
-      "forge:gravel": ["gravel"],
-      "forge:basalt": ["basalt"],
-      "forge:gems/nether_quartz": ["quartz"],
-      "forge:storage_blocks/nether_quartz": ["quartz_block"],
-      "forge:gems/lapis": ["lapis_lazuli"],
-      "forge:gems/amethyst": ["amethyst_shard"],
-      "forge:dusts/blaze": ["blaze_powder"],
-      "forge:ender_pearls": ["ender_pearl"],
-      "forge:nether_stars": ["nether_star"],
-      "forge:slimeballs": ["slime_ball"],
-      "forge:feathers": ["feather"],
-      "forge:seeds": ["wheat_seeds", "beetroot_seeds", "melon_seeds", "pumpkin_seeds"],
-      "ae2:all_nether_quartz": ["quartz"],
-      "forge:glass_panes": ["glass_pane"]
-    };
-    for (const [tag, ids2] of Object.entries(alias)) for (const id of ids2) add(tag, "minecraft:" + id);
-    for (const [tag, id] of Object.entries({
-      "forge:marble": "gtceu:marble",
-      "forge:granite_red": "gtceu:red_granite",
-      "forge:storage_blocks/granite_red": "gtceu:red_granite",
-      "forge:storage_blocks/infinity": "avaritia:infinity",
-      "forge:ingots/wax": "minecraft:honeycomb",
-      "forge:storage_blocks/wax": "minecraft:honeycomb_block",
-      "ae2:all_quartz_dust": "ae2:certus_quartz_dust",
-      "ae2:metal_ingots": "minecraft:iron_ingot",
-      "forge:plates": "gtceu:iron_plate",
-      "forge:nuggets": "minecraft:iron_nugget",
-      "forge:tiny_dusts": "gtceu:tiny_iron_dust",
-      "forge:small_dusts": "gtceu:small_iron_dust"
-    }))
-      add(tag, id);
-    const forms = {
-      flawed_gems: "flawed_@_gem",
-      chipped_gems: "chipped_@_gem",
-      lenses: "@_glass_lens",
-      storage_blocks: "@_block",
-      ingots: "@_ingot",
-      plates: "@_plate",
-      dense_plates: "dense_@_plate",
-      double_plates: "double_@_plate",
-      rods: "@_rod",
-      "rods/long": "long_@_rod",
-      dusts: "@_dust",
-      small_dusts: "small_@_dust",
-      tiny_dusts: "tiny_@_dust",
-      nuggets: "@_nugget",
-      gears: "@_gear",
-      small_gears: "small_@_gear",
-      frames: "@_frame",
-      hot_ingots: "hot_@_ingot",
-      small_springs: "small_@_spring"
-    };
-    const PLANKS = /* @__PURE__ */ new Set([
-      "minecraft:oak_planks",
-      "minecraft:spruce_planks",
-      "minecraft:birch_planks",
-      "minecraft:jungle_planks",
-      "minecraft:acacia_planks",
-      "minecraft:dark_oak_planks",
-      "minecraft:cherry_planks",
-      "minecraft:mangrove_planks",
-      "minecraft:bamboo_planks",
-      "minecraft:crimson_planks",
-      "minecraft:warped_planks"
-    ]);
-    for (const id of Object.keys(catalog.items)) {
-      if (id.startsWith("gtceu:")) {
-        if (id.endsWith("_plate")) {
-          if (!id.startsWith("gtceu:dense_") && !id.startsWith("gtceu:double_")) add("forge:plates", id);
-        } else if (id.endsWith("_dust")) {
-          if (id.startsWith("gtceu:tiny_")) add("forge:tiny_dusts", id);
-          else if (id.startsWith("gtceu:small_")) add("forge:small_dusts", id);
-        } else if (id.endsWith("_nugget")) {
-          add("forge:nuggets", id);
-        } else if (id.endsWith("_crowbar")) {
-          add("forge:tools/crowbars", id);
-        }
-      } else if (id.startsWith("minecraft:")) {
-        if (PLANKS.has(id)) add("minecraft:planks", id);
-        else if (id.endsWith("_stained_glass")) add("forge:stained_glass", id);
-        else if (id.endsWith("_stained_glass_pane")) add("forge:stained_glass_panes", id);
-        else if (id.endsWith("_concrete")) add("forge:storage_blocks/concrete", id);
-      } else if (id.startsWith("kubejs:") && id.endsWith("_vein_essence")) {
-        add("kubjes:vein_essence", id);
-      }
-    }
-    const tagChoicesCache = /* @__PURE__ */ new Map();
-    const getChoices = (tag) => {
-      let arr = tagChoicesCache.get(tag);
-      if (!arr) {
-        const set = tags.get(tag);
-        arr = set ? Array.from(set) : [];
-        tagChoicesCache.set(tag, arr);
-      }
-      return arr;
-    };
-    for (const r of recipes) {
-      const ii = r.ii;
-      if (!ii) continue;
-      for (let idx = 0; idx < ii.length; idx++) {
-        const i = ii[idx];
-        const tag = i.tag ?? (i.id.charCodeAt(0) === 35 ? i.id.slice(1) : "");
-        if (!tag) continue;
-        if (i.id.charCodeAt(0) === 35 && tag.startsWith("forge:")) {
-          const p = tag.lastIndexOf("/");
-          const form = forms[tag.slice(6, p)];
-          if (form) {
-            const suffix = form.replace("@", tag.slice(p + 1));
-            const prevSize = tags.get(tag)?.size ?? 0;
-            add(tag, "gtceu:" + suffix);
-            add(tag, "gtladditions:" + suffix);
-            add(tag, "avaritia:" + suffix);
-            add(tag, "kubejs:" + suffix);
-            if ((tags.get(tag)?.size ?? 0) !== prevSize) tagChoicesCache.delete(tag);
-          }
-        }
-        const choices = getChoices(tag);
-        if (i.id.charCodeAt(0) === 35 && choices.length) {
-          i.tag = tag;
-          i.id = choices[0];
-          i.inferred = true;
-        }
-        if (choices.length > 1) i.alts = choices;
-      }
-    }
-  }
-  function resolveInputs(recipe, cfg) {
-    if (!recipe || !cfg.inputChoices) return recipe;
-    return {
-      ...recipe,
-      ii: recipe.ii?.map((ing, index) => {
-        const id = cfg.inputChoices?.[index];
-        return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
-      })
-    };
-  }
-
-  // core/engine/layout.ts
-  var import_dagre = __toESM(require_dagre(), 1);
-  function markFeedback(edges) {
-    const graph = /* @__PURE__ */ new Map();
-    return edges.map((e) => {
-      if (e.data.resourceKind === "power") return e;
-      const pending = [e.target], seen = /* @__PURE__ */ new Set();
-      while (pending.length) {
-        const id = pending.pop();
-        if (seen.has(id)) continue;
-        seen.add(id);
-        if (id === e.source) break;
-        for (const to of graph.get(id) ?? []) pending.push(to);
-      }
-      const isCycle = seen.has(e.source);
-      if (!isCycle) {
-        if (!graph.has(e.source)) graph.set(e.source, []);
-        graph.get(e.source).push(e.target);
-      }
-      return isCycle === !!e.data.isCycle ? e : { ...e, data: { ...e.data, isCycle } };
-    });
-  }
-  function autoLayoutPlan(nodes, edges) {
-    const g = new import_dagre.default.graphlib.Graph();
-    g.setDefaultEdgeLabel(() => ({}));
-    g.setGraph({
-      rankdir: "LR",
-      nodesep: 68,
-      ranksep: 130,
-      edgesep: 30,
-      marginx: 40,
-      marginy: 40
-    });
-    const layoutNodes = nodes.filter((n) => n.type !== "noteNode");
-    const noteNodes = nodes.filter((n) => n.type === "noteNode");
-    for (const n of layoutNodes) {
-      const isCollapsedMachine = n.data.nodeType === "machine" && n.data.collapsed;
-      g.setNode(n.id, {
-        width: n.measured?.width || (n.type === "machineNode" ? 360 : 220),
-        height: n.measured?.height || (n.type === "machineNode" ? isCollapsedMachine ? 92 : 220 : 100)
-      });
-    }
-    for (const e of edges) {
-      if (e.data?.isCycle) continue;
-      if (g.hasNode(e.source) && g.hasNode(e.target) && e.source !== e.target) {
-        g.setEdge(e.source, e.target);
-      }
-    }
-    import_dagre.default.layout(g);
-    const repositioned = layoutNodes.map((n) => {
-      const pos = g.node(n.id);
-      if (!pos) return n;
-      const w = pos.width;
-      const h = pos.height;
-      return {
-        ...n,
-        position: {
-          x: Math.round(pos.x - w / 2),
-          y: Math.round(pos.y - h / 2)
-        }
-      };
-    });
-    return [...repositioned, ...noteNodes];
-  }
-
   // core/engine/gtlPhysics.ts
   var VOLTAGE_TIERS = [
     {
@@ -4309,8 +4091,9 @@ var GTL = (() => {
   function computeMachinePhysics(r, m, c) {
     if (m) m = machineRules(m);
     const base = r.eu || 0, gen = r.eup || 0, d = Math.max(1, r.d || 1);
-    const tier = Math.min(14, Math.max(0, c.voltageTier)), v = getTierVoltage(tier);
-    const amps = c.amps, power = v * amps, rt = getTierForVoltage(base || gen);
+    const supply = linkedPower(c);
+    const tier = supply?.tier ?? Math.min(14, Math.max(0, c.voltageTier)), v = getTierVoltage(tier);
+    const amps = supply?.amps ?? c.amps, power = supply?.power ?? v * amps, rt = getTierForVoltage(base || gen);
     const steps = [];
     const step = (label, expr) => steps.push({ label, expr });
     const p = {
@@ -4359,8 +4142,8 @@ var GTL = (() => {
       return fail("\u673A\u578B\u56FA\u5B9A\u4E3A " + getTierName(m.tier) + "\uFF0C\u8BF7\u91CD\u65B0\u9009\u673A");
     const id = m.id, profile = m.ocProfile, steam = profile === "steam";
     const coil = GTL_COILS[c.coilIndex] ?? GTL_COILS[0];
-    const recipeTier = Number(r.data?.euTier ?? rt);
-    const dual = (c.hatchCount ?? 1) > 1;
+    const recipeTier = Math.max(Number(r.data?.euTier ?? rt), profile === "gcym" ? rt : 0);
+    const dual = (supply?.count ?? c.hatchCount ?? 1) > 1;
     const mt = m.multi && !fusion(m) ? Math.min(14, tier + Number(dual)) : tier;
     p.chanceBoostTiers = Math.max(0, mt - Math.max(1, recipeTier));
     const required = Number(r.data?.ebf_temp || 0), temp = coil.temperature + 100 * Math.max(0, mt - 2);
@@ -4368,6 +4151,10 @@ var GTL = (() => {
     if (r.ii?.some((i) => i.inferred)) p.caution = "\u90E8\u5206\u6807\u7B7E\u6309\u7269\u54C1\u76EE\u5F55\u63A8\u65AD\uFF0C\u8BF7\u6838\u5BF9\u6E38\u620F\u5185 JEI";
     if (multiOnlyLaser(m) && amps < 256) return fail("\u9700\u8981\u6FC0\u5149\u4ED3\uFF0C\u8BF7\u8BBE\u7F6E\u5BF9\u5E94\u603B\u5B89\u57F9");
     if (profile === "crafting" || r.t === "minecraft:crafting" || r.t === "minecraft:smelting") {
+      if (r.t === "minecraft:campfire_cooking") {
+        step("\u8425\u706B", "\u70B9\u71C3\u65F6\u56DB\u4E2A\u70F9\u996A\u69FD\u540C\u65F6\u5DE5\u4F5C\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u8865\u6599");
+        return finish(d, 4);
+      }
       step("\u65E0\u7535\u529B", "\u6309\u6570\u636E\u5E93\u7684\u5355\u6B21\u65F6\u957F\u4F30\u8BA1\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u64CD\u4F5C\u548C\u71C3\u6599");
       return finish(d);
     }
@@ -4447,7 +4234,7 @@ var GTL = (() => {
     if (gen) return fail("\u6682\u672A\u6821\u9A8C\u53CC\u5411\u80FD\u91CF\u914D\u65B9");
     step(
       "\u4F9B\u7535",
-      formatExactInt(v) + " V \xD7 " + amps + " A = " + formatExactInt(power) + " EU/t \xB7 \u51C6\u5165 " + getTierName(mt)
+      (supply?.terms ?? formatExactInt(v) + " V \xD7 " + amps + " A") + " = " + formatExactInt(power) + " EU/t \xB7 \u51C6\u5165 " + getTierName(mt)
     );
     if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
       return fail("\u5E76\u884C\u8BBE\u7F6E\u8D85\u8FC7 MAX \u5E76\u884C\u4ED3\u4E0A\u9650");
@@ -4626,7 +4413,11 @@ var GTL = (() => {
     } else if (nano) maxPar = Math.min(64, c.swarmCount ?? 1) * 2 ** (nano - nt);
     else if (processing) maxPar = Math.max(1, 4 * mt - 1);
     else if (!isFusion && m.multi && m.supportsParallelHatch) maxPar = c.parallelLimit;
-    const par = Math.max(1, Math.min(maxPar, Math.floor(budget / eu)));
+    const stock = c.availableCrafts || Infinity;
+    const powerCap = Math.floor(budget / eu);
+    const par = Math.max(1, Math.min(maxPar, powerCap, stock));
+    if (maxPar > 1 || stock < Infinity)
+      step("\u5E76\u884C\u9650\u5236", "\u673A\u5668 " + maxPar + " \xB7 \u4F9B\u7535 " + powerCap + (stock < Infinity ? " \xB7 \u6BCF\u6279 " + stock : "") + " \u2192 " + par);
     eu *= par;
     if (par > 1) step("\u5E76\u884C", par + " \u8DEF \xB7 \u8D85\u9891\u524D " + formatExactInt(eu) + " EU/t");
     if (fixedDurMulti) {
@@ -4640,10 +4431,11 @@ var GTL = (() => {
     const factor = isFusion ? 2 : 4;
     const speed = nano ? 2 ** (1 + nano - nt) : ebf || chem || profile === "perfect_subtick" || profile === "perfect" ? 4 : 2;
     const subtick = !isFusion && !nano && !cracker && !pyro && !(laserPlant && r.t !== "gtceu:laser_engraver") && m.multi && (ebf || profile !== "standard" && profile !== "perfect");
-    let sub = 1;
+    let sub = 1, beforeSub = eu;
     while (p.ocCount < limit && eu * factor <= budget && sub < INT_MAX) {
       if (sub > 1 || ticks / speed < 1) {
         if (!subtick) break;
+        if (sub === 1) beforeSub = eu;
         sub *= speed;
       } else ticks /= speed;
       eu *= factor;
@@ -4659,8 +4451,18 @@ var GTL = (() => {
       let mul = 1;
       for (let i = 0; i < reductions; i++) mul *= 0.95;
       eu = Math.max(1, Math.floor(eu * mul));
+      beforeSub = Math.max(1, Math.floor(beforeSub * mul));
       step("\u7089\u6E29\u8282\u80FD", "\u8D85\u9891\u540E \xD7 0.95 ^ " + reductions);
     }
+    if (sub > 1 && par * sub > stock) {
+      const applied = Math.floor(stock / par);
+      const extra = Math.ceil(Math.log(applied) / Math.log(speed));
+      eu = applied === 1 ? beforeSub : Math.round(factor ** extra * beforeSub * applied / sub);
+      step("\u6BCF\u6279\u9650\u5236", "Subtick \xD7" + sub + " \u2192 \xD7" + applied + " \xB7 " + stock + " \u5957\u53EF\u7528");
+      sub = applied;
+    }
+    if (cracker) step("\u88C2\u5316\u8282\u80FD", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + " \xB7 \u8D85\u9891\u540E EU/t \xD7 " + Math.max(0, 100 - coil.tier * 10) + "% \xB7 \u6700\u5C11 1 EU/t");
+    if (pyro) step("\u70ED\u89E3\u8017\u65F6", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + (coil.tier ? " \xB7 \xD7 2 \xF7 " + (coil.tier + 1) : " \xB7 \xD7 4 \xF7 3"));
     if (cracker) eu = Math.max(1, Math.floor(eu * (1 - coil.tier * 0.1)));
     if (pyro)
       ticks = Math.max(1, Math.floor(coil.tier === 0 ? ticks * 4 / 3 : ticks * 2 / (coil.tier + 1)));
@@ -4668,6 +4470,458 @@ var GTL = (() => {
     p.cwuPerSec *= par * sub;
     step("\u5355\u53F0", formatExactInt(eu) + " EU/t \xB7 " + ticks + " t");
     return finish(ticks, par, sub);
+  }
+
+  // core/engine/hatches.ts
+  var TIER_MAP = {
+    ulv: 0,
+    lv: 1,
+    mv: 2,
+    hv: 3,
+    ev: 4,
+    iv: 5,
+    luv: 6,
+    zpm: 7,
+    uv: 8,
+    uhv: 9,
+    uev: 10,
+    uiv: 11,
+    uxv: 12,
+    opv: 13,
+    max: 14
+  };
+  var TIER_KEYS = [
+    "ulv",
+    "lv",
+    "mv",
+    "hv",
+    "ev",
+    "iv",
+    "luv",
+    "zpm",
+    "uv",
+    "uhv",
+    "uev",
+    "uiv",
+    "uxv",
+    "opv",
+    "max"
+  ];
+  var MAINT_ORDER = [
+    "gtceu:maintenance_hatch",
+    "gtceu:configurable_maintenance_hatch",
+    "gtceu:auto_maintenance_hatch",
+    "gtceu:auto_configuration_maintenance_hatch",
+    "gtceu:cleaning_maintenance_hatch",
+    "gtceu:cleaning_configuration_maintenance_hatch",
+    "gtceu:cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:sterile_cleaning_maintenance_hatch",
+    "gtceu:sterile_configuration_cleaning_maintenance_hatch",
+    "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:law_cleaning_maintenance_hatch",
+    "gtceu:law_configuration_cleaning_maintenance_hatch",
+    "gtceu:law_cleaning_gravity_configuration_maintenance_hatch"
+  ];
+  var cache = /* @__PURE__ */ new WeakMap();
+  function parseHatchOption(id, name) {
+    const local = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+    if (local.includes("maintenance_hatch")) {
+      const orderIdx = MAINT_ORDER.indexOf(id);
+      return {
+        id,
+        name,
+        category: "maintenance",
+        tier: orderIdx >= 0 ? orderIdx : 99,
+        tierName: "",
+        amps: 0,
+        wireless: false
+      };
+    }
+    if (local.includes("laser_target_hatch")) {
+      const m = local.match(/^([a-z]+)_(\d+)a_(?:wireless_)?laser_target_hatch$/);
+      if (!m || !(m[1] in TIER_MAP)) return null;
+      const tier = TIER_MAP[m[1]];
+      return {
+        id,
+        name,
+        category: "laser",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? m[1].toUpperCase(),
+        amps: Number(m[2]),
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    if (local.includes("energy_input_hatch") || local.includes("substation_input_hatch")) {
+      let tierStr = "";
+      let amps = 2;
+      let m = local.match(/^([a-z]+)_energy_input_hatch(?:_(\d+)a)?$/);
+      if (m) {
+        tierStr = m[1];
+        amps = m[2] ? Number(m[2]) : 2;
+      } else if (m = local.match(/^([a-z]+)_substation_input_hatch_(\d+)a$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else if (m = local.match(/^([a-z]+)_(\d+)a_wireless_energy_input_hatch$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else {
+        return null;
+      }
+      if (!(tierStr in TIER_MAP)) return null;
+      const tier = TIER_MAP[tierStr];
+      return {
+        id,
+        name,
+        category: "energy",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? tierStr.toUpperCase(),
+        amps,
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    return null;
+  }
+  function getHatchCatalog(catalog) {
+    const hit = cache.get(catalog);
+    if (hit) return hit;
+    const energy = [];
+    const laser2 = [];
+    const maintenance = [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const id in catalog.items) {
+      if (!id.includes("energy_input_hatch") && !id.includes("substation_input_hatch") && !id.includes("laser_target_hatch") && !id.includes("maintenance_hatch")) {
+        continue;
+      }
+      const item = catalog.items[id];
+      const opt = parseHatchOption(id, item.n || id);
+      if (!opt) continue;
+      byId.set(id, opt);
+      if (opt.category === "energy") energy.push(opt);
+      else if (opt.category === "laser") laser2.push(opt);
+      else maintenance.push(opt);
+    }
+    energy.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    laser2.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    maintenance.sort((a, b) => a.tier - b.tier || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const res = { energy, laser: laser2, maintenance, byId };
+    cache.set(catalog, res);
+    return res;
+  }
+  var DEFAULT_COIL_COUNTS = {
+    "gtceu:electric_blast_furnace": 16,
+    "gtceu:cracker": 16,
+    "gtceu:large_pyrolyse_oven": 72,
+    "gtceu:large_cracker": 84,
+    "gtceu:alloy_blast_smelter": 16,
+    "gtceu:vacuum_drying_furnace": 16,
+    "gtceu:pyrolyse_oven": 9,
+    "gtceu:multi_smelter": 8,
+    "gtceu:chemical_plant": 27,
+    "gtceu:large_chemical_plant": 27,
+    "gtceu:petrochemical_plant": 27,
+    "gtceu:mega_blast_furnace": 192,
+    "gtceu:mega_alloy_blast_smelter": 192,
+    "gtceu:advanced_multi_smelter": 16
+  };
+  function defaultCoilCount(machine) {
+    if (!machine?.supportsCoil) return 0;
+    return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
+  }
+  function linkedPower(cfg) {
+    let tier = -1, count = 0, amps = 0, power = 0;
+    const terms = [];
+    for (const cat of ["energy", "laser"]) {
+      const src = cat === "energy" ? cfg.energyLinked : cfg.laserLinked;
+      if (!src) continue;
+      const { id, count: qty } = src;
+      const opt = parseHatchOption(id, "");
+      if (!opt || opt.category !== cat) continue;
+      if (opt.tier > tier) {
+        tier = opt.tier;
+        count = 0;
+      }
+      if (opt.tier === tier) count += qty;
+      amps += opt.amps * qty;
+      power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
+      terms.push(qty + "\xD7" + opt.tierName + " " + opt.amps + "A");
+    }
+    return tier < 0 ? null : { tier, count: Math.min(2, count), amps, power, terms: terms.join(" + ") };
+  }
+  function parallelHatch(limit) {
+    for (let i = 5; i < TIER_KEYS.length; i++) if (limit <= 4 ** (i - 2)) return "gtceu:" + TIER_KEYS[i] + "_parallel_hatch";
+  }
+  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
+    if (!machine || !machine.multi) return {};
+    const hc = getHatchCatalog(catalog);
+    const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
+    const tk = TIER_KEYS[tier] ?? "iv";
+    const amps = cfg.amps / (cfg.hatchCount ?? 1);
+    const patch = {};
+    if ((cfg.amps ?? 4) >= 256) {
+      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
+      if (exactLaser) {
+        patch.laserHatchId = exactLaser.id;
+        patch.laserHatchCount = 1;
+        patch.energyHatchId = null;
+        patch.energyHatchCount = 0;
+      }
+    } else {
+      const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
+      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
+      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
+      if (exactEnergy) {
+        patch.energyHatchId = exactEnergy.id;
+        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
+        patch.laserHatchId = null;
+        patch.laserHatchCount = 0;
+      }
+    }
+    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
+    if (machine.id === "gtceu:qft") {
+      if (patch.laserHatchCount) {
+        patch.energyHatchId = "gtceu:" + tk + "_energy_input_hatch";
+        patch.energyHatchCount = 1;
+      }
+      patch.maintenanceHatchId = null;
+      patch.maintenanceHatchCount = 0;
+    } else if (maint) {
+      patch.maintenanceHatchId = maint.id;
+      patch.maintenanceHatchCount = 1;
+    }
+    if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
+      const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
+      if (cnt > 0) patch.coilCount = cnt;
+    }
+    return patch;
+  }
+
+  // core/engine/materials.ts
+  function indexIngredients(catalog, recipes) {
+    const tags = /* @__PURE__ */ new Map();
+    const add = (tag, id) => {
+      if (!catalog.items[id]) return;
+      if (!tags.has(tag)) tags.set(tag, /* @__PURE__ */ new Set());
+      tags.get(tag).add(id);
+    };
+    for (const r of recipes)
+      for (const i of r.ii ?? [])
+        if (i.tag) {
+          add(i.tag, i.id);
+          if (!r.t.startsWith("minecraft:") || r.t === "minecraft:crafting")
+            for (const alt of i.alts ?? []) add(i.tag, alt);
+        }
+    const alias = {
+      "forge:rods/wood": ["stick"],
+      "forge:gravel": ["gravel"],
+      "forge:basalt": ["basalt"],
+      "forge:gems/nether_quartz": ["quartz"],
+      "forge:storage_blocks/nether_quartz": ["quartz_block"],
+      "forge:gems/lapis": ["lapis_lazuli"],
+      "forge:gems/amethyst": ["amethyst_shard"],
+      "forge:dusts/blaze": ["blaze_powder"],
+      "forge:ender_pearls": ["ender_pearl"],
+      "forge:nether_stars": ["nether_star"],
+      "forge:slimeballs": ["slime_ball"],
+      "forge:feathers": ["feather"],
+      "forge:seeds": ["wheat_seeds", "beetroot_seeds", "melon_seeds", "pumpkin_seeds"],
+      "ae2:all_nether_quartz": ["quartz"],
+      "forge:glass_panes": ["glass_pane"]
+    };
+    for (const [tag, ids2] of Object.entries(alias)) for (const id of ids2) add(tag, "minecraft:" + id);
+    for (const [tag, id] of Object.entries({
+      "forge:marble": "gtceu:marble",
+      "forge:granite_red": "gtceu:red_granite",
+      "forge:storage_blocks/granite_red": "gtceu:red_granite",
+      "forge:storage_blocks/infinity": "avaritia:infinity",
+      "forge:ingots/wax": "minecraft:honeycomb",
+      "forge:storage_blocks/wax": "minecraft:honeycomb_block",
+      "ae2:all_quartz_dust": "ae2:certus_quartz_dust",
+      "ae2:metal_ingots": "minecraft:iron_ingot",
+      "forge:plates": "gtceu:iron_plate",
+      "forge:nuggets": "minecraft:iron_nugget",
+      "forge:tiny_dusts": "gtceu:tiny_iron_dust",
+      "forge:small_dusts": "gtceu:small_iron_dust"
+    }))
+      add(tag, id);
+    const forms = {
+      flawed_gems: "flawed_@_gem",
+      chipped_gems: "chipped_@_gem",
+      lenses: "@_glass_lens",
+      storage_blocks: "@_block",
+      ingots: "@_ingot",
+      plates: "@_plate",
+      dense_plates: "dense_@_plate",
+      double_plates: "double_@_plate",
+      rods: "@_rod",
+      "rods/long": "long_@_rod",
+      dusts: "@_dust",
+      small_dusts: "small_@_dust",
+      tiny_dusts: "tiny_@_dust",
+      nuggets: "@_nugget",
+      gears: "@_gear",
+      small_gears: "small_@_gear",
+      frames: "@_frame",
+      hot_ingots: "hot_@_ingot",
+      small_springs: "small_@_spring"
+    };
+    const PLANKS = /* @__PURE__ */ new Set([
+      "minecraft:oak_planks",
+      "minecraft:spruce_planks",
+      "minecraft:birch_planks",
+      "minecraft:jungle_planks",
+      "minecraft:acacia_planks",
+      "minecraft:dark_oak_planks",
+      "minecraft:cherry_planks",
+      "minecraft:mangrove_planks",
+      "minecraft:bamboo_planks",
+      "minecraft:crimson_planks",
+      "minecraft:warped_planks"
+    ]);
+    for (const id of Object.keys(catalog.items)) {
+      if (id.startsWith("gtceu:")) {
+        if (id.endsWith("_plate")) {
+          if (!id.startsWith("gtceu:dense_") && !id.startsWith("gtceu:double_")) add("forge:plates", id);
+        } else if (id.endsWith("_dust")) {
+          if (id.startsWith("gtceu:tiny_")) add("forge:tiny_dusts", id);
+          else if (id.startsWith("gtceu:small_")) add("forge:small_dusts", id);
+        } else if (id.endsWith("_nugget")) {
+          add("forge:nuggets", id);
+        } else if (id.endsWith("_crowbar")) {
+          add("forge:tools/crowbars", id);
+        }
+      } else if (id.startsWith("minecraft:")) {
+        if (PLANKS.has(id)) add("minecraft:planks", id);
+        else if (id.endsWith("_stained_glass")) add("forge:stained_glass", id);
+        else if (id.endsWith("_stained_glass_pane")) add("forge:stained_glass_panes", id);
+        else if (id.endsWith("_concrete")) add("forge:storage_blocks/concrete", id);
+      } else if (id.startsWith("kubejs:") && id.endsWith("_vein_essence")) {
+        add("kubjes:vein_essence", id);
+      }
+    }
+    const tagChoicesCache = /* @__PURE__ */ new Map();
+    const getChoices = (tag) => {
+      let arr = tagChoicesCache.get(tag);
+      if (!arr) {
+        const set = tags.get(tag);
+        arr = set ? Array.from(set) : [];
+        tagChoicesCache.set(tag, arr);
+      }
+      return arr;
+    };
+    for (const r of recipes) {
+      const ii = r.ii;
+      if (!ii || r.t === "minecraft:smelting" || r.t === "minecraft:blasting" || r.t === "minecraft:smoking" || r.t === "minecraft:campfire_cooking") continue;
+      for (let idx = 0; idx < ii.length; idx++) {
+        const i = ii[idx];
+        const tag = i.tag ?? (i.id.charCodeAt(0) === 35 ? i.id.slice(1) : "");
+        if (!tag) continue;
+        if (i.id.charCodeAt(0) === 35 && tag.startsWith("forge:")) {
+          const p = tag.lastIndexOf("/");
+          const form = forms[tag.slice(6, p)];
+          if (form) {
+            const suffix = form.replace("@", tag.slice(p + 1));
+            const prevSize = tags.get(tag)?.size ?? 0;
+            add(tag, "gtceu:" + suffix);
+            add(tag, "gtladditions:" + suffix);
+            add(tag, "avaritia:" + suffix);
+            add(tag, "kubejs:" + suffix);
+            if ((tags.get(tag)?.size ?? 0) !== prevSize) tagChoicesCache.delete(tag);
+          }
+        }
+        const choices = getChoices(tag);
+        if (i.id.charCodeAt(0) === 35 && choices.length) {
+          i.tag = tag;
+          i.id = choices[0];
+          i.inferred = true;
+        }
+        if (choices.length > 1) i.alts = choices;
+      }
+    }
+  }
+  function resolveInputs(recipe, cfg) {
+    if (!recipe || !cfg.inputChoices) return recipe;
+    return {
+      ...recipe,
+      ii: recipe.ii?.map((ing, index) => {
+        const id = cfg.inputChoices?.[index];
+        return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
+      })
+    };
+  }
+
+  // core/engine/layout.ts
+  var import_dagre = __toESM(require_dagre(), 1);
+  function markFeedback(edges) {
+    const graph = /* @__PURE__ */ new Map();
+    return edges.map((e) => {
+      if (e.data.resourceKind === "power") return e;
+      const pending = [e.target], seen = /* @__PURE__ */ new Set();
+      while (pending.length) {
+        const id = pending.pop();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (id === e.source) break;
+        for (const to of graph.get(id) ?? []) pending.push(to);
+      }
+      const isCycle = seen.has(e.source);
+      if (!isCycle) {
+        if (!graph.has(e.source)) graph.set(e.source, []);
+        graph.get(e.source).push(e.target);
+      }
+      return isCycle === !!e.data.isCycle ? e : { ...e, data: { ...e.data, isCycle } };
+    });
+  }
+  function autoLayoutPlan(nodes, edges) {
+    const g = new import_dagre.default.graphlib.Graph();
+    g.setDefaultEdgeLabel(() => ({}));
+    g.setGraph({
+      rankdir: "LR",
+      nodesep: 68,
+      ranksep: 130,
+      edgesep: 30,
+      marginx: 40,
+      marginy: 40
+    });
+    const layoutNodes = nodes.filter((n) => n.type !== "noteNode");
+    const noteNodes = nodes.filter((n) => n.type === "noteNode");
+    for (const n of layoutNodes) {
+      const isCollapsedMachine = n.data.nodeType === "machine" && n.data.collapsed;
+      g.setNode(n.id, {
+        width: n.measured?.width || (n.type === "machineNode" ? 360 : 220),
+        height: n.measured?.height || (n.type === "machineNode" ? isCollapsedMachine ? 92 : 220 : 100)
+      });
+    }
+    for (const e of edges) {
+      if (e.data?.isCycle) continue;
+      if (g.hasNode(e.source) && g.hasNode(e.target) && e.source !== e.target) {
+        g.setEdge(e.source, e.target);
+      }
+    }
+    import_dagre.default.layout(g);
+    const repositioned = layoutNodes.map((n) => {
+      const pos = g.node(n.id);
+      if (!pos) return n;
+      const w = pos.width;
+      const h = pos.height;
+      return {
+        ...n,
+        position: {
+          x: Math.round(pos.x - w / 2),
+          y: Math.round(pos.y - h / 2)
+        }
+      };
+    });
+    return [...repositioned, ...noteNodes];
   }
 
   // core/store/validation.ts
@@ -4705,7 +4959,13 @@ var GTL = (() => {
       );
       ids2.add(n.id);
       if (d.nodeType === "machine") {
-        const m = ds.machinesById.get(d.machineId), r = ds.recipesById.get(d.recipeId);
+        const r = ds.recipesById.get(d.recipeId);
+        if (d.machineId === "minecraft:furnace" && r) {
+          if (r.t === "minecraft:blasting") d.machineId = "minecraft:blast_furnace";
+          if (r.t === "minecraft:smoking") d.machineId = "minecraft:smoker";
+          if (r.t === "minecraft:campfire_cooking") d.machineId = "minecraft:campfire";
+        }
+        const m = ds.machinesById.get(d.machineId);
         check(r && m && m.types.includes(r.t), "\u673A\u578B\u6216\u914D\u65B9\u4E0D\u5339\u914D " + d.recipeId);
         check(
           d.customLabel == null || typeof d.customLabel === "string",
@@ -4725,11 +4985,18 @@ var GTL = (() => {
           d.subtickEnabled = true;
         }
         check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
             (v) => v == null || typeof v === "boolean"
           ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
           "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
         );
+        for (const cat of ["energy", "laser"]) {
+          const src = cat === "energy" ? d.energyLinked : d.laserLinked;
+          if (src != null)
+            check(!fixedTier(m) && int(src.count, 1, cat === "energy" ? 2 : 1) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
+        }
+        const supply = linkedPower(d);
+        if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier && d.hatchCount === supply.count, "\u540C\u6B65\u4F9B\u7535\u53C2\u6570\u4E0D\u5339\u914D");
         for (const [index, id] of Object.entries(d.inputChoices ?? {}))
           check(r.ii?.[Number(index)]?.alts?.includes(id), "\u65E0\u6548\u7684\u66FF\u4EE3\u6750\u6599");
         const actual = resolveInputs(r, d);
@@ -5003,8 +5270,7 @@ var GTL = (() => {
       const poweredList = baseList.filter((m) => {
         if (fixedTier(m) || !m.multi) return true;
         const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
-        const discount = m.ocProfile === "gcym" ? 0.8 : m.ocProfile === "processing_plant" ? 0.9 : 1;
-        return Math.floor(consumeEu * discount) <= maxV * maxAmps;
+        return consumeEu <= maxV * maxAmps;
       });
       return poweredList.length > 0 ? poweredList : baseList;
     }
@@ -5655,7 +5921,7 @@ var GTL = (() => {
     const machine = (machineIdOverride ? dataset.machinesById.get(machineIdOverride) : void 0) ?? dataset.getDefaultMachineForRecipe(recipe, maxTier);
     if (!machine) throw Error("\u6CA1\u6709\u53EF\u7528\u673A\u578B");
     const power = recipe.eu || recipe.eup || 0;
-    const neededPower = machine.ocProfile === "gcym" ? Math.floor(power * 0.8) : power;
+    const neededPower = power;
     const rt = getTierForVoltage(neededPower);
     const voltageTier = fixedTier(machine) ? machine.tier : Math.min(maxTier, Math.max(machine.tier, rt, 4, getTierForVoltage(baselinePower(machine))));
     const tierVolt = VOLTAGE_TIERS[voltageTier]?.voltage ?? 2147483648;
@@ -5819,23 +6085,48 @@ var GTL = (() => {
         mode: "output"
       });
     } else {
-      name = "\u793A\u4F8B \xB7 UXV \u62C9\u591AX (Radox) \u805A\u5408\u7269\u6838\u5FC3\u7EBF";
-      description = "\u57FA\u4E8E GTL 1.4.5.5 \u771F\u5B9E\u540E\u671F\u914D\u65B9\uFF1A\u5BCC\u96C6\u5F02\u6C19\u56DE\u6D41 + \u88C2\u5316\u62C9\u591AX + \u84B8\u998F\u62C9\u591AX\u6C14 + \u91CF\u5B50\u64CD\u7EB5\u8005\u76F4\u51FA\u62C9\u591AX\u805A\u5408\u7269\uFF01";
-      const rPureX = byIdOrSearch(["gtceu:electrolyzer/purified_xenoxene"]);
-      const rEnrichX = byIdOrSearch(["gtceu:mixer/enriched_xenoxene"]);
-      const rCrack = byIdOrSearch(["gtceu:cracker/crackedradox"]);
-      const rDistill = byIdOrSearch([
-        "gtceu:distillation_tower/radox_gas",
-        "gtceu:distillery/radox_gas_to_radox_gas"
-      ]);
-      const rQft = byIdOrSearch(["gtladditions:qft/radox_easy"]);
-      pushRecipe(rPureX, 0, 300, 8, 4);
-      pushRecipe(rEnrichX, 420, 300, 9, 4);
-      pushRecipe(byIdOrSearch(["gtceu:pyrolyse_oven/rawradox1"]), 840, 300, 10, 4);
-      pushRecipe(byIdOrSearch(["gtceu:distillation_tower/rawradox"]), 1260, 300, 9, 4);
-      pushRecipe(rCrack, 1680, 300, 9, 16);
-      pushRecipe(rDistill, 2100, 300, 9, 16);
-      pushRecipe(rQft, 2520, 300, 14, 256);
+      const classic = preset === "radoxClassic";
+      const direct = preset === "radoxQft";
+      name = classic ? "\u62C9\u591A X \xB7 \u65E7\u7248\u8BBE\u5907\u5BF9\u7167" : direct ? "\u62C9\u591A X \xB7 \u53CC\u91CF\u5B50\u64CD\u7EB5\u8005" : "\u62C9\u591A X \xB7 \u5E76\u884C\u56DE\u6D41\u7EBF";
+      description = direct ? "\u5916\u4F9B\u5F02\u6C19\u3001\u4E0D\u660E\u6DB2\u4F53\u3001\u5BCC\u5FEB\u5B50\u65F6\u95F4\u6D41\u4F53\u3001\u6C27\u7B49\u79BB\u5B50\u4F53\u53CA\u6C27\u5316\u7269\u7B49\u3002\u5236\u6C14\u9700\u91CF\u5B50\u53CD\u5E38\uFF0C\u4E0D\u6D88\u8017\u3002" : "\u62C9\u591A X \u6C14\u5206\u7ED9\u5BCC\u96C6\u5DE5\u5E8F\u548C\u91CF\u5B50\u64CD\u7EB5\u8005\u3002\u542F\u52A8\u9700\u9884\u5B58\u62C9\u591A X \u6C14\uFF0C\u7A33\u6001\u9700\u8865\u5145\u539F\u6CB9\u3002";
+      const add = (recipe, machine, tier, amps, limit, count = 1, coil = 0) => {
+        const rid = recipe.includes(":") ? recipe : "gtceu:" + recipe;
+        const r = dataset.recipesById.get(rid);
+        const m = dataset.machinesById.get("gtceu:" + machine);
+        if (!r || !m?.types.includes(r.t)) throw Error("\u62C9\u591A X \u793A\u4F8B\u7F3A\u5C11\u5339\u914D\u673A\u578B\u6216\u914D\u65B9 " + rid);
+        const cfg = buildMachineConfig(dataset, r, m.id);
+        Object.assign(cfg, { voltageTier: tier, amps, parallelLimit: limit, coilIndex: coil });
+        if (!classic) {
+          cfg.hatchCount = count;
+          cfg.amps = amps * count;
+          Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg));
+          if (cfg.energyHatchId) cfg.energyLinked = { id: cfg.energyHatchId, count: cfg.energyHatchCount };
+          if (cfg.laserHatchId) cfg.laserLinked = { id: cfg.laserHatchId, count: cfg.laserHatchCount };
+          const supply = linkedPower(cfg);
+          if (supply) Object.assign(cfg, { voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count });
+        }
+        nodes.push({ id: uid("node"), type: "machineNode", position: { x: nodes.length * 420, y: 300 }, data: cfg });
+      };
+      if (direct) {
+        add("qft/radox_gas", "qft", 14, 2, 1);
+        add("qft/radox", "qft", 14, 16, 64);
+      } else if (classic) {
+        add("electrolyzer/purified_xenoxene", "large_electrolyzer", 8, 4, 16);
+        add("mixer/enriched_xenoxene", "large_mixer", 9, 4, 16);
+        add("pyrolyse_oven/rawradox1", "pyrolyse_oven", 10, 4, 1);
+        add("distillation_tower/rawradox", "distillation_tower", 9, 4, 1);
+        add("cracker/crackedradox", "cracker", 9, 16, 1);
+        add("distillation_tower/radox_gas", "distillation_tower", 9, 16, 1);
+        add("gtladditions:qft/radox_easy", "qft", 14, 256, 16);
+      } else {
+        add("electrolyzer/purified_xenoxene", "large_electrolyzer", 12, 2, 8192);
+        add("mixer/enriched_xenoxene", "large_mixer", 12, 2, 1024);
+        add("pyrolyse_oven/rawradox1", "large_pyrolyse_oven", 12, 16, 1024, 2, 13);
+        add("distillation_tower/rawradox", "large_distillery", 12, 16, 16384, 2);
+        add("cracker/crackedradox", "large_cracker", 12, 16, 16384, 2, 13);
+        add("distillation_tower/radox_gas", "large_distillery", 12, 4, 4096);
+        add("gtladditions:qft/radox_easy", "qft", 14, 16384, 18);
+      }
       targets.push({
         key: "fluid:gtceu:radox",
         resourceKind: "fluid",
@@ -5849,8 +6140,8 @@ var GTL = (() => {
         position: { x: 420, y: -135 },
         data: {
           nodeType: "note",
-          title: "GTL UXV \u62C9\u591AX \u6838\u5FC3\u94FE",
-          body: "\u70ED\u89E3\u5BCC\u96C6\u5F02\u6C19\u5F97\u5230\u7C97\u5236\u62C9\u591AX\uFF0C\u84B8\u998F\u3001\u88C2\u5316\u540E\u5C06\u6C14\u4F53\u5206\u7ED9\u6405\u62CC\u673A\u548C\u91CF\u5B50\u64CD\u7EB5\u8005\u3002\u542F\u52A8\u9700\u9884\u5B58\u62C9\u591AX\u6C14\uFF0C\u7A33\u6001\u9700\u8865\u5145\u539F\u6CB9\u3002",
+          title: name,
+          body: description + (classic ? " \u539F\u59CB\u6863\u4F4D\u4E0E\u666E\u901A\u5355\u8DEF\u673A\u578B\uFF0C\u7528\u4E8E\u5BF9\u7167\u3002" : direct ? " \u4E24\u53F0\u4E3B\u673A\u4E0D\u542B\u4E0A\u6E38\u5236\u6599\u8BBE\u5907\u3002" : " \u5148\u56DE\u6D41\u4F9B\u6405\u62CC\uFF0C\u518D\u4F9B\u91CF\u5B50\u64CD\u7EB5\u8005\u3002\u6BCF\u6279\u6EE1\u5E76\u884C\u6405\u62CC\u9700 68,200 L \u6C14\u3002"),
           color: "violet"
         }
       });
@@ -5864,9 +6155,9 @@ var GTL = (() => {
       updatedAt: Date.now(),
       version: 3,
       supply: {
-        ...preset === "radox" ? { "fluid:gtceu:oil": "external" } : {},
+        ...preset.startsWith("radox") && preset !== "radoxQft" ? { "fluid:gtceu:oil": "external" } : {},
         ...Object.fromEntries(
-          (preset === "radox" ? [
+          (preset === "radoxQft" ? ["fluid:gtceu:radox_gas"] : preset.startsWith("radox") ? [
             "purified_xenoxene",
             "enriched_xenoxene",
             "rawradox",
@@ -6218,6 +6509,7 @@ var GTL = (() => {
                 maintenanceHatchId: cfg2.maintenanceHatchId,
                 maintenanceHatchCount: cfg2.maintenanceHatchCount,
                 coilCount: cfg2.coilCount,
+                ...patch.amps != null || patch.voltageTier != null || patch.hatchCount != null ? { energyLinked: null, laserLinked: null } : {},
                 ...patch
               }
             };
@@ -6518,206 +6810,6 @@ var GTL = (() => {
     };
   });
 
-  // core/engine/hatches.ts
-  var TIER_MAP = {
-    ulv: 0,
-    lv: 1,
-    mv: 2,
-    hv: 3,
-    ev: 4,
-    iv: 5,
-    luv: 6,
-    zpm: 7,
-    uv: 8,
-    uhv: 9,
-    uev: 10,
-    uiv: 11,
-    uxv: 12,
-    opv: 13,
-    max: 14
-  };
-  var TIER_KEYS = [
-    "ulv",
-    "lv",
-    "mv",
-    "hv",
-    "ev",
-    "iv",
-    "luv",
-    "zpm",
-    "uv",
-    "uhv",
-    "uev",
-    "uiv",
-    "uxv",
-    "opv",
-    "max"
-  ];
-  var MAINT_ORDER = [
-    "gtceu:maintenance_hatch",
-    "gtceu:configurable_maintenance_hatch",
-    "gtceu:auto_maintenance_hatch",
-    "gtceu:auto_configuration_maintenance_hatch",
-    "gtceu:cleaning_maintenance_hatch",
-    "gtceu:cleaning_configuration_maintenance_hatch",
-    "gtceu:cleaning_gravity_configuration_maintenance_hatch",
-    "gtceu:sterile_cleaning_maintenance_hatch",
-    "gtceu:sterile_configuration_cleaning_maintenance_hatch",
-    "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch",
-    "gtceu:law_cleaning_maintenance_hatch",
-    "gtceu:law_configuration_cleaning_maintenance_hatch",
-    "gtceu:law_cleaning_gravity_configuration_maintenance_hatch"
-  ];
-  var cache = /* @__PURE__ */ new WeakMap();
-  function parseHatchOption(id, name) {
-    const local = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
-    if (local.includes("maintenance_hatch")) {
-      const orderIdx = MAINT_ORDER.indexOf(id);
-      return {
-        id,
-        name,
-        category: "maintenance",
-        tier: orderIdx >= 0 ? orderIdx : 99,
-        tierName: "",
-        amps: 0,
-        wireless: false
-      };
-    }
-    if (local.includes("laser_target_hatch")) {
-      const m = local.match(/^([a-z]+)_(\d+)a_(?:wireless_)?laser_target_hatch$/);
-      if (!m || !(m[1] in TIER_MAP)) return null;
-      const tier = TIER_MAP[m[1]];
-      return {
-        id,
-        name,
-        category: "laser",
-        tier,
-        tierName: VOLTAGE_TIERS[tier]?.name ?? m[1].toUpperCase(),
-        amps: Number(m[2]),
-        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
-      };
-    }
-    if (local.includes("energy_input_hatch") || local.includes("substation_input_hatch")) {
-      let tierStr = "";
-      let amps = 2;
-      let m = local.match(/^([a-z]+)_energy_input_hatch(?:_(\d+)a)?$/);
-      if (m) {
-        tierStr = m[1];
-        amps = m[2] ? Number(m[2]) : 2;
-      } else if (m = local.match(/^([a-z]+)_substation_input_hatch_(\d+)a$/)) {
-        tierStr = m[1];
-        amps = Number(m[2]);
-      } else if (m = local.match(/^([a-z]+)_(\d+)a_wireless_energy_input_hatch$/)) {
-        tierStr = m[1];
-        amps = Number(m[2]);
-      } else {
-        return null;
-      }
-      if (!(tierStr in TIER_MAP)) return null;
-      const tier = TIER_MAP[tierStr];
-      return {
-        id,
-        name,
-        category: "energy",
-        tier,
-        tierName: VOLTAGE_TIERS[tier]?.name ?? tierStr.toUpperCase(),
-        amps,
-        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
-      };
-    }
-    return null;
-  }
-  function getHatchCatalog(catalog) {
-    const hit = cache.get(catalog);
-    if (hit) return hit;
-    const energy = [];
-    const laser2 = [];
-    const maintenance = [];
-    const byId = /* @__PURE__ */ new Map();
-    for (const id in catalog.items) {
-      if (!id.includes("energy_input_hatch") && !id.includes("substation_input_hatch") && !id.includes("laser_target_hatch") && !id.includes("maintenance_hatch")) {
-        continue;
-      }
-      const item = catalog.items[id];
-      const opt = parseHatchOption(id, item.n || id);
-      if (!opt) continue;
-      byId.set(id, opt);
-      if (opt.category === "energy") energy.push(opt);
-      else if (opt.category === "laser") laser2.push(opt);
-      else maintenance.push(opt);
-    }
-    energy.sort((a, b) => {
-      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.amps !== b.amps) return a.amps - b.amps;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    });
-    laser2.sort((a, b) => {
-      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.amps !== b.amps) return a.amps - b.amps;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    });
-    maintenance.sort((a, b) => a.tier - b.tier || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const res = { energy, laser: laser2, maintenance, byId };
-    cache.set(catalog, res);
-    return res;
-  }
-  var DEFAULT_COIL_COUNTS = {
-    "gtceu:electric_blast_furnace": 16,
-    "gtceu:cracker": 16,
-    "gtceu:alloy_blast_smelter": 16,
-    "gtceu:vacuum_drying_furnace": 16,
-    "gtceu:pyrolyse_oven": 9,
-    "gtceu:multi_smelter": 8,
-    "gtceu:chemical_plant": 27,
-    "gtceu:large_chemical_plant": 27,
-    "gtceu:petrochemical_plant": 27,
-    "gtceu:mega_blast_furnace": 192,
-    "gtceu:mega_alloy_blast_smelter": 192,
-    "gtceu:advanced_multi_smelter": 16
-  };
-  function defaultCoilCount(machine) {
-    if (!machine?.supportsCoil) return 0;
-    return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
-  }
-  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
-    if (!machine || !machine.multi) return {};
-    const hc = getHatchCatalog(catalog);
-    const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
-    const tk = TIER_KEYS[tier] ?? "iv";
-    const patch = {};
-    if ((cfg.amps ?? 4) >= 256) {
-      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
-      if (exactLaser) {
-        patch.laserHatchId = exactLaser.id;
-        patch.laserHatchCount = 1;
-        patch.energyHatchId = null;
-        patch.energyHatchCount = 0;
-      }
-    } else {
-      const targetAmps = cfg.amps >= 64 ? 64 : cfg.amps >= 16 ? 16 : cfg.amps >= 4 ? 4 : 2;
-      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
-      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
-      if (exactEnergy) {
-        patch.energyHatchId = exactEnergy.id;
-        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
-        patch.laserHatchId = null;
-        patch.laserHatchCount = 0;
-      }
-    }
-    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
-    if (maint) {
-      patch.maintenanceHatchId = maint.id;
-      patch.maintenanceHatchCount = 1;
-    }
-    if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
-      const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
-      if (cnt > 0) patch.coilCount = cnt;
-    }
-    return patch;
-  }
-
   // core/entry.ts
   var mem = /* @__PURE__ */ new Map();
   var key = "gtl_planner_snapshot_v3";
@@ -6798,6 +6890,9 @@ var GTL = (() => {
       }
       const r = resolveInputs(ds.recipesById.get(d.recipeId), d), m = ds.machinesById.get(d.machineId);
       info.name = d.customLabel || m?.n || d.machineId;
+      info.parallel = !!m?.supportsParallelHatch;
+      info.energySync = !!d.energyLinked && d.energyLinked.id === d.energyHatchId && d.energyLinked.count === d.energyHatchCount;
+      info.laserSync = !!d.laserLinked && d.laserLinked.id === d.laserHatchId && d.laserLinked.count === d.laserHatchCount;
       info.fixed = fixedTier(m);
       info.multi = !!m?.multi;
       info.supportsLaser = !!m && laser(m);
@@ -6832,6 +6927,8 @@ var GTL = (() => {
         bom[label] = (bom[label] || 0) + z.ceilMachineCount;
         addBomItem("machine", d.machineId, z.ceilMachineCount);
         if (m?.multi) {
+          const ph = m.supportsParallelHatch && d.parallelLimit > 1 ? parallelHatch(d.parallelLimit) : null;
+          if (ph && ds.catalog.items[ph]) addBomItem("parallel", ph, z.ceilMachineCount);
           if (d.energyHatchId && (d.energyHatchCount ?? 0) > 0) addBomItem("energy", d.energyHatchId, z.ceilMachineCount * d.energyHatchCount);
           if (d.laserHatchId && (d.laserHatchCount ?? 0) > 0) addBomItem("laser", d.laserHatchId, z.ceilMachineCount * d.laserHatchCount);
           if (d.maintenanceHatchId && (d.maintenanceHatchCount ?? 0) > 0) addBomItem("maintenance", d.maintenanceHatchId, z.ceilMachineCount * d.maintenanceHatchCount);
@@ -6839,7 +6936,7 @@ var GTL = (() => {
         }
       }
     }
-    const catOrder = { machine: 0, energy: 1, laser: 2, maintenance: 3, coil: 4 };
+    const catOrder = { machine: 0, energy: 1, laser: 2, maintenance: 3, coil: 4, parallel: 5 };
     const bomItems = [...bomItemMap.values()].sort((a, b) => (catOrder[a.category] ?? 9) - (catOrder[b.category] ?? 9) || b.count - a.count || (a.id < b.id ? -1 : 1));
     return {
       plan: p,
@@ -6922,7 +7019,6 @@ var GTL = (() => {
       if (cat === "energy") {
         patch.energyHatchId = count > 0 ? hatchId : null;
         patch.energyHatchCount = Math.max(0, Math.min(2, Number(count) || 0));
-        if (count > 0) patch.hatchCount = Math.max(1, Math.min(2, Number(count) || 1));
       } else if (cat === "laser") {
         patch.laserHatchId = count > 0 ? hatchId : null;
         patch.laserHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
@@ -6930,11 +7026,18 @@ var GTL = (() => {
         patch.maintenanceHatchId = count > 0 ? hatchId : null;
         patch.maintenanceHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
       } else throw Error("\u672A\u77E5\u4ED3\u5BA4\u7C7B\u578B");
-      if (syncPower && count > 0 && hatchId && !fixedTier(m)) {
-        const opt = getHatchCatalog(ds.catalog).byId.get(hatchId);
-        if (opt && (cat === "energy" || cat === "laser")) {
-          patch.voltageTier = opt.tier;
-          patch.amps = opt.amps;
+      if (!Number.isInteger(count) || count < 0 || count > (cat === "energy" ? 2 : 1)) throw Error("\u65E0\u6548\u4ED3\u5BA4\u6570\u91CF");
+      if (count > 0 && getHatchCatalog(ds.catalog).byId.get(hatchId)?.category !== cat) throw Error("\u4ED3\u5BA4\u578B\u53F7\u4E0D\u5339\u914D");
+      if ((cat === "energy" || cat === "laser") && !fixedTier(m)) {
+        const d = node.data;
+        const key2 = cat + "Linked";
+        if (syncPower && count > 0 || !count && d[key2]) {
+          patch.energyLinked = d.energyLinked ?? null;
+          patch.laserLinked = d.laserLinked ?? null;
+          patch[key2] = count > 0 ? { id: hatchId, count } : null;
+          const supply = linkedPower({ ...d, ...patch });
+          if (supply) Object.assign(patch, { voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count });
+          else if (!count) patch.hatchCount = 1;
         }
       }
       s.updateMachineConfig(nodeId, patch);
@@ -6957,6 +7060,9 @@ var GTL = (() => {
           continue;
         }
         const patch = suggestDefaultHatches(ds.catalog, m, n.data, liveCnt);
+        if (n.data.energyLinked || n.data.laserLinked) {
+          for (const k of ["energyHatchId", "energyHatchCount", "laserHatchId", "laserHatchCount"]) delete patch[k];
+        }
         if (Object.keys(patch).length) patches.set(n.id, patch);
       }
       if (patches.size) s.applyHatches(patches);
