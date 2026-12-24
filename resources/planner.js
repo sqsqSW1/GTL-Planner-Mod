@@ -4940,7 +4940,7 @@ var GTL = (() => {
     check(p.version == null || [1, 2, 3].includes(p.version), "\u4E0D\u652F\u6301\u7684\u65B9\u6848\u7248\u672C");
     check(p.description == null || typeof p.description === "string", "\u65B9\u6848\u63CF\u8FF0\u683C\u5F0F\u65E0\u6548");
     check(
-      int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === "boolean"),
+      int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === "boolean") && (p.solveMode == null || ["balance", "capacity"].includes(p.solveMode)),
       "\u79D1\u6280\u9636\u6BB5\u6216\u914D\u5E73\u6A21\u5F0F\u9519\u8BEF"
     );
     check(
@@ -4985,7 +4985,7 @@ var GTL = (() => {
           d.subtickEnabled = true;
         }
         check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
             (v) => v == null || typeof v === "boolean"
           ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
           "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
@@ -5340,6 +5340,7 @@ var GTL = (() => {
   }
 
   // core/engine/lpSolver.ts
+  var EPS = 1e-7;
   function resourceKey(kind, id) {
     return `${kind}:${id}`;
   }
@@ -5352,6 +5353,8 @@ var GTL = (() => {
   function solveProductionPlan(plan, ctx) {
     const warnings = [];
     const voidedSet = new Set(plan.voidedResources ?? []);
+    const solveMode = plan.solveMode === "capacity" ? "capacity" : "balance";
+    const capacityMode = solveMode === "capacity";
     const machineNodes = plan.nodes.filter(
       (n) => n.data.nodeType === "machine"
     );
@@ -5361,6 +5364,16 @@ var GTL = (() => {
     if (!machineNodes.length && !utilityNodes.length && !plan.targets?.length) {
       return {
         status: "empty",
+        solveMode,
+        basis: {
+          kind: capacityMode ? "capacity" : "preview",
+          label: capacityMode ? "\u6309\u5DF2\u5EFA\u7B97\u4EA7\u80FD" : "\u65E0\u76EE\u6807\u9884\u89C8",
+          detail: "\u753B\u5E03\u6682\u65E0\u5DE5\u5E8F",
+          targetKeys: [],
+          targets: [],
+          pinnedNodeIds: [],
+          cappedNodeIds: []
+        },
         nodes: {},
         edges: {},
         resources: [],
@@ -5511,7 +5524,9 @@ var GTL = (() => {
       return column;
     }
     const valid = [...nodeRatesMap.values()].filter((n) => n.physics.valid);
-    const preview = !targetOutMap.size && !valid.some((n) => n.config.pinnedCount != null);
+    const pinnedNodes = valid.filter((n) => n.config.pinnedCount != null);
+    const cappedNodes = valid.filter((n) => n.config.builtCount != null);
+    const preview = !capacityMode && !targetOutMap.size && !pinnedNodes.length;
     const anchors = [...valid].reverse();
     const anchor = anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ?? anchors[0];
     const autoPreviewNodeId = preview ? anchor?.nodeId : void 0;
@@ -5520,6 +5535,25 @@ var GTL = (() => {
     const rates = /* @__PURE__ */ new Map();
     const rowScale = (k) => k.startsWith("fluid:") ? 1e-3 : 1;
     const balance = (k, id, side) => strict ? JSON.stringify([side, id, k]) : "bal_" + k;
+    const capTargets = /* @__PURE__ */ new Map();
+    if (capacityMode) {
+      if (targetOutMap.size > 0) {
+        for (const [k, v] of targetOutMap) capTargets.set(k, v);
+      } else if (anchor) {
+        const terminalOuts = [...anchor.outPerMachine.entries()].filter(([k]) => !consumersOf.has(k));
+        const chosen = terminalOuts.length ? terminalOuts : [...anchor.outPerMachine.entries()];
+        for (const [k, v] of chosen) {
+          if (v > EPS) capTargets.set(k, v);
+        }
+      }
+    }
+    let capNorm = 0;
+    for (const [k, v] of capTargets) {
+      capNorm = Math.max(capNorm, v * rowScale(k));
+    }
+    if (capNorm <= EPS) capNorm = 1;
+    const capScaleCol = capacityMode && capTargets.size > 0 ? variable("cap_scale", 0) : null;
+    if (capScaleCol) capScaleCol.set("cap_scale", -1);
     for (const nr of nodeRatesMap.values()) {
       const { nodeId: id, physics: p, config: cfg } = nr;
       const speed = p.valid ? p.craftsPerSec : 0;
@@ -5532,11 +5566,21 @@ var GTL = (() => {
         col.set(key2, 1);
         if (pin == null && speed > 0) col.set("preview", -1 / speed);
       }
+      if (capacityMode && speed > 0 && cfg.builtCount != null) {
+        const capKey = "cap_m_" + id;
+        constraints.set(capKey, { max: cfg.builtCount * speed });
+        col.set(capKey, 1);
+      }
       if (!speed) continue;
       for (const [k, v] of nr.inPerMachine) sum(col, balance(k, id, "in"), -v / speed * rowScale(k));
       for (const [k, v] of nr.outPerMachine) sum(col, balance(k, id, "out"), v / speed * rowScale(k));
-      for (const [k, v] of nr.netPerMachine)
-        if (targetOutMap.has(k)) col.set("goal_" + k, v / speed * rowScale(k));
+      if (capacityMode) {
+        for (const [k, v] of nr.netPerMachine)
+          if (capTargets.has(k)) col.set("goal_" + k, v / speed * rowScale(k));
+      } else {
+        for (const [k, v] of nr.netPerMachine)
+          if (targetOutMap.has(k)) col.set("goal_" + k, v / speed * rowScale(k));
+      }
     }
     const importIds = /* @__PURE__ */ new Map();
     const grouped = /* @__PURE__ */ new Map();
@@ -5555,7 +5599,13 @@ var GTL = (() => {
       const rs = rowScale(k);
       const unit = k.startsWith("fluid:") ? 1e-3 : 1;
       const costPerScaled = unit / rs;
-      if (target != null) {
+      if (capacityMode) {
+        if (capTargets.has(k) && capScaleCol) {
+          const ref = capTargets.get(k) * rs;
+          constraints.set("goal_" + k, { min: 0 });
+          capScaleCol.set("goal_" + k, -(ref / capNorm));
+        }
+      } else if (target != null) {
         const scaledTarget = target * rs;
         constraints.set("goal_" + k, { min: scaledTarget });
         const slack = variable("def_" + k);
@@ -5564,7 +5614,7 @@ var GTL = (() => {
       }
       if (cap != null) constraints.set("cap_" + k, { max: cap * rs });
       if (!strict) constraints.set("bal_" + k, { equal: 0 });
-      const canImport = target == null && policy !== "internal" && (!strict || !plannedOutputs.has(k) || policy === "external" || cap != null);
+      const canImport = target == null && !(capacityMode && capTargets.has(k)) && policy !== "internal" && (!(strict || capacityMode) || !plannedOutputs.has(k) || policy === "external" || cap != null);
       const imports = [];
       importIds.set(k, imports);
       for (const id of strict ? consumers : [""]) {
@@ -5593,9 +5643,14 @@ var GTL = (() => {
           constraints.set("src_" + src, { max: utilities.get(src).ratePerSec * rs });
         for (const sink of sinks.get(k) ?? []) {
           const demand = utilities.get(sink).ratePerSec * rs;
-          constraints.set("sink_" + sink, { equal: demand });
-          variable("short_" + sink).set("sink_" + sink, 1);
-          variables.get("short_" + sink).set("missing", 1 / Math.max(1e-6, demand));
+          if (capacityMode && capScaleCol) {
+            constraints.set("sink_" + sink, { min: 0 });
+            capScaleCol.set("sink_" + sink, -(demand / capNorm));
+          } else {
+            constraints.set("sink_" + sink, { equal: demand });
+            variable("short_" + sink).set("sink_" + sink, 1);
+            variables.get("short_" + sink).set("missing", 1 / Math.max(1e-6, demand));
+          }
         }
         for (const e of endpoints) {
           const fromMachine = producers.has(e.source), toMachine = consumers.has(e.target);
@@ -5623,10 +5678,40 @@ var GTL = (() => {
     for (const [k, v] of targetOutMap) scaleRef = Math.max(scaleRef, v * rowScale(k));
     for (const [k, v] of targetInMap) scaleRef = Math.max(scaleRef, v * rowScale(k));
     const tieWeight = Math.max(1e-8, Math.min(1e-6, 1e-5 / (scaleRef * maxCost)));
+    const isSolutionFeasible = (solVars) => {
+      const lhsMap = /* @__PURE__ */ new Map();
+      for (const [vk, vv] of solVars) {
+        if (!Number.isFinite(vv) || vv < -1e-6) return false;
+        const col = variables.get(vk);
+        if (!col) continue;
+        for (const [ck, coef] of col) {
+          if (constraints.has(ck)) lhsMap.set(ck, (lhsMap.get(ck) ?? 0) + vv * coef);
+        }
+      }
+      for (const [ck, con] of constraints) {
+        const lhs = lhsMap.get(ck) ?? 0;
+        if (con.equal != null) {
+          const tol = Math.max(1e-5, Math.abs(con.equal) * 1e-5);
+          if (Math.abs(lhs - con.equal) > tol) return false;
+        }
+        if (con.max != null) {
+          const tol = Math.max(1e-5, Math.abs(con.max) * 1e-5);
+          if (lhs > con.max + tol) return false;
+        }
+        if (con.min != null) {
+          const tol = Math.max(1e-5, Math.abs(con.min) * 1e-5);
+          if (lhs < con.min - tol) return false;
+        }
+      }
+      return true;
+    };
     const solveWithFallback = (objective) => {
       for (const precision of [1e-9, 1e-8, 1e-7]) {
         const sol = solve({ direction: "minimize", objective, constraints, variables }, { precision });
-        if (sol.status === "optimal" && Number.isFinite(sol.result)) return sol;
+        if (sol.status === "optimal" && Number.isFinite(sol.result)) {
+          if (!capacityMode || isSolutionFeasible(sol.variables)) return sol;
+          continue;
+        }
         if (sol.status !== "infeasible" && sol.status !== "cycled") return sol;
       }
       return solve(
@@ -5634,13 +5719,14 @@ var GTL = (() => {
         { precision: 1e-7, checkCycles: true }
       );
     };
-    const stages = ["missing", "preview", "makeup", "cost"];
+    const stages = capacityMode ? ["cap_scale", "makeup", "cost"] : ["missing", "preview", "makeup", "cost"];
     let solMap = /* @__PURE__ */ new Map();
     let failed = false;
+    let unbounded = false;
     for (const objective of stages) {
       if (![...variables.values()].some((v) => v.has(objective))) continue;
       let objKey = objective;
-      if (objective !== "cost") {
+      if (objective !== "cost" && objective !== "cap_scale") {
         objKey = "reg_" + objective;
         for (const col of variables.values()) {
           const main = col.get(objective) ?? 0;
@@ -5652,8 +5738,15 @@ var GTL = (() => {
       if ((sol.status !== "optimal" || !Number.isFinite(sol.result)) && objKey !== objective) {
         sol = solveWithFallback(objective);
       }
+      if (sol.status === "unbounded") {
+        unbounded = true;
+        warnings.push(
+          capacityMode ? "\u4EA7\u80FD\u672A\u53D7\u4E0A\u9650\u7EA6\u675F\uFF1A\u8BF7\u4E3A\u5173\u952E\u5DE5\u5E8F\u8BBE\u7F6E\u5DF2\u5EFA\u53F0\u6570\uFF08\u6216\u4E00\u952E\u586B\u5165\u5F53\u524D\u5EFA\u8BAE\u53F0\u6570\uFF09\uFF0C\u6216\u8BBE\u5B9A\u539F\u6599\u4F9B\u7ED9\u4E0A\u9650" : "\u6C42\u89E3\u65E0\u754C\uFF0C\u8BF7\u68C0\u67E5\u4EA7\u7EBF\u914D\u7F6E\u4E0E\u7EA6\u675F"
+        );
+        break;
+      }
       if (sol.status !== "optimal" || !Number.isFinite(sol.result)) {
-        warnings.push("\u7EA6\u675F\u51B2\u7A81\u6216\u6C42\u89E3\u5931\u8D25\uFF08" + sol.status + "\uFF09\uFF0C\u8BF7\u68C0\u67E5\u9501\u5B9A\u53F0\u6570\u3001\u5916\u4F9B\u4E0A\u9650\u548C\u8FDE\u7EBF");
+        warnings.push("\u7EA6\u675F\u51B2\u7A81\u6216\u6C42\u89E3\u5931\u8D25\uFF08" + sol.status + "\uFF09\uFF0C\u8BF7\u68C0\u67E5\u9501\u5B9A\u53F0\u6570\u3001\u5DF2\u5EFA\u4E0A\u9650\u3001\u5916\u4F9B\u4E0A\u9650\u548C\u8FDE\u7EBF");
         failed = true;
         break;
       }
@@ -5667,6 +5760,28 @@ var GTL = (() => {
         constraints.set(objective, { max: bound });
       }
     }
+    const rawCapScale = capacityMode && capScaleCol && !failed && !unbounded ? Math.max(0, solMap.get("cap_scale") ?? 0) : 0;
+    const maxScale = capacityMode && capTargets.size > 0 ? rawCapScale / capNorm : 0;
+    const reachableFromTarget = /* @__PURE__ */ new Set();
+    if (capacityMode && !failed && !unbounded && maxScale <= 1e-9 && capTargets.size > 0) {
+      const visitedRes = /* @__PURE__ */ new Set();
+      const queue = [...capTargets.keys()];
+      while (queue.length > 0) {
+        const rKey = queue.shift();
+        if (visitedRes.has(rKey)) continue;
+        visitedRes.add(rKey);
+        for (const pNodeId of producersOf.get(rKey) ?? []) {
+          if (reachableFromTarget.has(pNodeId)) continue;
+          reachableFromTarget.add(pNodeId);
+          const pNr = nodeRatesMap.get(pNodeId);
+          if (pNr) {
+            for (const inKey of pNr.inPerMachine.keys()) {
+              if (!visitedRes.has(inKey)) queue.push(inKey);
+            }
+          }
+        }
+      }
+    }
     let hasDeficit = false;
     let peakEUt = 0;
     const solvedNodes = {};
@@ -5674,19 +5789,56 @@ var GTL = (() => {
     let totalEUtGenerated = utilityGeneratedEUt;
     let totalCwu = 0;
     let totalMachineCount = 0;
+    let totalBuiltMachines = 0;
+    let totalEffectiveMachines = 0;
+    let totalEffectiveOnBuilt = 0;
+    const bottlenecks = [];
     const grossProduced = /* @__PURE__ */ new Map();
     const grossConsumed = /* @__PURE__ */ new Map();
+    const nodeLabel = (nr) => nr.config.customLabel || ctx.machinesById.get(nr.config.machineId)?.n || nr.config.machineId;
     for (const nr of nodeRatesMap.values()) {
       const count = Math.max(0, (solMap.get("m_" + nr.nodeId) ?? 0) / rates.get(nr.nodeId));
       const ceilCount = count > 0 ? Math.max(1, Math.ceil(count - 1e-8)) : 0;
-      peakEUt += ceilCount * nr.physics.actualEUt;
+      const builtCount = nr.config.builtCount ?? null;
+      const activeSlots = capacityMode && builtCount != null ? builtCount : ceilCount;
+      peakEUt += activeSlots * nr.physics.actualEUt;
       const nodeEUt = nr.physics.actualEUt * count;
       const nodeGenEUt = nr.physics.generatedEUt * count;
-      const nodeCwu = nr.physics.cwuPerSec * ceilCount;
+      const nodeCwu = nr.physics.cwuPerSec * activeSlots;
       totalEUtConsumed += nodeEUt;
       totalEUtGenerated += nodeGenEUt;
       totalCwu += nodeCwu;
       totalMachineCount += ceilCount;
+      if (nr.physics.valid) {
+        totalEffectiveMachines += count;
+        if (builtCount != null) {
+          totalBuiltMachines += builtCount;
+          totalEffectiveOnBuilt += count;
+        }
+      }
+      let utilization = 0;
+      if (capacityMode && builtCount != null) {
+        utilization = builtCount > 0 ? Math.min(1, count / builtCount) : 0;
+      } else if (ceilCount > 0) {
+        utilization = Math.min(1, count / ceilCount);
+      }
+      let isBottleneck = false;
+      if (capacityMode && nr.physics.valid && !failed && !unbounded && builtCount != null) {
+        if (builtCount > 0 && count >= builtCount * (1 - 1e-5)) {
+          isBottleneck = true;
+        } else if (builtCount === 0 && maxScale <= 1e-9 && reachableFromTarget.has(nr.nodeId)) {
+          isBottleneck = true;
+        }
+      }
+      if (isBottleneck) {
+        bottlenecks.push({
+          kind: "machine",
+          id: nr.nodeId,
+          label: nodeLabel(nr),
+          utilization,
+          builtCount: builtCount ?? 0
+        });
+      }
       const inputRates = {};
       const outputRates = {};
       for (const [rKey, perM] of nr.inPerMachine.entries()) {
@@ -5704,18 +5856,26 @@ var GTL = (() => {
       if (!nr.physics.valid) {
         status2 = "underpowered";
         statusMessage = nr.physics.error;
+      } else if (isBottleneck) {
+        status2 = "bottleneck";
+        statusMessage = builtCount === 0 ? "\u74F6\u9888 \xB7 \u5DF2\u5EFA 0 \u53F0" : `\u74F6\u9888 \xB7 \u6EE1\u8F7D 100%\uFF08\u5DF2\u5EFA ${Number((builtCount ?? 0).toPrecision(6))} \u53F0\uFF09`;
       } else if (nr.config.pinnedCount !== null && nr.config.pinnedCount !== void 0) {
         status2 = "pinned";
-        statusMessage = `\u5DF2\u9501\u5B9A \xD7${nr.config.pinnedCount}`;
+        statusMessage = `\u5DF2\u9501\u5B9A \xD7${nr.config.pinnedCount}\uFF08\u6EE1\u8F7D\uFF09`;
       } else if (count === 0) {
         status2 = "idle";
-        statusMessage = "\u5F53\u524D\u65E0\u4E0B\u6E38\u9700\u6C42";
+        statusMessage = capacityMode && builtCount === 0 ? "\u5DF2\u5EFA 0 \u53F0" : "\u5F53\u524D\u65E0\u4E0B\u6E38\u9700\u6C42";
+      } else if (capacityMode && builtCount != null) {
+        statusMessage = `\u5229\u7528\u7387 ${Math.round(utilization * 1e3) / 10}%\uFF08\u5DF2\u5EFA ${Number(builtCount.toPrecision(6))} \u53F0\uFF09`;
       }
       solvedNodes[nr.nodeId] = {
         nodeId: nr.nodeId,
         physics: nr.physics,
         machineCount: count,
         ceilMachineCount: ceilCount,
+        builtCount,
+        utilization,
+        isBottleneck,
         totalEUt: nodeEUt,
         totalGeneratedEUt: nodeGenEUt,
         totalCwu: nodeCwu,
@@ -5728,10 +5888,12 @@ var GTL = (() => {
     const resources = [];
     const netInputs = [];
     const netOutputs = [];
+    const netByKey = /* @__PURE__ */ new Map();
     for (const rKey of allResourceKeys) {
       const prod = grossProduced.get(rKey) ?? 0;
       const cons = grossConsumed.get(rKey) ?? 0;
       const net = prod - cons;
+      netByKey.set(rKey, net);
       const { kind, id } = parseResourceKey(rKey);
       let euPerUnit;
       if (prod > 1e-7) {
@@ -5747,22 +5909,39 @@ var GTL = (() => {
         }
       }
       const targetRate = targetOutMap.get(rKey);
+      const cap = targetInMap.get(rKey);
       const rs = rowScale(rKey);
       const imported = (importIds.get(rKey) ?? []).reduce((n, id2) => n + (solMap.get(id2) ?? 0) / rs, 0);
       const undelivered = (sinks.get(rKey) ?? []).reduce((a, n) => a + (solMap.get("short_" + n) ?? 0) / rs, 0);
-      const deficit = Math.max(undelivered, (targetRate ?? 0) - net);
+      const deficit = Math.max(0, undelivered, (targetRate ?? 0) - net);
       if (targetRate != null && deficit > Math.max(1e-8, targetRate * 1e-7)) {
         hasDeficit = true;
         const label = ctx.getResourceName?.(kind, id) ?? id;
-        warnings.push(
-          label + " \u76EE\u6807\u672A\u8FBE\uFF0C\u7F3A\u53E3 " + Number(deficit.toPrecision(6)) + (kind === "fluid" ? " L/s" : " /s")
-        );
+        const unitStr = kind === "fluid" ? " L/s" : " /s";
+        if (capacityMode) {
+          warnings.push(
+            label + " \u6700\u9AD8\u51C0\u4EA7 " + Number(Math.max(0, net).toPrecision(6)) + unitStr + "\uFF0C\u8DDD\u76EE\u6807 " + Number(targetRate.toPrecision(6)) + unitStr + " \u7F3A\u53E3 " + Number(deficit.toPrecision(6)) + unitStr
+          );
+        } else {
+          warnings.push(label + " \u76EE\u6807\u672A\u8FBE\uFF0C\u7F3A\u53E3 " + Number(deficit.toPrecision(6)) + unitStr);
+        }
+      }
+      if (capacityMode && cap != null && !failed && !unbounded) {
+        if (cap > 0 && imported >= cap * (1 - 1e-5) || cap === 0 && maxScale <= 1e-9 && consumersOf.has(rKey)) {
+          bottlenecks.push({
+            kind: "input",
+            id: rKey,
+            label: ctx.getResourceName?.(kind, id) ?? id,
+            utilization: cap > 0 ? Math.min(1, imported / cap) : 0,
+            limit: cap
+          });
+        }
       }
       const row = {
         imported,
         targetRate,
         deficit: targetRate == null ? void 0 : deficit,
-        limit: targetInMap.get(rKey),
+        limit: cap,
         key: rKey,
         resourceKind: kind,
         resourceId: id,
@@ -5781,6 +5960,9 @@ var GTL = (() => {
       } else if (net > tol) {
         netOutputs.push(row);
       }
+    }
+    if (capacityMode && !failed && !unbounded && capTargets.size > 0 && maxScale <= 1e-9 && bottlenecks.length === 0) {
+      warnings.push("\u6700\u9AD8\u4EA7\u80FD\u4E3A 0\uFF1A\u8BF7\u68C0\u67E5\u8FDE\u7EBF\u3001\u5DF2\u5EFA\u53F0\u6570\uFF0C\u6216\u5C06\u9700\u8981\u5916\u90E8\u8865\u6599\u7684\u5FAA\u73AF\u8D44\u6E90\u4F9B\u6599\u7B56\u7565\u8BBE\u4E3A\u300C\u5141\u8BB8\u5916\u4F9B\u300D");
     }
     netInputs.sort((a, b) => a.netPerSec - b.netPerSec);
     netOutputs.sort((a, b) => b.netPerSec - a.netPerSec);
@@ -5839,10 +6021,99 @@ var GTL = (() => {
       for (const e of list)
         solvedEdges[e.id].isBottleneck = (demand.get(e.target) ?? 0) > 1e-5 && !!solvedNodes[e.target];
     }
-    const status = failed ? "infeasible" : hasDeficit || warnings.length ? "feasible" : "optimal";
-    const message = autoPreviewNodeId ? "\u81EA\u52A8\u9884\u89C8\u6A21\u5F0F\uFF08\u672B\u7AEF\u6700\u591A 1 \u53F0\uFF0C\u53D7\u4F9B\u7ED9\u4E0A\u9650\u7EA6\u675F\uFF09\xB7 \u70B9\u51FB\u5DE6\u4FA7\u603B\u89C8\u680F\u300C\u8BBE\u5B9A\u300D\u6216\u9501\u5B9A\u673A\u5668\u6570\u5373\u53EF\u6309\u9700\u914D\u5E73" : void 0;
+    const fmtRate = (k, v) => Number(v.toPrecision(6)) + (k.startsWith("fluid:") ? " L/s" : " /s");
+    const basisTargets = [...targetOutMap.entries()].map(([k, ratePerSec]) => {
+      const { kind, id } = parseResourceKey(k);
+      return { key: k, resourceKind: kind, resourceId: id, ratePerSec };
+    });
+    const pinnedNodeIds = pinnedNodes.map((n) => n.nodeId);
+    const cappedNodeIds = cappedNodes.map((n) => n.nodeId);
+    let capacitySummary;
+    if (capacityMode) {
+      const primaryOutputs = [...capTargets.keys()].map((k) => {
+        const { kind, id } = parseResourceKey(k);
+        const net = Math.max(0, netByKey.get(k) ?? 0);
+        const targetRate = targetOutMap.get(k);
+        const deficit = targetRate == null ? void 0 : Math.max(0, targetRate - net);
+        return { key: k, resourceKind: kind, resourceId: id, ratePerSec: net, targetRate, deficit };
+      });
+      capacitySummary = {
+        maxScale,
+        totalBuiltMachines,
+        totalEffectiveMachines,
+        avgUtilization: totalBuiltMachines > 0 ? Math.min(1, totalEffectiveOnBuilt / totalBuiltMachines) : 0,
+        primaryOutputs,
+        bottlenecks,
+        unbounded: unbounded || void 0
+      };
+    }
+    let basis;
+    if (capacityMode) {
+      const primaryDesc = capacitySummary?.primaryOutputs.length ? capacitySummary.primaryOutputs.slice(0, 2).map((o) => (ctx.getResourceName?.(o.resourceKind, o.resourceId) ?? o.resourceId) + " " + fmtRate(o.key, o.ratePerSec)).join("\uFF0C") + (capacitySummary.primaryOutputs.length > 2 ? ` \u7B49 ${capacitySummary.primaryOutputs.length} \u9879` : "") : "\u65E0\u53EF\u6700\u5927\u5316\u4EA7\u7269";
+      const bDesc = unbounded ? "\u4EA7\u80FD\u672A\u8BBE\u4E0A\u9650" : bottlenecks.length ? "\u74F6\u9888: " + bottlenecks.slice(0, 2).map((b) => b.label).join("\u3001") + (bottlenecks.length > 2 ? ` \u7B49${bottlenecks.length}\u5904` : "") : "\u65E0\u660E\u663E\u74F6\u9888";
+      basis = {
+        kind: "capacity",
+        label: "\u6309\u5DF2\u5EFA\u7B97\u4EA7\u80FD",
+        detail: `\u5DF2\u5EFA ${Number(totalBuiltMachines.toPrecision(6))} \u53F0 \xB7 \u6700\u9AD8 ${primaryDesc} \xB7 ${bDesc}`,
+        targetKeys: [...capTargets.keys()],
+        targets: basisTargets,
+        pinnedNodeIds,
+        cappedNodeIds
+      };
+    } else if (basisTargets.length > 0 && pinnedNodeIds.length > 0) {
+      const firstT = basisTargets[0];
+      const firstP = pinnedNodes[0];
+      basis = {
+        kind: "target_and_pinned",
+        label: "\u76EE\u6807+\u6EE1\u8F7D\u9501\u5B9A",
+        detail: `\u76EE\u6807 ${ctx.getResourceName?.(firstT.resourceKind, firstT.resourceId) ?? firstT.resourceId} ${fmtRate(firstT.key, firstT.ratePerSec)} + \u9501\u5B9A ${nodeLabel(firstP)} \xD7${firstP.config.pinnedCount}`,
+        targetKeys: basisTargets.map((t) => t.key),
+        targets: basisTargets,
+        pinnedNodeIds,
+        cappedNodeIds
+      };
+    } else if (basisTargets.length > 0) {
+      const tDesc = basisTargets.slice(0, 2).map((t) => `${ctx.getResourceName?.(t.resourceKind, t.resourceId) ?? t.resourceId} ${fmtRate(t.key, t.ratePerSec)}`).join("\uFF0C") + (basisTargets.length > 2 ? ` \u7B49 ${basisTargets.length} \u9879` : "");
+      basis = {
+        kind: "target",
+        label: "\u6309\u76EE\u6807\u4EA7\u91CF",
+        detail: "\u76EE\u6807\u4EA7\u91CF: " + tDesc,
+        targetKeys: basisTargets.map((t) => t.key),
+        targets: basisTargets,
+        pinnedNodeIds,
+        cappedNodeIds
+      };
+    } else if (pinnedNodeIds.length > 0) {
+      const pDesc = pinnedNodes.slice(0, 2).map((n) => `${nodeLabel(n)} \xD7${n.config.pinnedCount}`).join("\uFF0C") + (pinnedNodes.length > 2 ? ` \u7B49 ${pinnedNodes.length} \u53F0` : "");
+      basis = {
+        kind: "pinned",
+        label: "\u6309\u6EE1\u8F7D\u9501\u5B9A",
+        detail: "\u6EE1\u8F7D\u9501\u5B9A: " + pDesc,
+        targetKeys: [],
+        targets: [],
+        pinnedNodeIds,
+        cappedNodeIds
+      };
+    } else {
+      const anchorName = anchor ? nodeLabel(anchor) : "\u672B\u7AEF\u5DE5\u5E8F";
+      basis = {
+        kind: "preview",
+        label: "\u65E0\u76EE\u6807\u9884\u89C8",
+        detail: `\u65E0\u76EE\u6807\u9884\u89C8\uFF08\u672B\u7AEF ${anchorName} \u6700\u591A 1 \u53F0\uFF09`,
+        targetKeys: [],
+        targets: [],
+        pinnedNodeIds,
+        cappedNodeIds,
+        previewNodeId: autoPreviewNodeId
+      };
+    }
+    const status = unbounded ? "unbounded" : failed ? "infeasible" : hasDeficit || warnings.length ? "feasible" : "optimal";
+    const message = capacityMode ? basis.detail : autoPreviewNodeId ? "\u81EA\u52A8\u9884\u89C8\u6A21\u5F0F\uFF08\u672B\u7AEF\u6700\u591A 1 \u53F0\uFF0C\u53D7\u4F9B\u7ED9\u4E0A\u9650\u7EA6\u675F\uFF09\xB7 \u70B9\u51FB\u5DE6\u4FA7\u603B\u89C8\u680F\u300C\u8BBE\u5B9A\u300D\u6216\u9501\u5B9A\u673A\u5668\u6570\u5373\u53EF\u6309\u9700\u914D\u5E73" : void 0;
     return {
       status,
+      solveMode,
+      basis,
+      capacity: capacitySummary,
       message,
       nodes: solvedNodes,
       edges: solvedEdges,
@@ -5864,6 +6135,16 @@ var GTL = (() => {
   var ACTIVE_PLAN_KEY = "gtl_planner_active_v2";
   var EMPTY_SOLVE = {
     status: "empty",
+    solveMode: "balance",
+    basis: {
+      kind: "preview",
+      label: "\u65E0\u76EE\u6807\u9884\u89C8",
+      detail: "\u753B\u5E03\u6682\u65E0\u5DE5\u5E8F",
+      targetKeys: [],
+      targets: [],
+      pinnedNodeIds: [],
+      cappedNodeIds: []
+    },
     nodes: {},
     edges: {},
     resources: [],
@@ -6198,6 +6479,58 @@ var GTL = (() => {
     };
     return {
       options: (patch) => mutateActivePlan((plan) => ({ ...plan, ...patch })),
+      setSolveMode: (mode, autoFillBuilt = false) => {
+        const { plans, activePlanId, dataset } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur || !dataset) return;
+        const nextMode = mode === "capacity" ? "capacity" : "balance";
+        const hasAnyBuilt = cur.nodes.some(
+          (n) => n.data.nodeType === "machine" && n.data.builtCount != null
+        );
+        if ((cur.solveMode ?? "balance") === nextMode && (!autoFillBuilt || nextMode !== "capacity" || hasAnyBuilt)) {
+          return;
+        }
+        const baseline = nextMode === "capacity" && autoFillBuilt && !hasAnyBuilt ? solveForPlan({ ...cur, solveMode: "balance" }, dataset) : null;
+        mutateActivePlan((plan) => ({
+          ...plan,
+          solveMode: nextMode,
+          nodes: baseline ? plan.nodes.map((n) => {
+            if (n.data.nodeType !== "machine") return n;
+            const sn = baseline.nodes[n.id];
+            if (!sn?.physics.valid) return n;
+            return { ...n, data: { ...n.data, builtCount: sn.ceilMachineCount } };
+          }) : plan.nodes
+        }));
+      },
+      fillBuiltFromSolved: () => {
+        const { plans, activePlanId, dataset } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur || !dataset) return;
+        const baseline = solveForPlan({ ...cur, solveMode: "balance" }, dataset);
+        let changed = false;
+        const nextNodes = cur.nodes.map((n) => {
+          if (n.data.nodeType !== "machine") return n;
+          const sn = baseline.nodes[n.id];
+          if (!sn?.physics.valid) return n;
+          if (n.data.builtCount === sn.ceilMachineCount) return n;
+          changed = true;
+          return { ...n, data: { ...n.data, builtCount: sn.ceilMachineCount } };
+        });
+        if (!changed) return;
+        mutateActivePlan((plan) => ({ ...plan, nodes: nextNodes }));
+      },
+      clearBuiltCounts: () => {
+        const { plans, activePlanId } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur) return;
+        if (!cur.nodes.some((n) => n.data.nodeType === "machine" && n.data.builtCount != null)) return;
+        mutateActivePlan((plan) => ({
+          ...plan,
+          nodes: plan.nodes.map(
+            (n) => n.data.nodeType === "machine" && n.data.builtCount != null ? { ...n, data: { ...n.data, builtCount: null } } : n
+          )
+        }));
+      },
       dataset: null,
       loading: true,
       loadError: null,
@@ -6499,6 +6832,7 @@ var GTL = (() => {
               data: {
                 ...defaults,
                 pinnedCount: cfg2.pinnedCount,
+                builtCount: cfg2.builtCount,
                 customLabel: cfg2.customLabel,
                 collapsed: cfg2.collapsed,
                 inputChoices: cfg2.inputChoices,
@@ -7085,7 +7419,7 @@ var GTL = (() => {
     else if (["setAllMachinesCollapsed", "renamePlan", "switchPlan"].includes(op)) {
       s[op](...a);
       return view();
-    } else if (["autoWireAll", "autoArrange", "options", "undo", "redo", "createPlan", "duplicatePlan", "deletePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
+    } else if (["autoWireAll", "autoArrange", "options", "setSolveMode", "fillBuiltFromSolved", "clearBuiltCounts", "undo", "redo", "createPlan", "duplicatePlan", "deletePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
     else throw Error("\u672A\u77E5\u64CD\u4F5C");
     if (op !== "import") {
       const cur = active(), prevEdges = cur?.edges;

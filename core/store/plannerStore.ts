@@ -12,6 +12,7 @@ import type {
   RateUnit,
   ResourceKind,
   SavedPlan,
+  SolveMode,
   StickyNoteConfig,
   UtilityNodeConfig,
 } from '../types/gtl';
@@ -35,6 +36,16 @@ const ACTIVE_PLAN_KEY = 'gtl_planner_active_v2';
 
 const EMPTY_SOLVE: PlanSolveResult = {
   status: 'empty',
+  solveMode: 'balance',
+  basis: {
+    kind: 'preview',
+    label: '无目标预览',
+    detail: '画布暂无工序',
+    targetKeys: [],
+    targets: [],
+    pinnedNodeIds: [],
+    cappedNodeIds: [],
+  },
   nodes: {},
   edges: {},
   resources: [],
@@ -72,7 +83,10 @@ export interface PlannerStore {
   loading: boolean;
   loadError: string | null;
   storageNotice?: string;
-  options: (patch: Pick<SavedPlan, 'supply' | 'strictEdges' | 'maxTier'>) => void;
+  options: (patch: Pick<SavedPlan, 'supply' | 'strictEdges' | 'maxTier' | 'solveMode'>) => void;
+  setSolveMode: (mode: SolveMode, autoFillBuilt?: boolean) => void;
+  fillBuiltFromSolved: () => void;
+  clearBuiltCounts: () => void;
 
   // Plans & History
   plans: SavedPlan[];
@@ -547,6 +561,65 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
 
   return {
     options: (patch) => mutateActivePlan((plan) => ({ ...plan, ...patch })),
+    setSolveMode: (mode, autoFillBuilt = false) => {
+      const { plans, activePlanId, dataset } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur || !dataset) return;
+      const nextMode: SolveMode = mode === 'capacity' ? 'capacity' : 'balance';
+      const hasAnyBuilt = cur.nodes.some(
+        (n) => n.data.nodeType === 'machine' && n.data.builtCount != null,
+      );
+      if ((cur.solveMode ?? 'balance') === nextMode && (!autoFillBuilt || nextMode !== 'capacity' || hasAnyBuilt)) {
+        return;
+      }
+      const baseline =
+        nextMode === 'capacity' && autoFillBuilt && !hasAnyBuilt
+          ? solveForPlan({ ...cur, solveMode: 'balance' }, dataset)
+          : null;
+      mutateActivePlan((plan) => ({
+        ...plan,
+        solveMode: nextMode,
+        nodes: baseline
+          ? plan.nodes.map((n) => {
+              if (n.data.nodeType !== 'machine') return n;
+              const sn = baseline.nodes[n.id];
+              if (!sn?.physics.valid) return n;
+              return { ...n, data: { ...n.data, builtCount: sn.ceilMachineCount } };
+            })
+          : plan.nodes,
+      }));
+    },
+    fillBuiltFromSolved: () => {
+      const { plans, activePlanId, dataset } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur || !dataset) return;
+      const baseline = solveForPlan({ ...cur, solveMode: 'balance' }, dataset);
+      let changed = false;
+      const nextNodes = cur.nodes.map((n) => {
+        if (n.data.nodeType !== 'machine') return n;
+        const sn = baseline.nodes[n.id];
+        if (!sn?.physics.valid) return n;
+        if (n.data.builtCount === sn.ceilMachineCount) return n;
+        changed = true;
+        return { ...n, data: { ...n.data, builtCount: sn.ceilMachineCount } };
+      });
+      if (!changed) return;
+      mutateActivePlan((plan) => ({ ...plan, nodes: nextNodes }));
+    },
+    clearBuiltCounts: () => {
+      const { plans, activePlanId } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur) return;
+      if (!cur.nodes.some((n) => n.data.nodeType === 'machine' && n.data.builtCount != null)) return;
+      mutateActivePlan((plan) => ({
+        ...plan,
+        nodes: plan.nodes.map((n) =>
+          n.data.nodeType === 'machine' && n.data.builtCount != null
+            ? { ...n, data: { ...n.data, builtCount: null } }
+            : n,
+        ),
+      }));
+    },
     dataset: null,
     loading: true,
     loadError: null,
@@ -896,6 +969,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
             data: {
               ...defaults,
               pinnedCount: cfg.pinnedCount,
+              builtCount: cfg.builtCount,
               customLabel: cfg.customLabel,
               collapsed: cfg.collapsed,
               inputChoices: cfg.inputChoices,

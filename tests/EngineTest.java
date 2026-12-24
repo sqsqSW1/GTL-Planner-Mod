@@ -20,8 +20,13 @@ public class EngineTest{
     e=engine;
     record("ptfe",cmd("view"));
     for(String id:new String[]{"platinum","radox","radoxClassic","radoxQft"})record(id,cmd("loadPresetPlan",id));
+    JsonObject radoxCap=cmd("loadPresetPlan","radox");
+    cmd("setSolveMode","capacity",true);
+    String pyroId=radoxCap.getAsJsonObject("plan").getAsJsonArray("nodes").get(2).getAsJsonObject().get("id").getAsString();
+    record("radox_cap",cmd("updateMachineConfig",pyroId,java.util.Map.of("builtCount",3)));
     JsonObject full=cmd("import",RuntimeEngine.resource("data/platinum_line_full.json"));
     record("full",full);
+    record("full_cap",cmd("setSolveMode","capacity",true));
     req(full.getAsJsonObject("solve").getAsJsonObject("nodes").size()==65,"full");
     req(cmd("search","H2SO4").getAsJsonArray("rows").size()>0,"search");
     cmd("createPlan","JEI");

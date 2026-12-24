@@ -18,8 +18,8 @@ import static org.lwjgl.glfw.GLFW.*;
 
 public final class BoardScreen extends Screen {
     static final int BG=0xff0b141f,SURFACE=0xff101f2d,CARD=0xff172b3b,BORDER=0xff305063,
-        WHITE=0xffe9f4fb,MUTED=0xff9cb6c9,TEAL=0xff60e2c1,GOLD=0xffffc773,BLUE=0xff62ceff,RED=0xffff8885;
-    static final int TOP=47,FOOT=19,LEFT=148;
+        WHITE=0xffe9f4fb,MUTED=0xff9cb6c9,TEAL=0xff60e2c1,GOLD=0xffffc773,BLUE=0xff62ceff,RED=0xffff8885,AMBER=0xffff9e5e;
+    static final int TOP=47,FOOT=19,LEFT=158;
     static final String[] units={"s","m","h","t"};
     static final double[] multipliers={1,60,3600,.05};
     static final String[] zeroFlowLabels={"零流:显示","零流:淡化","零流:隐藏"};
@@ -89,10 +89,10 @@ public final class BoardScreen extends Screen {
             n=node;id=s(n,"id");d=o(n,"data");info=o(o(state,"detail"),id);z=o(o(o(state,"solve"),"nodes"),id);
             x=(int)Math.round(num(o(n,"position"),"x")*.5); y=(int)Math.round(num(o(n,"position"),"y")*.5);
             boolean machine=s(d,"nodeType").equals("machine");
-            int base=machine?67:44;
+            int base=machine?79:44;
             height=s(d,"nodeType").equals("note")?63:yes(d,"collapsed")?34:base+Math.max(arr(info,"input").size(),arr(info,"output").size())*14;
         }
-        int portTop(){return s(d,"nodeType").equals("machine")?58:35;}
+        int portTop(){return s(d,"nodeType").equals("machine")?70:35;}
         int portY(boolean output,String key){
             int i=0;
             for(var k:arr(info,output?"output":"input")){if(k.getAsString().equals(key))break;i++;}
@@ -115,7 +115,45 @@ public final class BoardScreen extends Screen {
     static JsonArray arr(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonArray b?b:new JsonArray();}
     static String s(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonPrimitive b?b.getAsString():"";}
     static boolean yes(JsonObject a,String k){return "true".equals(s(a,k));}
+    static boolean hasNum(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonPrimitive b&&b.isNumber();}
     static double num(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonPrimitive b&&b.isNumber()?b.getAsDouble():0;}
+    static boolean isCapacityMode(JsonObject solve){return "capacity".equals(s(solve,"solveMode"));}
+    static String formatPercent(double ratio){
+        double pct=Math.max(0,Math.min(100,Math.round(ratio*1000.0)/10.0));
+        if(Math.abs(pct-Math.rint(pct))<1e-9)return ((int)Math.rint(pct))+"%";
+        return String.format(Locale.ROOT,"%.1f%%",pct);
+    }
+    static String basisShortLabel(JsonObject solve){
+        String l=s(o(solve,"basis"),"label");
+        return l.isEmpty()?(isCapacityMode(solve)?"按已建算产能":"按目标产量"):l;
+    }
+    static int basisColor(JsonObject solve){
+        return switch(s(o(solve,"basis"),"kind")){
+            case "capacity"->AMBER;
+            case "pinned","target_and_pinned"->GOLD;
+            case "preview"->BLUE;
+            default->TEAL;
+        };
+    }
+    static String machineBadgeText(JsonObject d,JsonObject z,JsonObject solve,String nodeId){
+        JsonObject ph=o(z,"physics");
+        if(!yes(ph,"valid"))return "无效";
+        if(isCapacityMode(solve)){
+            if(hasNum(d,"builtCount")){
+                String cnt=fmt(num(d,"builtCount"));
+                return yes(z,"isBottleneck")?"瓶 "+cnt+"台":"建"+cnt+"台";
+            }
+            if(hasNum(d,"pinnedCount"))return "锁×"+fmt(num(d,"pinnedCount"))+"台";
+            return "需×"+fmt(num(z,"ceilMachineCount"))+"台";
+        }
+        if(hasNum(d,"pinnedCount"))return "锁×"+fmt(num(d,"pinnedCount"))+"台";
+        String prevId=s(o(solve,"basis"),"previewNodeId");
+        if(nodeId!=null&&!prevId.isEmpty()&&nodeId.equals(prevId))return "预×"+fmt(num(z,"ceilMachineCount"))+"台";
+        return "×"+fmt(num(z,"ceilMachineCount"))+"台";
+    }
+    static String parallelLabel(JsonObject ph){
+        return "单机并行 "+fmt(num(ph,"totalParallel"));
+    }
     static String kind(String k){return k.equals("power")?"power":k.substring(0,k.indexOf(':'));}
     static String rid(String k){return k.substring(k.indexOf(':')+1);}
     static int color(String k){return k.startsWith("fluid:")?BLUE:k.equals("power")?WHITE:GOLD;}
@@ -220,9 +258,15 @@ public final class BoardScreen extends Screen {
     }
     Hit at(double x,double y){for(int i=hits.size()-1;i>=0;i--){Hit t=hits.get(i);if(t.contains(x,y))return t;}return null;}
     void button(String label,int x,int y,int a,String help,Runnable fn){
+        button(label,x,y,a,help,fn,0,0,0);
+    }
+    void button(String label,int x,int y,int a,String help,Runnable fn,int activeBorder,int activeBg,int activeFg){
         boolean over=hit(x,y,a,16,help,fn,null,null,null,false).contains(mx,my);
-        box(x,y,a,16,over?TEAL:BORDER,over?0xff215051:CARD);
-        text(label,x+(a-width(label))/2,y+4,over?TEAL:WHITE);
+        int edge=over?TEAL:(activeBorder!=0?activeBorder:BORDER);
+        int bg=over?0xff215051:(activeBg!=0?activeBg:CARD);
+        int fg=over?TEAL:(activeFg!=0?activeFg:WHITE);
+        box(x,y,a,16,edge,bg);
+        text(label,x+(a-width(label))/2,y+4,fg);
     }
     void icon(String k,int x,int y){
         if(k==null||k.isEmpty())return;
@@ -249,47 +293,128 @@ public final class BoardScreen extends Screen {
         button("清单",w-107,4,37,"建造清单  ·  B",this::bom);
         button("帮助",w-67,4,37,"操作说明",this::help);
         button("×",w-27,4,21,"退出  ·  Esc",this::m_7379_);
-        button(showLeft?"收起":"总览",6,25,37,"物流总览",()->{showLeft=!showLeft;fit();});
-        button("撤销",46,25,34,"Ctrl + Z",()->action("undo"));button("重做",83,25,34,"Ctrl + Y",()->action("redo"));
-        button("自动连线",120,25,55,"按物料匹配端口",()->action("autoWireAll"));
-        button("整理",178,25,35,"自动排列机器",()->action("autoArrange"));
-        button("全图",216,25,34,"适应画布  ·  Home",this::fit);
-        button("定位",253,25,34,"查找节点  ·  Ctrl + F",this::find);
+        button(showLeft?"收起":"总览",6,25,32,"物流总览",()->{showLeft=!showLeft;fit();});
+        button("撤销",41,25,30,"Ctrl + Z",()->action("undo"));button("重做",74,25,30,"Ctrl + Y",()->action("redo"));
+        button("自动连线",107,25,48,"按物料匹配端口",()->action("autoWireAll"));
+        button("整理",158,25,30,"自动排列机器",()->action("autoArrange"));
+        button("全图",191,25,30,"适应画布  ·  Home",this::fit);
+        button("定位",224,25,30,"查找节点  ·  Ctrl + F",this::find);
         boolean strict=yes(plan,"strictEdges");
-        button(strict?"按连线供料":"AE 全局共享",290,25,78,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
-        button("上限 "+tier(plan.has("maxTier")?(int)num(plan,"maxTier"):14),371,25,69,"选择科技上限",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
-        button("/"+units[unit],443,25,27,"切换速率单位 (s / m / h / t)",()->unit=(unit+1)%4);
-        button("诊断 "+arr(solve,"warnings").size(),473,25,51,"求解状态与警告",this::diagnostics);
+        button(strict?"按连线供料":"AE全局共享",257,25,66,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
+        button("上限 "+tier(plan.has("maxTier")?(int)num(plan,"maxTier"):14),326,25,58,"选择科技上限",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
+        button("/"+units[unit],387,25,22,"切换速率单位 (s / m / h / t)",()->unit=(unit+1)%4);
+        boolean capMode=isCapacityMode(solve);
+        button(capMode?"模式:产能":"模式:配平",412,25,62,
+            "当前依据: "+basisShortLabel(solve)+"\n点击切换按已建台数算最大产能、查看瓶颈与设备利用率",
+            this::capacityPanel,capMode?AMBER:0,capMode?0xff3c2512:0,capMode?AMBER:0);
+        button("诊断 "+arr(solve,"warnings").size(),477,25,46,"求解状态与警告",this::diagnostics);
         boolean collapsed=boxes.values().stream().anyMatch(b->yes(b.d,"collapsed"));
-        button(collapsed?"展开全部":"折叠全部",527,25,52,"切换所有机器卡片",()->action("setAllMachinesCollapsed",!collapsed));
-        button(zeroFlowLabels[zeroFlowMode],582,25,54,"切换零流量连线显示模式（仅影响显示，不删除连线）",()->zeroFlowMode=(zeroFlowMode+1)%3);
+        button(collapsed?"展开全部":"折叠全部",526,25,48,"切换所有机器卡片",()->action("setAllMachinesCollapsed",!collapsed));
+        button(zeroFlowLabels[zeroFlowMode],577,25,54,"切换零流量连线显示模式（仅影响显示，不删除连线）",()->zeroFlowMode=(zeroFlowMode+1)%3);
         if(w>712)text("GTL 1.4.5.5",w-74,29,MUTED);
         fill(0,bottom(),w,h,SURFACE);fill(0,bottom(),w,bottom()+1,BORDER);
         boolean unsaved=state!=null&&!yes(state,"diskSaved");
+        String basisTag="["+basisShortLabel(solve)+"] ";
         String status=pending>0?"正在计算与保存…":state==null?"初始化":unsaved?"当前方案未写入主文件 · Ctrl + S 保存":
-            (s(solve,"status").equals("optimal")?"配平完成":s(solve,"status"))+" · 已保存";
-        String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     左拖移动   中键平移   滚轮缩放   右键设置   R / U 查 JEI";
-        text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
+            basisTag+(s(solve,"status").equals("optimal")?"配平完成":s(solve,"status"))+" · 已保存";
+        if(capMode&&state!=null&&pending==0&&!unsaved){
+            JsonObject cap=o(solve,"capacity");
+            JsonArray outs=arr(cap,"primaryOutputs");
+            JsonArray bns=arr(cap,"bottlenecks");
+            String outTxt=outs.isEmpty()?"":rate(s(outs.get(0).getAsJsonObject(),"key"),num(outs.get(0).getAsJsonObject(),"ratePerSec"));
+            String bnTxt=yes(cap,"unbounded")?"未设上限":bns.isEmpty()?"无瓶颈":s(bns.get(0).getAsJsonObject(),"label");
+            status=basisTag+(outTxt.isEmpty()?"":"最高 "+outTxt+" · ")+"利用 "+formatPercent(num(cap,"avgUtilization"))+" · 瓶颈 "+bnTxt+" · 已保存";
+        }
+        String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     右键设已建/配仓   R / U 查 JEI";
+        text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:capMode?AMBER:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
     }
     // Match lpSolver.ts. Roundoff on a satisfied target must not show up as a red shortage.
     static boolean hasDeficit(JsonObject row){
         return num(row,"deficit")>Math.max(1e-8,num(row,"targetRate")*1e-7);
     }
+    String basisSubline(){
+        JsonObject basis=o(solve,"basis");
+        String bk=s(basis,"kind");
+        if("capacity".equals(bk)){
+            JsonObject cap=o(solve,"capacity");
+            if(yes(cap,"unbounded"))return "未设上限 · 点此一键填入";
+            JsonArray outs=arr(cap,"primaryOutputs");
+            if(!outs.isEmpty()){
+                JsonObject first=outs.get(0).getAsJsonObject();
+                String k=s(first,"key");
+                return name(k)+" "+rate(k,num(first,"ratePerSec"));
+            }
+            return "无可最大化产物";
+        }
+        if("target".equals(bk)||"target_and_pinned".equals(bk)){
+            JsonArray ts=arr(basis,"targets");
+            if(!ts.isEmpty()){
+                JsonObject first=ts.get(0).getAsJsonObject();
+                String k=s(first,"key");
+                String extra=ts.size()>1?" 等"+ts.size()+"项":("target_and_pinned".equals(bk)?" +锁":"");
+                return name(k)+" "+rate(k,num(first,"ratePerSec"))+extra;
+            }
+        }
+        if("pinned".equals(bk)){
+            JsonArray ps=arr(basis,"pinnedNodeIds");
+            if(!ps.isEmpty()){
+                String pid=ps.get(0).getAsString();
+                Box pb=boxes.get(pid);
+                String pn=pb!=null?s(pb.info,"name"):pid;
+                String pc=pb!=null?fmt(num(pb.d,"pinnedCount")):"";
+                return pn+" 锁×"+pc+"台"+(ps.size()>1?" 等"+ps.size()+"处":"");
+            }
+        }
+        String prev=s(basis,"previewNodeId");
+        if(!prev.isEmpty()&&boxes.containsKey(prev))return "末端 "+s(boxes.get(prev).info,"name")+" ≤1台";
+        return s(basis,"detail");
+    }
     void overview(){
         fill(0,TOP,LEFT,bottom(),SURFACE);fill(LEFT-1,TOP,LEFT,bottom(),BORDER);
-        text("产线总览",9,TOP+9,WHITE);text("× "+fmt(num(solve,"totalMachineCount"))+" 台",91,TOP+9,TEAL);
-        int y=TOP+27;
-        for(String[] a:new String[][]{{"耗电","totalEUtConsumed"},{"发电","totalEUtGenerated"},{"峰值","peakEUt"},{"算力","totalCwu"}}){
-            text(a[0],9,y,MUTED);text(cut(fmt(num(solve,a[1]))+(a[0].equals("算力")?" CWU/t":" EU/t"),101),40,y,WHITE);y+=13;
+        boolean capMode=isCapacityMode(solve);
+        JsonObject capObj=o(solve,"capacity");
+        text("产线总览",8,TOP+8,WHITE);
+        String totalTag=capMode?"已建 "+fmt(num(capObj,"totalBuiltMachines"))+" 台":"需 "+fmt(num(solve,"totalMachineCount"))+" 台";
+        text(totalTag,LEFT-width(totalTag)-8,TOP+8,capMode?AMBER:TEAL);
+        int y=TOP+22;
+        int bCol=basisColor(solve);
+        String bSub=basisSubline();
+        String bTip="当前配平依据: "+basisShortLabel(solve)+"\n"+s(o(solve,"basis"),"detail")+"\n点击切换「目标配平 / 按已建算产能」并查看瓶颈与利用率";
+        boolean bOver=hit(5,y,LEFT-11,27,bTip,this::capacityPanel,null,null,null,false).contains(mx,my);
+        box(5,y,LEFT-11,27,bOver?WHITE:bCol,bOver?0xff1d384c:0xff132636);
+        fill(6,y+1,8,y+26,bCol);
+        text(cut((capMode?"模式 · ":"依据 · ")+basisShortLabel(solve),LEFT-22),11,y+3,bCol);
+        text(cut(bSub,LEFT-22),11,y+15,WHITE);
+        y+=31;
+        if(capMode){
+            JsonArray outs=arr(capObj,"primaryOutputs");
+            JsonArray bns=arr(capObj,"bottlenecks");
+            String outStr=yes(capObj,"unbounded")?"无上限":outs.isEmpty()?"—":rate(s(outs.get(0).getAsJsonObject(),"key"),num(outs.get(0).getAsJsonObject(),"ratePerSec"));
+            boolean anyDef=!outs.isEmpty()&&hasDeficit(outs.get(0).getAsJsonObject());
+            text("最高产",8,y,MUTED);text(cut(outStr,LEFT-52),46,y,anyDef?RED:TEAL);y+=12;
+            text("利用率",8,y,MUTED);
+            text(cut(formatPercent(num(capObj,"avgUtilization"))+"  ("+fmt(num(capObj,"totalEffectiveMachines"))+"台)",LEFT-52),46,y,WHITE);y+=12;
+            String bnLabel=yes(capObj,"unbounded")?"需填已建台数":bns.isEmpty()?"无":s(bns.get(0).getAsJsonObject(),"label")+(bns.size()>1?" 等"+bns.size():"");
+            Runnable bnClick=this::capacityPanel;
+            if(!bns.isEmpty()){
+                JsonObject b0=bns.get(0).getAsJsonObject();
+                if("machine".equals(s(b0,"kind")))bnClick=()->focus(s(b0,"id"));
+            }
+            if(hit(4,y-1,LEFT-9,12,"瓶颈: "+bnLabel+"\n点击定位瓶颈工序或打开产能报告",bnClick,null,null,null,false).contains(mx,my))fill(5,y-1,LEFT-5,y+11,CARD);
+            text("瓶颈",8,y,MUTED);text(cut(bnLabel,LEFT-52),46,y,bns.isEmpty()&&!yes(capObj,"unbounded")?MUTED:RED);y+=13;
+            fill(7,y,LEFT-8,y+1,BORDER);y+=5;
         }
-        fill(7,y,LEFT-8,y+1,BORDER);y+=7;
+        for(String[] a:new String[][]{{"耗电","totalEUtConsumed"},{"发电","totalEUtGenerated"},{"峰值","peakEUt"},{"算力","totalCwu"}}){
+            text(a[0],8,y,MUTED);text(cut(fmt(num(solve,a[1]))+(a[0].equals("算力")?" CWU/t":" EU/t"),LEFT-46),38,y,WHITE);y+=12;
+        }
+        fill(7,y,LEFT-8,y+1,BORDER);y+=6;
         List<JsonObject> lines=new ArrayList<>();
         for(String key:List.of("netOutputs","netInputs","resources")){
             for(var t:arr(solve,key)){JsonObject row=t.getAsJsonObject();if(!lines.contains(row))lines.add(row);}
         }
         int cap=(bottom()-y-16)/15;
         overviewScroll=Math.min(Math.max(0,lines.size()-cap),Math.max(0,overviewScroll));
-        text("物流  ·  净产出 / 净输入 (/"+units[unit]+")",8,y,MUTED);y+=15;
+        text("物流 · 净产出/输入 (/"+units[unit]+")",8,y,MUTED);y+=15;
         for(int i=overviewScroll;i<Math.min(lines.size(),overviewScroll+cap);i++,y+=15){
             var row=lines.get(i);String k=s(row,"key");double net=num(row,"netPerSec");
             if(Math.abs(net)<1e-7)net=0;
@@ -297,9 +422,10 @@ public final class BoardScreen extends Screen {
             String numStr=Math.abs(scaled)>=10000?compact(scaled):fmt(scaled);
             String value=(scaled>0?"+":"")+numStr+(k.startsWith("fluid:")?"L":"");
             int c=hasDeficit(row)?RED:net>0?TEAL:net<0?GOLD:MUTED;
-            String full=name(k)+"  "+rate(k,net)+"\n生产 "+rate(k,num(row,"producedPerSec"))+"    消耗 "+rate(k,num(row,"consumedPerSec"))+"\n点击设定目标 / 供料策略";
+            boolean pinnedTarget=yes(row,"isPinnedTarget");
+            String full=name(k)+"  "+rate(k,net)+(pinnedTarget?"  [已设目标/上限]":"")+"\n生产 "+rate(k,num(row,"producedPerSec"))+"    消耗 "+rate(k,num(row,"consumedPerSec"))+(hasDeficit(row)?"\n缺口 "+rate(k,num(row,"deficit")):"")+"\n点击设定目标 / 供料策略";
             if(hit(3,y-2,LEFT-6,14,full,()->resource(k,null,false),()->recipes(k,false,null),k,null,false).contains(mx,my))fill(4,y-2,LEFT-4,y+12,CARD);
-            icon(k,7,y);text(cut(name(k),73),20,y+1,c);text(cut(value,48),95,y+1,c);
+            icon(k,7,y);text(cut((pinnedTarget?"★":"")+name(k),LEFT-76),20,y+1,c);text(cut(value,50),LEFT-54,y+1,c);
         }
     }
     void segment(int x,int y,int a,int b,int c,int thickness){
@@ -551,19 +677,27 @@ public final class BoardScreen extends Screen {
     void drawBox(Box b,int x,int y,int a,int height,String activeMat,boolean anyFocus){
         JsonObject d=b.d,z=b.z,info=b.info,ph=o(z,"physics");
         boolean machine=s(d,"nodeType").equals("machine"),note=s(d,"nodeType").equals("note");
-        int accent=note?switch(s(d,"color")){case "cyan"->BLUE;case "rose"->RED;case "emerald"->TEAL;case "violet"->0xffc3a5ff;default->GOLD;}:machine&&!yes(ph,"valid")?RED:TEAL;
+        boolean capMode=isCapacityMode(solve);
+        boolean valid=yes(ph,"valid");
+        boolean bottleneck=machine&&yes(z,"isBottleneck");
+        boolean pinned=machine&&hasNum(d,"pinnedCount");
+        boolean hasBuilt=machine&&hasNum(d,"builtCount");
+        boolean isPreview=machine&&b.id.equals(s(o(solve,"basis"),"previewNodeId"));
+        double util=num(z,"utilization");
+        int accent=note?switch(s(d,"color")){case "cyan"->BLUE;case "rose"->RED;case "emerald"->TEAL;case "violet"->0xffc3a5ff;default->GOLD;}:
+            machine&&!valid?RED:bottleneck?RED:pinned?GOLD:isPreview?BLUE:TEAL;
         boolean isSel=selected.contains(b.id);
         boolean isUp=upstreamNodes.contains(b.id);
         boolean isDown=downstreamNodes.contains(b.id);
         boolean isMatNode=!activeMat.isEmpty()&&materialNodes.getOrDefault(activeMat,Set.of()).contains(b.id);
-        int borderColor=isSel?WHITE:isUp?GOLD:isDown?TEAL:isMatNode?color(activeMat):anyFocus?0xff213646:BORDER;
+        int borderColor=isSel?WHITE:bottleneck?RED:isUp?GOLD:isDown?TEAL:isMatNode?color(activeMat):anyFocus?0xff213646:BORDER;
         box(0,0,b.width,b.height,borderColor,CARD);
-        if(isSel||isUp||isDown){
+        if(isSel||isUp||isDown||bottleneck){
             fill(0,0,b.width,2,borderColor);fill(0,b.height-2,b.width,b.height,borderColor);
             fill(0,0,2,b.height,borderColor);fill(b.width-2,0,b.width,b.height,borderColor);
         }
-        fill(1,1,b.width-1,18,0xff214054);fill(1,1,3,18,accent);
-        String title=s(info,"name"),summary=machine?"×"+fmt(num(z,"ceilMachineCount")):"";
+        fill(1,1,b.width-1,18,bottleneck?0xff3c1820:0xff214054);fill(1,1,3,18,accent);
+        String title=s(info,"name"),badge=machine?machineBadgeText(d,z,solve,b.id):"";
         String hatchTip="";
         if(machine&&yes(info,"multi")){
             StringBuilder ht=new StringBuilder();
@@ -579,7 +713,25 @@ public final class BoardScreen extends Screen {
             if(!dims.isEmpty())ht.append("\n多方块尺寸: ").append(dims);
             hatchTip=ht.toString();
         }
-        String help=title+(note?"\n"+s(d,"body"):"")+(machine?"\n"+s(d,"recipeId")+hatchTip+"\n"+s(z,"statusMessage")+" "+s(ph,"error"):"")+"\n右键设置 / 配仓  ·  拖动卡片";
+        String machineTip="";
+        if(machine){
+            StringBuilder mt=new StringBuilder();
+            mt.append("\n").append(s(d,"recipeId"));
+            if(capMode&&hasBuilt){
+                mt.append("\n机器台数: 已建 ").append(fmt(num(d,"builtCount"))).append(" 台 · 实际运行 ").append(fmt(num(z,"machineCount"))).append(" 台 · 利用率 ").append(formatPercent(util));
+                if(bottleneck)mt.append(" [产能瓶颈]");
+            }else{
+                mt.append("\n机器台数: 实建 ").append(fmt(num(z,"ceilMachineCount"))).append(" 台（理论 ").append(fmt(num(z,"machineCount"))).append(" 台 · 负载 ").append(formatPercent(util)).append("）");
+                if(pinned)mt.append(" [满载锁定]");
+                else if(isPreview)mt.append(" [无目标预览]");
+            }
+            mt.append("\n单机并行: ").append(fmt(num(ph,"totalParallel"))).append("（上限 ").append(fmt(num(d,"parallelLimit"))).append("） · ").append(fmt(num(ph,"actualDuration"))).append("t · ").append(fmt(num(ph,"actualEUt"))).append(" EU/t");
+            mt.append("\n配平依据: ").append(basisShortLabel(solve));
+            mt.append(hatchTip);
+            if(!s(z,"statusMessage").isEmpty()||!s(ph,"error").isEmpty())mt.append("\n").append(s(z,"statusMessage")).append(" ").append(s(ph,"error"));
+            machineTip=mt.toString();
+        }
+        String help=title+(note?"\n"+s(d,"body"):"")+machineTip+"\n右键设置 / 配仓 / 已建台数  ·  拖动卡片";
         Hit card=hit(x,y,a,height,help,null,()->configure(b),null,b.id,false);
         if(zoom<.35){
             fill(5,5,b.width-5,13,accent);
@@ -588,21 +740,20 @@ public final class BoardScreen extends Screen {
                 for(boolean out:new boolean[]{true,false}){int yi=22;for(var key:arr(info,out?"output":"input")){
                     int xx=out?143:6;fill(xx,yi,xx+20,yi+6,color(key.getAsString()));yi+=12;
                 }}
-                double cnt=num(z,"ceilMachineCount");
-                String badge="×"+fmt(cnt);
-                int bc=cnt>0?TEAL:MUTED;
+                double cnt=capMode&&hasBuilt?num(d,"builtCount"):num(z,"ceilMachineCount");
+                int bc=!valid||bottleneck?RED:pinned?GOLD:isPreview?BLUE:cnt>0?TEAL:MUTED;
                 var p=g.m_280168_();p.m_85836_();
-                float s2=2.1f;
+                float s2=1.85f;
                 int bw=width(badge);
                 p.m_85837_((b.width-bw*s2)*.5,b.height-22,0);p.m_85841_(s2,s2,1);
-                fill(-2,-1,bw+2,9,0xff0b141f);
+                box(-3,-2,bw+6,12,bc,0xff0b141f);
                 text(badge,0,0,bc);
                 p.m_85849_();
             }return;
         }
         if(machine)icon(s(d,"machineId"),6,4);
-        text(cut(title,machine?108:151),machine?20:7,5,WHITE);
         if(note){
+            text(cut(title,151),7,5,WHITE);
             String body=s(d,"body");
             for(int i=0;i<3&&!body.isEmpty();i++){
                 String line=f_96547_.m_92834_(body,157);text(line,7,23+11*i,accent);body=body.substring(line.length());
@@ -610,19 +761,29 @@ public final class BoardScreen extends Screen {
             return;
         }
         if(machine){
-            text(cut(summary,39),130,5,accent);
+            double cnt=capMode&&hasBuilt?num(d,"builtCount"):num(z,"ceilMachineCount");
+            int badgeBorder=!valid||bottleneck?RED:pinned?GOLD:capMode&&hasBuilt?AMBER:isPreview?BLUE:cnt>0?TEAL:BORDER;
+            int badgeBg=!valid||bottleneck?0xff4d161d:pinned?0xff422d10:capMode&&hasBuilt?0xff382210:isPreview?0xff102c44:cnt>0?0xff0d3c3a:0xff14232e;
+            int badgeFg=!valid||bottleneck?WHITE:pinned?GOLD:capMode&&hasBuilt?AMBER:isPreview?BLUE:cnt>0?WHITE:MUTED;
+            int bw=Math.max(34,width(badge)+8);
+            int bx=b.width-bw-2;
+            box(bx,2,bw,14,badgeBorder,badgeBg);
+            text(badge,bx+4,5,badgeFg);
+            text(cut(title,Math.max(30,bx-22)),20,5,WHITE);
             if(yes(d,"collapsed")){
-                String spec=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A  ×"+fmt(num(ph,"totalParallel"))+"   "+fmt(num(ph,"actualDuration"))+"t  "+fmt(num(ph,"actualEUt"))+" EU/t";
-                text(cut(yes(ph,"valid")?spec:s(ph,"error"),159),6,22,yes(ph,"valid")?MUTED:RED);
+                String spec=capMode
+                    ?(formatPercent(util)+(bottleneck?" [瓶颈]":"")+" · "+tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A · "+parallelLabel(ph))
+                    :(tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A · "+parallelLabel(ph)+" · 负载 "+formatPercent(util));
+                text(cut(valid?spec:s(ph,"error"),159),6,22,!valid||bottleneck?RED:MUTED);
                 return;
             }
             // Expanded machine card: 36x36 visual preview (singleblock 3D icon or multiblock local formed 3x3x3 cluster)
             box(5,20,36,36,BORDER,0xff0d1b28);
             MultiblockThumb.renderThumbnail(g,s(d,"machineId"),6,21,34);
-            String line1=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A   并行 ×"+fmt(num(ph,"totalParallel"));
-            String line2=yes(ph,"valid")?fmt(num(ph,"actualDuration"))+"t   "+fmt(num(ph,"actualEUt"))+" EU/t":s(ph,"error");
+            String line1=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A  "+parallelLabel(ph);
+            String line2=valid?fmt(num(ph,"actualDuration"))+"t   "+fmt(num(ph,"actualEUt"))+" EU/t":s(ph,"error");
             text(cut(line1,121),45,21,WHITE);
-            text(cut(line2,121),45,32,yes(ph,"valid")?MUTED:RED);
+            text(cut(line2,121),45,32,valid?MUTED:RED);
             if(yes(info,"multi")){
                 int hx=45;
                 int ec=(int)num(d,"energyHatchCount"),lc=(int)num(d,"laserHatchCount"),mc=(int)num(d,"maintenanceHatchCount"),cc=(int)num(d,"coilCount");
@@ -639,7 +800,7 @@ public final class BoardScreen extends Screen {
                 if(yes(info,"supportsCoil")&&!s(info,"coilItemId").isEmpty()&&hx<142){
                     icon(s(info,"coilItemId"),hx,43);
                     String ctag=cc>0?"×"+cc:((int)num(info,"coilTemp")+"K");
-                    text(cut(ctag,166-hx-11),hx+11,44,0xffff9e5e);
+                    text(cut(ctag,166-hx-11),hx+11,44,AMBER);
                     anyHatch=true;
                 }
                 if(!anyHatch){
@@ -649,7 +810,36 @@ public final class BoardScreen extends Screen {
             }else{
                 text("单方块机器",45,44,MUTED);
             }
-        }else text(cut(rate(s(d,"resourceKind"),num(d,"ratePerSec")),156),7,22,TEAL);
+            // Utilization / load strip clearly separating machine count & load from per-machine parallel
+            int barX=5,barY=57,barW=b.width-10,barH=11;
+            int barBorder=bottleneck?RED:pinned?GOLD:BORDER;
+            box(barX,barY,barW,barH,barBorder,0xff0b1722);
+            int fillW=(int)Math.round((barW-2)*Math.max(0,Math.min(1,util)));
+            int barFill=bottleneck?0xff7a2229:util>=0.90?0xff5c4316:0xff164948;
+            if(valid&&fillW>0)fill(barX+1,barY+1,barX+1+fillW,barY+barH-1,barFill);
+            String barText;
+            int barTextCol=WHITE;
+            if(!valid){
+                barText="配置无效 · 请右键调整供电/线圈";barTextCol=RED;
+            }else if(capMode){
+                if(hasBuilt){
+                    double built=num(d,"builtCount");
+                    if(bottleneck&&built==0){barText="瓶颈 · 已建 0 台（零产能）";barTextCol=RED;}
+                    else if(bottleneck){barText="瓶颈 100% · "+fmt(num(z,"machineCount"))+"/"+fmt(built)+"台";barTextCol=WHITE;}
+                    else{barText="利用 "+formatPercent(util)+" · "+fmt(num(z,"machineCount"))+"/"+fmt(built)+"台";barTextCol=util>0?WHITE:MUTED;}
+                }else{
+                    barText="未设已建上限 · 需 "+fmt(num(z,"machineCount"))+" 台";barTextCol=MUTED;
+                }
+            }else{
+                String tag=pinned?" · 满载锁":isPreview?" · 预览":"";
+                barText="理论 "+fmt(num(z,"machineCount"))+"台 · 负载 "+formatPercent(util)+tag;
+                barTextCol=pinned?GOLD:isPreview?BLUE:num(z,"ceilMachineCount")>0?WHITE:MUTED;
+            }
+            text(cut(barText,barW-6),barX+3,barY+2,barTextCol);
+        }else{
+            text(cut(title,151),7,5,WHITE);
+            text(cut(rate(s(d,"resourceKind"),num(d,"ratePerSec")),156),7,22,TEAL);
+        }
         if(yes(d,"collapsed"))return;
         int pTop=b.portTop();
         fill(85,pTop,86,b.height-4,BORDER);
@@ -838,7 +1028,9 @@ public final class BoardScreen extends Screen {
         menu(s(b.info,"name")+"   /   节点设置");
         if(s(d,"nodeType").equals("machine")){
             info(s(d,"recipeId"));
-            info("理论 "+fmt(num(z,"machineCount"))+" 台     实建 "+fmt(num(z,"ceilMachineCount"))+" 台     "+fmt(num(z,"totalEUt"))+" EU/t     "+s(z,"statusMessage"));
+            String capStat=hasNum(d,"builtCount")?" · 已建 "+fmt(num(d,"builtCount"))+" 台":"";
+            info("理论 "+fmt(num(z,"machineCount"))+" 台 · 实建 "+fmt(num(z,"ceilMachineCount"))+" 台"+capStat+" · 利用率 "+formatPercent(num(z,"utilization"))+" · "+parallelLabel(ph));
+            if(!s(z,"statusMessage").isEmpty())info(s(z,"statusMessage"));
             if(ph.has("error"))row(s(ph,"error"),RED,s(ph,"error"),null,null);
             row("查看计算过程、物料与电路",TEAL,"",()->{
                 menu("计算详情   /   "+s(b.info,"name"));
@@ -875,7 +1067,12 @@ public final class BoardScreen extends Screen {
                 }
             }
             if(!yes(b.info,"multi")&&yes(b.info,"supportsCoil"))row("线圈    "+arr(state,"coils").get((int)num(d,"coilIndex")).getAsString(),()->coilPicker(b));
-            row("锁定台数    "+(s(d,"pinnedCount").isEmpty()?"自动":s(d,"pinnedCount")),()->number("锁定机器台数  (0 解锁)",num(d,"pinnedCount"),n->patch(b,"pinnedCount",n==0?null:n)));
+            row("锁定台数（满载）    "+(hasNum(d,"pinnedCount")?fmt(num(d,"pinnedCount"))+" 台":"自动"),GOLD,
+                "固定该工序按此台数 100% 满载运行并反推整条产线（0 解锁）",
+                ()->number("锁定满载台数  (0 解锁)",num(d,"pinnedCount"),n->patch(b,"pinnedCount",n==0?null:n)),null);
+            row("已建台数上限（产能模式）    "+(hasNum(d,"builtCount")?fmt(num(d,"builtCount"))+" 台":"未设"),AMBER,
+                "用于「按现有设备计算最大产能」模式，允许部分负载（0 表示尚未建造）",
+                ()->builtCountMenu(b),null);
             if(yes(b.info,"multi"))row("每批可用配方套数    "+(num(d,"availableCrafts")>0?s(d,"availableCrafts"):"不限"),TEAL,
                 "按最少原料或输出空间折算完整套数，限制并行仓与亚刻并行。0 表示不限。超频规则由机型决定。",
                 ()->number("每批最多几套原料  (0 不限)",num(d,"availableCrafts"),n->patch(b,"availableCrafts",(int)n)),null);
@@ -1126,17 +1323,112 @@ public final class BoardScreen extends Screen {
             for(var line:arr(solve,side)){var e=line.getAsJsonObject();String k=s(e,"key"),t=name(k)+"   "+rate(k,Math.abs(num(e,"netPerSec")));row(t,color(k),k,()->resource(k,null,false),k);list.append("- ").append(t).append("\n");}
         }
     }
+    void builtCountMenu(Box b){
+        var d=b.d;var z=b.z;
+        boolean hasBuilt=hasNum(d,"builtCount");
+        int ceil=(int)Math.round(num(z,"ceilMachineCount"));
+        menu(s(b.info,"name")+"   /   已建台数上限（产能模式）");
+        info("当前已建上限: "+(hasBuilt?fmt(num(d,"builtCount"))+" 台":"未设（不限）")+"   ·   当前理论 "+fmt(num(z,"machineCount"))+" 台 / 实建 "+ceil+" 台");
+        row("输入已建台数（支持 0 台，允许部分负载）",AMBER,"",
+            ()->number("已建机器台数（支持 0 台，允许部分负载）",hasBuilt?num(d,"builtCount"):Math.max(1,ceil),n->patch(b,"builtCount",n)),null);
+        if(ceil>0)row("按当前建议台数填入（"+ceil+" 台）",TEAL,"",()->patch(b,"builtCount",ceil),null);
+        if(hasBuilt)row("清除已建上限（恢复不限）",RED,"",()->patch(b,"builtCount",null),null);
+        if(!isCapacityMode(solve))row("切换到「按已建台数算最大产能」模式",GOLD,"按全部机器已建台数上限求解最大产出、利用率和瓶颈",()->action("setSolveMode","capacity",true),null);
+        row("返回节点设置",()->configure(b));
+    }
+    void capacityPanel(){
+        boolean capMode=isCapacityMode(solve);
+        JsonObject basis=o(solve,"basis");
+        JsonObject cap=o(solve,"capacity");
+        menu("配平依据与产能分析   /   "+basisShortLabel(solve));
+        info("当前依据: "+basisShortLabel(solve)+"  ·  "+s(basis,"detail"));
+        if(capMode){
+            row("★ 切换回「按目标 / 锁定配平」模式",TEAL,"保留所有已建台数记录，切回按目标产量或满载锁定反推台数",()->action("setSolveMode","balance",false),null);
+        }else{
+            boolean anyBuilt=boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"));
+            String switchTip=anyBuilt?"按当前已填的已建台数上限计算最大产能、设备利用率和瓶颈":"首次进入将自动按当前建议台数填入全部已建台数，随后可右键逐机修改";
+            row("★ 切换到「按现有设备计算最大产能」模式",AMBER,switchTip,()->action("setSolveMode","capacity",true),null);
+        }
+        row("按当前建议台数一键填入全部已建台数",BLUE,"按目标/锁定配平的建议建造台数填充每道工序的已建上限（可 Ctrl + Z 撤销）",()->action("fillBuiltFromSolved"),null);
+        if(boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"))){
+            row("清空全部已建台数上限",RED,"清除所有节点的已建台数配置（可 Ctrl + Z 撤销）",()->action("clearBuiltCounts"),null);
+        }
+        if(capMode){
+            info("【产能汇总】  已建 "+fmt(num(cap,"totalBuiltMachines"))+" 台  ·  有效运行 "+fmt(num(cap,"totalEffectiveMachines"))+" 台  ·  平均利用率 "+formatPercent(num(cap,"avgUtilization")));
+            if(yes(cap,"unbounded")){
+                row("产能未受上限约束：请先为关键工序填入已建台数",RED,"点击上方「按当前建议台数一键填入」可立即初始化",null,null);
+            }
+            for(var el:arr(cap,"primaryOutputs")){
+                JsonObject oRow=el.getAsJsonObject();
+                String k=s(oRow,"key");
+                String line="最高净产  "+name(k)+"   "+rate(k,num(oRow,"ratePerSec"));
+                boolean def=hasDeficit(oRow);
+                if(hasNum(oRow,"targetRate")){
+                    double tr=num(oRow,"targetRate"),net=num(oRow,"ratePerSec");
+                    if(def)line+="   （目标 "+rate(k,tr)+" · 缺口 "+rate(k,num(oRow,"deficit"))+"）";
+                    else line+="   （目标 "+rate(k,tr)+" · 达标 +"+rate(k,Math.max(0,net-tr))+"）";
+                }
+                row(line,def?RED:TEAL,k,()->resource(k,null,false),k);
+            }
+            JsonArray bns=arr(cap,"bottlenecks");
+            if(!bns.isEmpty()){
+                info("【瓶颈分析】  共 "+bns.size()+" 处瓶颈（点击定位）");
+                for(var el:bns){
+                    JsonObject bn=el.getAsJsonObject();
+                    String bKind=s(bn,"kind"),bid=s(bn,"id"),blabel=s(bn,"label");
+                    if("machine".equals(bKind)){
+                        double bc=num(bn,"builtCount");
+                        String desc="瓶颈机器  "+blabel+"   已建 "+fmt(bc)+" 台 · 利用率 "+formatPercent(num(bn,"utilization"));
+                        row(desc,RED,"点击定位该瓶颈工序",()->focus(bid),null);
+                    }else{
+                        String desc="瓶颈原料  "+blabel+"   供给上限 "+rate(bid,num(bn,"limit"))+" · 利用率 "+formatPercent(num(bn,"utilization"));
+                        row(desc,RED,"点击查看或调整该原料供给上限",()->resource(bid,null,false),bid);
+                    }
+                }
+            }
+        }
+        List<Box> mList=new ArrayList<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mList.add(b);
+        mList.sort((a,b)->{
+            int bnCmp=Boolean.compare(yes(b.z,"isBottleneck"),yes(a.z,"isBottleneck"));
+            if(bnCmp!=0)return bnCmp;
+            return Double.compare(num(b.z,"utilization"),num(a.z,"utilization"));
+        });
+        if(!mList.isEmpty()){
+            info(capMode?"【各工序设备利用率排行】（点击定位）":"【各工序负载与台数】（点击定位）");
+            for(Box b:mList){
+                JsonObject ph=o(b.z,"physics");
+                boolean bn=yes(b.z,"isBottleneck"),pin=hasNum(b.d,"pinnedCount"),hb=hasNum(b.d,"builtCount");
+                double u=num(b.z,"utilization");
+                String tag=bn?"[瓶颈] ":pin?"[满载锁] ":"";
+                String cntPart=capMode&&hb?(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.d,"builtCount"))+"台"):(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.z,"ceilMachineCount"))+"台");
+                String line=tag+s(b.info,"name")+"   "+formatPercent(u)+"  ("+cntPart+")  ·  "+parallelLabel(ph);
+                int col=!yes(ph,"valid")||bn?RED:u>=0.90?GOLD:u>0?TEAL:MUTED;
+                row(line,col,"点击定位机器卡片，右键可修改已建台数或配仓",()->focus(b.id),s(b.d,"machineId"));
+            }
+        }
+    }
     void diagnostics(){
-        menu("求解状态   /   "+s(solve,"status"));info(s(solve,"message"));
+        menu("求解状态   /   "+s(solve,"status")+"  ·  "+basisShortLabel(solve));
+        info("配平依据: "+basisShortLabel(solve)+"  ·  "+s(o(solve,"basis"),"detail"));
+        if(!s(solve,"message").isEmpty())info(s(solve,"message"));
+        if(isCapacityMode(solve)){
+            for(var el:arr(o(solve,"capacity"),"bottlenecks")){
+                JsonObject bn=el.getAsJsonObject();
+                String bid=s(bn,"id");
+                if("machine".equals(s(bn,"kind")))row("瓶颈机器  "+s(bn,"label")+"  利用率 "+formatPercent(num(bn,"utilization")),RED,"点击定位",()->focus(bid),null);
+                else row("瓶颈原料  "+s(bn,"label")+"  上限 "+rate(bid,num(bn,"limit")),RED,"点击调整",()->resource(bid,null,false),bid);
+            }
+        }
         for(Box b:boxes.values())if(b.d.has("recipeId")&&absent(s(b.d,"recipeId")))row("未加载，仅按离线数据计算   "+s(b.d,"recipeId"),RED,"点击定位",()->focus(b.id),null);
         for(var t:arr(solve,"warnings"))info(t.getAsString());
         for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(hasDeficit(r))info(name(s(r,"key"))+" 缺口 "+rate(s(r,"key"),num(r,"deficit")));}
         for(Box b:boxes.values())if(b.z.has("statusMessage")||o(b.z,"physics").has("error"))row(s(b.info,"name")+"  "+s(b.z,"statusMessage")+" "+s(o(b.z,"physics"),"error"),()->focus(b.id));
-        if(rows.size()==1)info("没有额外警告。");
+        if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.1.3   /   快捷操作");
-        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","机器卡片自动显示单方块 3D 图或完整的真 3D 成型多方块实机画面。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径。","工具栏「零流」按钮可切换零流量连线显示 / 淡化 / 隐藏（不删除连线）。","拖动输出到同种输入来连线，右键连线断开（折线全段均可拾取）。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。Ctrl + S 保存或重试。","B 打开建造与仓室清单。速率单位 /s /m /h /t 全局一致，流体标 L，电力始终 EU/t。"))info(line);
+        menu("GTL Planner  0.2.0   /   快捷操作");
+        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」：按各工序已建台数上限（允许部分负载）求出最高净产、设备利用率与瓶颈。","右键机器卡片可分别设置「锁定台数（满载）」和「已建台数上限（产能模式）」，两者语义互不干扰。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。左键端口展开工艺，悬停按 R 或 U 查 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());

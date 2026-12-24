@@ -22,7 +22,9 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
   check(p.version == null || [1, 2, 3].includes(p.version), '不支持的方案版本');
   check(p.description == null || typeof p.description === 'string', '方案描述格式无效');
   check(
-    int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === 'boolean'),
+    int(p.maxTier ?? 14, 0, 14) &&
+      (p.strictEdges == null || typeof p.strictEdges === 'boolean') &&
+      (p.solveMode == null || ['balance', 'capacity'].includes(p.solveMode)),
     '科技阶段或配平模式错误',
   );
   check(
@@ -83,6 +85,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.availableCrafts ?? 0, 0, 2147483647) &&
           int(d.parallelLimit, 1, 2147483647) &&
           (d.pinnedCount == null || rate(d.pinnedCount)) &&
+          (d.builtCount == null || rate(d.builtCount)) &&
           int(d.hatchCount ?? 1, 1, 2) &&
           (d.energyHatchId == null || typeof d.energyHatchId === 'string') &&
           int(d.energyHatchCount ?? 0, 0, 2) &&

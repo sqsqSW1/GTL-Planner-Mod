@@ -93,11 +93,13 @@ public class WorldHarness {
             shot(mc,stage++);return;
         }
         if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("loadPresetPlan","radox");stage=20;return;}
-        if(stage==20||stage==21){
+        if(stage==20||stage==21||stage==22||stage==23){
             if(mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
                 shot(mc,stage);
-                System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" saved="+BoardScreen.yes(b.state,"diskSaved"));
-                if(stage==20){b.action("loadPresetPlan","radoxQft");stage=21;}
+                System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" mode="+BoardScreen.s(b.solve,"solveMode")+" basis="+BoardScreen.basisShortLabel(b.solve)+" saved="+BoardScreen.yes(b.state,"diskSaved"));
+                if(stage==20){b.action("setSolveMode","capacity",true);stage=22;}
+                else if(stage==22){b.capacityPanel();stage=23;}
+                else if(stage==23){b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
                 else{b.action("example");stage=7;}
             }
             return;

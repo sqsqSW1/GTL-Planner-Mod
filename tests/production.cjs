@@ -45,6 +45,52 @@ setImmediate(()=>{
    }
    console.log(id,'both modes, gas balance, 3 rates, roundtrip and measured configs PASS');
  }
+ // 0.2.0 P0 + P1 benchmark verification on 7-step Radox (9 / 11 / 13 machines + capacity bottlenecks & utilizations)
+ {
+   const r1440=call('loadPresetPlan','radox');
+   const mNodes=r1440.plan.nodes.filter(n=>n.data.nodeType==='machine');
+   const counts=v=>mNodes.map(n=>v.solve.nodes[n.id].ceilMachineCount);
+   assert.equal(r1440.solve.basis.kind,'target');
+   assert.equal(r1440.solve.totalMachineCount,11);
+   assert.deepEqual(counts(r1440),[1,1,4,2,1,1,1]);
+   const r1000=call('setTargetRate','fluid','gtceu:radox',1000,'output');
+   assert.equal(r1000.solve.basis.kind,'target');
+   assert.equal(r1000.solve.totalMachineCount,9);
+   assert.deepEqual(counts(r1000),[1,1,3,1,1,1,1]);
+   const rPrev=call('setTargetRate','fluid','gtceu:radox',0,'output');
+   assert.equal(rPrev.solve.basis.kind,'preview');
+   assert.equal(rPrev.solve.basis.previewNodeId,mNodes[6].id);
+   const rPin=call('updateMachineConfig',mNodes[6].id,{pinnedCount:1});
+   assert.equal(rPin.solve.basis.kind,'pinned');
+   assert.equal(rPin.solve.totalMachineCount,13);
+   assert.deepEqual(counts(rPin),[2,1,4,2,2,1,1]);
+   near(fluid(rPin,'radox').netPerSec,1518.75);
+   // Restore target 1440 & unpin QFT, verify P1 capacity mode across strictEdges=false/true
+   call('updateMachineConfig',mNodes[6].id,{pinnedCount:null});
+   call('setTargetRate','fluid','gtceu:radox',1440,'output');
+   const capCases=[
+     [[1,1,4,2,1,1,1], 1456.3333333333333, 0, mNodes[4].id, 'optimal'],
+     [[1,1,3,2,1,1,1], 1365.0, 75.0, mNodes[2].id, 'feasible'],
+     [[1,1,4,2,2,1,1], 1517.037037037037, 0, mNodes[0].id, 'optimal'],
+     [[2,1,4,2,2,1,1], 1518.75, 0, mNodes[6].id, 'optimal'],
+   ];
+   for(const [built,expOut,expDef,bnId,expStatus] of capCases){
+     for(const strictEdges of [false,true]){
+       call('options',{strictEdges});
+       mNodes.forEach((n,i)=>call('updateMachineConfig',n.id,{builtCount:built[i]}));
+       const vc=call('setSolveMode','capacity',false);
+       assert.equal(vc.solve.basis.kind,'capacity');
+       assert.equal(vc.solve.status,expStatus);
+       near(vc.solve.capacity.primaryOutputs[0].ratePerSec,expOut);
+       assert(Math.abs(vc.solve.capacity.primaryOutputs[0].deficit-expDef)<=1e-4,vc.solve.capacity.primaryOutputs[0].deficit+' vs '+expDef);
+       assert.equal(vc.solve.nodes[bnId].isBottleneck,true);
+       assert.equal(vc.solve.nodes[bnId].status,'bottleneck');
+       near(vc.solve.nodes[bnId].utilization,1);
+       assert(vc.solve.capacity.bottlenecks.some(b=>b.kind==='machine'&&b.id===bnId));
+     }
+   }
+   console.log('P0 (9/11/13 + preview) and P1 capacity (4 built configs x 2 modes) PASS');
+ }
  const v=call('loadPresetPlan','radoxClassic'),node=v.plan.nodes.find(n=>n.data.machineId==='gtceu:cracker').id;
  const phys=v=>v.solve.nodes[node].physics;
  const set=(qty,sync)=>call('setHatch',node,'energy','gtceu:zpm_energy_input_hatch_4a',qty,sync);

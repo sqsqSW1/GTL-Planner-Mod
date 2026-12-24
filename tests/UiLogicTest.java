@@ -217,7 +217,32 @@ public class UiLogicTest {
             eq(310, reloaded.getAsJsonObject("plan").getAsJsonArray("edges").size(), "reloaded edges");
             eq(95, reloaded.getAsJsonObject("solve").get("totalMachineCount").getAsInt(), "reloaded machines");
 
-            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload)");
+            // 5. 0.2.0 P0 & P1 UI helpers: machine count badge vs single-machine parallel, balancing basis, utilization & bottleneck
+            JsonObject radox = JsonParser.parseString(engine.call("[\"loadPresetPlan\",\"radox\"]")).getAsJsonObject();
+            JsonObject rSolve = radox.getAsJsonObject("solve");
+            eq("按目标产量", BoardScreen.basisShortLabel(rSolve), "target basis label");
+            req(!BoardScreen.isCapacityMode(rSolve), "balance mode");
+            JsonObject pyroNode = radox.getAsJsonObject("plan").getAsJsonArray("nodes").get(2).getAsJsonObject();
+            String pyroId = pyroNode.get("id").getAsString();
+            JsonObject pyroData = pyroNode.getAsJsonObject("data");
+            JsonObject pyroZ = rSolve.getAsJsonObject("nodes").getAsJsonObject(pyroId);
+            eq("×4台", BoardScreen.machineBadgeText(pyroData, pyroZ, rSolve, pyroId), "target machine count badge");
+            eq("单机并行 546", BoardScreen.parallelLabel(pyroZ.getAsJsonObject("physics")), "single-machine parallel label");
+            eq("79.1%", BoardScreen.formatPercent(pyroZ.get("utilization").getAsDouble()), "pyrolyse utilization");
+
+            JsonObject rCap = JsonParser.parseString(engine.call("[\"setSolveMode\",\"capacity\",true]")).getAsJsonObject();
+            JsonObject rCapSolve = rCap.getAsJsonObject("solve");
+            req(BoardScreen.isCapacityMode(rCapSolve), "capacity mode active");
+            eq("按已建算产能", BoardScreen.basisShortLabel(rCapSolve), "capacity basis label");
+            JsonObject crackNode = rCap.getAsJsonObject("plan").getAsJsonArray("nodes").get(4).getAsJsonObject();
+            String crackId = crackNode.get("id").getAsString();
+            JsonObject crackZ = rCapSolve.getAsJsonObject("nodes").getAsJsonObject(crackId);
+            eq("瓶 1台", BoardScreen.machineBadgeText(crackNode.getAsJsonObject("data"), crackZ, rCapSolve, crackId), "bottleneck badge");
+            eq("100%", BoardScreen.formatPercent(crackZ.get("utilization").getAsDouble()), "bottleneck 100%");
+            JsonObject pyroCapNode = rCap.getAsJsonObject("plan").getAsJsonArray("nodes").get(2).getAsJsonObject();
+            eq("建4台", BoardScreen.machineBadgeText(pyroCapNode.getAsJsonObject("data"), rCapSolve.getAsJsonObject("nodes").getAsJsonObject(pyroId), rCapSolve, pyroId), "non-bottleneck built badge");
+
+            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload, P0/P1 badges & capacity UI helpers)");
         }
     }
 }

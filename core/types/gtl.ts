@@ -129,7 +129,8 @@ export interface MachineNodeConfig {
   coilCount?: number; // Number of coil blocks per machine for BOM / AE2 ordering (0 = omit from BOM)
   ocModeOverride?: 'auto' | 'standard' | 'perfect' | 'none';
   subtickEnabled: boolean;
-  pinnedCount?: number | null; // If set, fixes machine count to this exact value
+  pinnedCount?: number | null; // If set, fixes machine count to this exact value (full-load lock)
+  builtCount?: number | null; // If set, upper bound of installed machines in capacity mode (allows partial load)
   inputChoices?: Record<number, string>;
   hatchCount?: number;
   // Manual mode stores total amps. Linked mode reads each fitted hatch at its own voltage.
@@ -202,8 +203,12 @@ export interface PinnedTarget {
 }
 
 export type SupplyRule = 'internal' | 'external' | 'auto';
+export type SolveMode = 'balance' | 'capacity';
+export type SolveBasisKind = 'preview' | 'target' | 'pinned' | 'target_and_pinned' | 'capacity';
+
 export interface SavedPlan {
   version?: number;
+  solveMode?: SolveMode;
   supply?: Record<string, SupplyRule>;
   strictEdges?: boolean;
   maxTier?: number;
@@ -276,6 +281,9 @@ export interface SolvedNodeResult {
   physics: MachinePhysicsResult;
   machineCount: number; // exact fractional count (e.g., 0.286)
   ceilMachineCount: number; // integer count needed in-game
+  builtCount?: number | null; // configured installed count (capacity mode cap)
+  utilization: number; // 0..1 (in capacity mode: machineCount / builtCount; in balance mode: machineCount / ceilMachineCount)
+  isBottleneck: boolean; // true if actively limiting capacity in capacity mode
   totalEUt: number; // machineCount * actualEUt
   totalGeneratedEUt: number; // machineCount * generatedEUt
   totalCwu: number; // ceil(machineCount) * cwuPerSec
@@ -285,6 +293,52 @@ export interface SolvedNodeResult {
   // Status diagnostics
   status: 'ok' | 'bottleneck' | 'underpowered' | 'idle' | 'pinned';
   statusMessage?: string;
+}
+
+export interface SolveBasisTarget {
+  key: string;
+  resourceKind: 'item' | 'fluid';
+  resourceId: string;
+  ratePerSec: number;
+}
+
+export interface SolveBasisInfo {
+  kind: SolveBasisKind;
+  label: string;
+  detail: string;
+  targetKeys: string[];
+  targets: SolveBasisTarget[];
+  pinnedNodeIds: string[];
+  cappedNodeIds: string[];
+  previewNodeId?: string;
+}
+
+export interface BottleneckInfo {
+  kind: 'machine' | 'input';
+  id: string;
+  label: string;
+  utilization: number;
+  builtCount?: number;
+  limit?: number;
+}
+
+export interface CapacityOutputRow {
+  key: string;
+  resourceKind: 'item' | 'fluid';
+  resourceId: string;
+  ratePerSec: number;
+  targetRate?: number;
+  deficit?: number;
+}
+
+export interface CapacitySummary {
+  maxScale: number;
+  totalBuiltMachines: number;
+  totalEffectiveMachines: number;
+  avgUtilization: number;
+  primaryOutputs: CapacityOutputRow[];
+  bottlenecks: BottleneckInfo[];
+  unbounded?: boolean;
 }
 
 export interface ResourceSummaryRow {
@@ -311,6 +365,9 @@ export interface SolvedEdgeResult {
 
 export interface PlanSolveResult {
   status: 'optimal' | 'feasible' | 'infeasible' | 'unbounded' | 'empty';
+  solveMode: SolveMode;
+  basis: SolveBasisInfo;
+  capacity?: CapacitySummary;
   message?: string;
   nodes: Record<string, SolvedNodeResult>;
   edges: Record<string, SolvedEdgeResult>;

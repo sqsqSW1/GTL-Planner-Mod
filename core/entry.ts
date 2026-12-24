@@ -236,7 +236,7 @@ function dispatch(op,a){
  }else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));
  else if(op==='supply')s.options({supply:{...p.supply,[a[0]]:a[1]}});
  else if(['setAllMachinesCollapsed','renamePlan','switchPlan'].includes(op)){s[op](...a);return view();}
- else if(['autoWireAll','autoArrange','options','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
+ else if(['autoWireAll','autoArrange','options','setSolveMode','fillBuiltFromSolved','clearBuiltCounts','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
  else throw Error('未知操作');
  if(op!=='import'){
    const cur=active(),prevEdges=cur?.edges;

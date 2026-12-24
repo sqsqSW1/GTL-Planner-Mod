@@ -235,4 +235,135 @@ describe('LP Auto-Balancing Solver', () => {
     expect(result.netInputs.some((r) => r.resourceId === 'gtceu:catalyst_lens')).toBe(false);
     expect(result.netInputs.find((r) => r.resourceId === 'gtceu:raw')?.netPerSec).toBeCloseTo(-5, 5);
   });
+
+  it('reports exact balancing basis across preview, target, pinned, and combined modes (P0)', () => {
+    const r1: CatalogRecipe = {
+      id: 'r:step1',
+      t: 'gtceu:lcr',
+      d: 20,
+      eu: 32,
+      ii: [{ id: 'gtceu:raw', n: 2 }],
+      io: [{ id: 'gtceu:mid', n: 1 }],
+    };
+    const r2: CatalogRecipe = {
+      id: 'r:step2',
+      t: 'gtceu:lcr',
+      d: 20,
+      eu: 32,
+      ii: [{ id: 'gtceu:mid', n: 2 }],
+      io: [{ id: 'gtceu:out', n: 1 }],
+    };
+    const ctx = {
+      recipesById: new Map([[r1.id, r1], [r2.id, r2]]),
+      machinesById: new Map([[testMachine.id, testMachine]]),
+    };
+    const mkPlan = (targets: SavedPlan['targets'], pinnedCount: number | null): Pick<SavedPlan, 'nodes' | 'edges' | 'targets'> => ({
+      nodes: [
+        { id: 'n1', type: 'machineNode', position: { x: 0, y: 0 }, data: { nodeType: 'machine', recipeId: r1.id, machineId: testMachine.id, voltageTier: 1, amps: 1, parallelLimit: 1, coilIndex: 0, subtickEnabled: false } },
+        { id: 'n2', type: 'machineNode', position: { x: 300, y: 0 }, data: { nodeType: 'machine', recipeId: r2.id, machineId: testMachine.id, voltageTier: 1, amps: 1, parallelLimit: 1, coilIndex: 0, subtickEnabled: false, pinnedCount } },
+      ],
+      edges: [{ id: 'e1', source: 'n1', target: 'n2', data: { resourceKind: 'item', resourceId: 'gtceu:mid' } }],
+      targets,
+    });
+
+    const previewRes = solveProductionPlan(mkPlan([], null), ctx);
+    expect(previewRes.basis.kind).toBe('preview');
+    expect(previewRes.basis.previewNodeId).toBe('n2');
+    expect(previewRes.nodes['n2'].ceilMachineCount).toBe(1);
+    expect(previewRes.nodes['n1'].ceilMachineCount).toBe(2);
+
+    const targetRes = solveProductionPlan(
+      mkPlan([{ key: 'item:gtceu:out', resourceKind: 'item', resourceId: 'gtceu:out', ratePerSec: 3, mode: 'output' }], null),
+      ctx,
+    );
+    expect(targetRes.basis.kind).toBe('target');
+    expect(targetRes.basis.targetKeys).toEqual(['item:gtceu:out']);
+    expect(targetRes.nodes['n2'].ceilMachineCount).toBe(3);
+
+    const pinRes = solveProductionPlan(mkPlan([], 2), ctx);
+    expect(pinRes.basis.kind).toBe('pinned');
+    expect(pinRes.basis.pinnedNodeIds).toEqual(['n2']);
+    expect(pinRes.nodes['n2'].machineCount).toBeCloseTo(2, 5);
+    expect(pinRes.nodes['n1'].machineCount).toBeCloseTo(4, 5);
+
+    const bothRes = solveProductionPlan(
+      mkPlan([{ key: 'item:gtceu:out', resourceKind: 'item', resourceId: 'gtceu:out', ratePerSec: 1, mode: 'output' }], 2),
+      ctx,
+    );
+    expect(bothRes.basis.kind).toBe('target_and_pinned');
+  });
+
+  it('computes max capacity, partial-load utilization, bottlenecks, and deficits from built machines (P1)', () => {
+    const r1: CatalogRecipe = {
+      id: 'r:ore_to_mid',
+      t: 'gtceu:lcr',
+      d: 20,
+      eu: 32,
+      ii: [{ id: 'gtceu:raw_ore', n: 2 }],
+      io: [{ id: 'gtceu:mid_dust', n: 1 }],
+    };
+    const r2: CatalogRecipe = {
+      id: 'r:mid_to_final',
+      t: 'gtceu:lcr',
+      d: 20,
+      eu: 32,
+      ii: [{ id: 'gtceu:mid_dust', n: 3 }],
+      io: [{ id: 'gtceu:final_ingot', n: 1 }],
+    };
+    const ctx = {
+      recipesById: new Map([[r1.id, r1], [r2.id, r2]]),
+      machinesById: new Map([[testMachine.id, testMachine]]),
+    };
+    const basePlan = (b1: number | null, b2: number | null, extraTargets: SavedPlan['targets'] = []): Pick<SavedPlan, 'nodes' | 'edges' | 'targets' | 'solveMode'> => ({
+      solveMode: 'capacity',
+      nodes: [
+        { id: 'n1', type: 'machineNode', position: { x: 0, y: 0 }, data: { nodeType: 'machine', recipeId: r1.id, machineId: testMachine.id, voltageTier: 1, amps: 1, parallelLimit: 1, coilIndex: 0, subtickEnabled: false, builtCount: b1 } },
+        { id: 'n2', type: 'machineNode', position: { x: 300, y: 0 }, data: { nodeType: 'machine', recipeId: r2.id, machineId: testMachine.id, voltageTier: 1, amps: 1, parallelLimit: 1, coilIndex: 0, subtickEnabled: false, builtCount: b2 } },
+      ],
+      edges: [{ id: 'e1', source: 'n1', target: 'n2', data: { resourceKind: 'item', resourceId: 'gtceu:mid_dust' } }],
+      targets: [
+        { key: 'item:gtceu:final_ingot', resourceKind: 'item', resourceId: 'gtceu:final_ingot', ratePerSec: 2, mode: 'output' },
+        ...extraTargets,
+      ],
+    });
+
+    // Built n1=3, n2=4: n1 caps final_ingot at 1/s (target 2/s -> deficit 1/s), n1=100% bottleneck, n2=25% partial load
+    const res1 = solveProductionPlan(basePlan(3, 4), ctx);
+    expect(res1.status).toBe('feasible');
+    expect(res1.basis.kind).toBe('capacity');
+    expect(res1.capacity?.primaryOutputs[0].ratePerSec).toBeCloseTo(1, 5);
+    expect(res1.capacity?.primaryOutputs[0].deficit).toBeCloseTo(1, 5);
+    expect(res1.nodes['n1'].utilization).toBeCloseTo(1, 5);
+    expect(res1.nodes['n1'].isBottleneck).toBe(true);
+    expect(res1.nodes['n1'].status).toBe('bottleneck');
+    expect(res1.nodes['n2'].utilization).toBeCloseTo(0.25, 5);
+    expect(res1.nodes['n2'].isBottleneck).toBe(false);
+    expect(res1.capacity?.bottlenecks).toHaveLength(1);
+    expect(res1.capacity?.bottlenecks[0].id).toBe('n1');
+
+    // Built n1=9, n2=2: n2 caps final_ingot at 2/s (meets target), n2=100% bottleneck, n1=66.67%
+    const res2 = solveProductionPlan(basePlan(9, 2), ctx);
+    expect(res2.status).toBe('optimal');
+    expect(res2.capacity?.primaryOutputs[0].ratePerSec).toBeCloseTo(2, 5);
+    expect(res2.nodes['n2'].isBottleneck).toBe(true);
+    expect(res2.nodes['n1'].utilization).toBeCloseTo(6 / 9, 5);
+
+    // Built n1=0, n2=2: zero capacity bottleneck on n1
+    const res0 = solveProductionPlan(basePlan(0, 2), ctx);
+    expect(res0.capacity?.primaryOutputs[0].ratePerSec).toBeCloseTo(0, 5);
+    expect(res0.nodes['n1'].isBottleneck).toBe(true);
+    expect(res0.nodes['n1'].status).toBe('bottleneck');
+
+    // Input supply cap bottleneck: raw_ore <= 3/s limits final_ingot to 0.5/s even when n1=9, n2=5
+    const resIn = solveProductionPlan(basePlan(9, 5, [
+      { key: 'item:gtceu:raw_ore', resourceKind: 'item', resourceId: 'gtceu:raw_ore', ratePerSec: 3, mode: 'input' },
+    ]), ctx);
+    expect(resIn.capacity?.primaryOutputs[0].ratePerSec).toBeCloseTo(0.5, 5);
+    expect(resIn.capacity?.bottlenecks.some((b) => b.kind === 'input' && b.id === 'item:gtceu:raw_ore')).toBe(true);
+
+    // Unbounded when neither machines nor input have caps
+    const resUnb = solveProductionPlan(basePlan(null, null), ctx);
+    expect(resUnb.status).toBe('unbounded');
+    expect(resUnb.capacity?.unbounded).toBe(true);
+  });
 });

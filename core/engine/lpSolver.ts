@@ -1,5 +1,8 @@
 import { solve as yalpsSolve, type Constraint } from './fastSimplex';
 import type {
+  BottleneckInfo,
+  CapacityOutputRow,
+  CapacitySummary,
   CatalogMachine,
   CatalogRecipe,
   MachineNodeConfig,
@@ -7,6 +10,9 @@ import type {
   PlanSolveResult,
   ResourceSummaryRow,
   SavedPlan,
+  SolveBasisInfo,
+  SolveBasisTarget,
+  SolveMode,
   SolvedEdgeResult,
   SolvedNodeResult,
   UtilityNodeConfig,
@@ -41,12 +47,14 @@ export interface SolverContext {
 export function solveProductionPlan(
   plan: Pick<
     SavedPlan,
-    'nodes' | 'edges' | 'targets' | 'voidedResources' | 'supply' | 'strictEdges' | 'maxTier'
+    'nodes' | 'edges' | 'targets' | 'voidedResources' | 'supply' | 'strictEdges' | 'maxTier' | 'solveMode'
   >,
   ctx: SolverContext,
 ): PlanSolveResult {
   const warnings: string[] = [];
   const voidedSet = new Set(plan.voidedResources ?? []);
+  const solveMode: SolveMode = plan.solveMode === 'capacity' ? 'capacity' : 'balance';
+  const capacityMode = solveMode === 'capacity';
 
   const machineNodes = plan.nodes.filter(
     (n): n is typeof n & { data: MachineNodeConfig } => n.data.nodeType === 'machine',
@@ -58,6 +66,16 @@ export function solveProductionPlan(
   if (!machineNodes.length && !utilityNodes.length && !plan.targets?.length) {
     return {
       status: 'empty',
+      solveMode,
+      basis: {
+        kind: capacityMode ? 'capacity' : 'preview',
+        label: capacityMode ? '按已建算产能' : '无目标预览',
+        detail: '画布暂无工序',
+        targetKeys: [],
+        targets: [],
+        pinnedNodeIds: [],
+        cappedNodeIds: [],
+      },
       nodes: {},
       edges: {},
       resources: [],
@@ -232,7 +250,9 @@ export function solveProductionPlan(
     return column;
   }
   const valid = [...nodeRatesMap.values()].filter((n) => n.physics.valid);
-  const preview = !targetOutMap.size && !valid.some((n) => n.config.pinnedCount != null);
+  const pinnedNodes = valid.filter((n) => n.config.pinnedCount != null);
+  const cappedNodes = valid.filter((n) => n.config.builtCount != null);
+  const preview = !capacityMode && !targetOutMap.size && !pinnedNodes.length;
   const anchors = [...valid].reverse();
   const anchor =
     anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ?? anchors[0];
@@ -245,6 +265,28 @@ export function solveProductionPlan(
   const rowScale = (k: string) => (k.startsWith('fluid:') ? 0.001 : 1);
   const balance = (k: string, id: string, side: string) =>
     strict ? JSON.stringify([side, id, k]) : 'bal_' + k;
+
+  // Capacity mode maximizes proportional throughput of target outputs (or anchor terminal outputs when no targets exist).
+  const capTargets = new Map<string, number>();
+  if (capacityMode) {
+    if (targetOutMap.size > 0) {
+      for (const [k, v] of targetOutMap) capTargets.set(k, v);
+    } else if (anchor) {
+      const terminalOuts = [...anchor.outPerMachine.entries()].filter(([k]) => !consumersOf.has(k));
+      const chosen = terminalOuts.length ? terminalOuts : [...anchor.outPerMachine.entries()];
+      for (const [k, v] of chosen) {
+        if (v > EPS) capTargets.set(k, v);
+      }
+    }
+  }
+  let capNorm = 0;
+  for (const [k, v] of capTargets) {
+    capNorm = Math.max(capNorm, v * rowScale(k));
+  }
+  if (capNorm <= EPS) capNorm = 1;
+  const capScaleCol = capacityMode && capTargets.size > 0 ? variable('cap_scale', 0) : null;
+  if (capScaleCol) capScaleCol.set('cap_scale', -1);
+
   for (const nr of nodeRatesMap.values()) {
     const { nodeId: id, physics: p, config: cfg } = nr;
     const speed = p.valid ? p.craftsPerSec : 0;
@@ -257,11 +299,21 @@ export function solveProductionPlan(
       col.set(key, 1);
       if (pin == null && speed > 0) col.set('preview', -1 / speed);
     }
+    if (capacityMode && speed > 0 && cfg.builtCount != null) {
+      const capKey = 'cap_m_' + id;
+      constraints.set(capKey, { max: cfg.builtCount * speed });
+      col.set(capKey, 1);
+    }
     if (!speed) continue;
     for (const [k, v] of nr.inPerMachine) sum(col, balance(k, id, 'in'), (-v / speed) * rowScale(k));
     for (const [k, v] of nr.outPerMachine) sum(col, balance(k, id, 'out'), (v / speed) * rowScale(k));
-    for (const [k, v] of nr.netPerMachine)
-      if (targetOutMap.has(k)) col.set('goal_' + k, (v / speed) * rowScale(k));
+    if (capacityMode) {
+      for (const [k, v] of nr.netPerMachine)
+        if (capTargets.has(k)) col.set('goal_' + k, (v / speed) * rowScale(k));
+    } else {
+      for (const [k, v] of nr.netPerMachine)
+        if (targetOutMap.has(k)) col.set('goal_' + k, (v / speed) * rowScale(k));
+    }
   }
   const importIds = new Map<string, string[]>();
   const grouped = new Map<string, SavedPlan['edges']>();
@@ -280,7 +332,13 @@ export function solveProductionPlan(
     const rs = rowScale(k);
     const unit = k.startsWith('fluid:') ? 0.001 : 1;
     const costPerScaled = unit / rs;
-    if (target != null) {
+    if (capacityMode) {
+      if (capTargets.has(k) && capScaleCol) {
+        const ref = capTargets.get(k)! * rs;
+        constraints.set('goal_' + k, { min: 0 });
+        capScaleCol.set('goal_' + k, -(ref / capNorm));
+      }
+    } else if (target != null) {
       const scaledTarget = target * rs;
       constraints.set('goal_' + k, { min: scaledTarget });
       const slack = variable('def_' + k);
@@ -291,8 +349,9 @@ export function solveProductionPlan(
     if (!strict) constraints.set('bal_' + k, { equal: 0 });
     const canImport =
       target == null &&
+      !(capacityMode && capTargets.has(k)) &&
       policy !== 'internal' &&
-      (!strict || !plannedOutputs.has(k) || policy === 'external' || cap != null);
+      (!(strict || capacityMode) || !plannedOutputs.has(k) || policy === 'external' || cap != null);
     const imports: string[] = [];
     importIds.set(k, imports);
     for (const id of strict ? consumers : ['']) {
@@ -321,9 +380,14 @@ export function solveProductionPlan(
         constraints.set('src_' + src, { max: utilities.get(src)!.ratePerSec * rs });
       for (const sink of sinks.get(k) ?? []) {
         const demand = utilities.get(sink)!.ratePerSec * rs;
-        constraints.set('sink_' + sink, { equal: demand });
-        variable('short_' + sink).set('sink_' + sink, 1);
-        variables.get('short_' + sink)!.set('missing', 1 / Math.max(1e-6, demand));
+        if (capacityMode && capScaleCol) {
+          constraints.set('sink_' + sink, { min: 0 });
+          capScaleCol.set('sink_' + sink, -(demand / capNorm));
+        } else {
+          constraints.set('sink_' + sink, { equal: demand });
+          variable('short_' + sink).set('sink_' + sink, 1);
+          variables.get('short_' + sink)!.set('missing', 1 / Math.max(1e-6, demand));
+        }
       }
       for (const e of endpoints) {
         const fromMachine = producers.has(e.source),
@@ -357,10 +421,41 @@ export function solveProductionPlan(
   for (const [k, v] of targetInMap) scaleRef = Math.max(scaleRef, v * rowScale(k));
   const tieWeight = Math.max(1e-8, Math.min(1e-6, 1e-5 / (scaleRef * maxCost)));
 
+  const isSolutionFeasible = (solVars: [string, number][]) => {
+    const lhsMap = new Map<string, number>();
+    for (const [vk, vv] of solVars) {
+      if (!Number.isFinite(vv) || vv < -1e-6) return false;
+      const col = variables.get(vk);
+      if (!col) continue;
+      for (const [ck, coef] of col) {
+        if (constraints.has(ck)) lhsMap.set(ck, (lhsMap.get(ck) ?? 0) + vv * coef);
+      }
+    }
+    for (const [ck, con] of constraints) {
+      const lhs = lhsMap.get(ck) ?? 0;
+      if (con.equal != null) {
+        const tol = Math.max(1e-5, Math.abs(con.equal) * 1e-5);
+        if (Math.abs(lhs - con.equal) > tol) return false;
+      }
+      if (con.max != null) {
+        const tol = Math.max(1e-5, Math.abs(con.max) * 1e-5);
+        if (lhs > con.max + tol) return false;
+      }
+      if (con.min != null) {
+        const tol = Math.max(1e-5, Math.abs(con.min) * 1e-5);
+        if (lhs < con.min - tol) return false;
+      }
+    }
+    return true;
+  };
+
   const solveWithFallback = (objective: string) => {
     for (const precision of [1e-9, 1e-8, 1e-7]) {
       const sol = yalpsSolve({ direction: 'minimize', objective, constraints, variables }, { precision });
-      if (sol.status === 'optimal' && Number.isFinite(sol.result)) return sol;
+      if (sol.status === 'optimal' && Number.isFinite(sol.result)) {
+        if (!capacityMode || isSolutionFeasible(sol.variables)) return sol;
+        continue;
+      }
       if (sol.status !== 'infeasible' && sol.status !== 'cycled') return sol;
     }
     return yalpsSolve(
@@ -369,13 +464,14 @@ export function solveProductionPlan(
     );
   };
 
-  const stages = ['missing', 'preview', 'makeup', 'cost'];
+  const stages = capacityMode ? ['cap_scale', 'makeup', 'cost'] : ['missing', 'preview', 'makeup', 'cost'];
   let solMap = new Map<string, number>();
   let failed = false;
+  let unbounded = false;
   for (const objective of stages) {
     if (![...variables.values()].some((v) => v.has(objective))) continue;
     let objKey = objective;
-    if (objective !== 'cost') {
+    if (objective !== 'cost' && objective !== 'cap_scale') {
       objKey = 'reg_' + objective;
       for (const col of variables.values()) {
         const main = col.get(objective) ?? 0;
@@ -387,8 +483,17 @@ export function solveProductionPlan(
     if ((sol.status !== 'optimal' || !Number.isFinite(sol.result)) && objKey !== objective) {
       sol = solveWithFallback(objective);
     }
+    if (sol.status === 'unbounded') {
+      unbounded = true;
+      warnings.push(
+        capacityMode
+          ? '产能未受上限约束：请为关键工序设置已建台数（或一键填入当前建议台数），或设定原料供给上限'
+          : '求解无界，请检查产线配置与约束',
+      );
+      break;
+    }
     if (sol.status !== 'optimal' || !Number.isFinite(sol.result)) {
-      warnings.push('约束冲突或求解失败（' + sol.status + '），请检查锁定台数、外供上限和连线');
+      warnings.push('约束冲突或求解失败（' + sol.status + '），请检查锁定台数、已建上限、外供上限和连线');
       failed = true;
       break;
     }
@@ -402,6 +507,31 @@ export function solveProductionPlan(
       constraints.set(objective, { max: bound });
     }
   }
+  const rawCapScale = capacityMode && capScaleCol && !failed && !unbounded ? Math.max(0, solMap.get('cap_scale') ?? 0) : 0;
+  const maxScale = capacityMode && capTargets.size > 0 ? rawCapScale / capNorm : 0;
+
+  // Backwards reachability from maximized outputs for detecting 0-built bottlenecks when max output is 0.
+  const reachableFromTarget = new Set<string>();
+  if (capacityMode && !failed && !unbounded && maxScale <= 1e-9 && capTargets.size > 0) {
+    const visitedRes = new Set<string>();
+    const queue = [...capTargets.keys()];
+    while (queue.length > 0) {
+      const rKey = queue.shift()!;
+      if (visitedRes.has(rKey)) continue;
+      visitedRes.add(rKey);
+      for (const pNodeId of producersOf.get(rKey) ?? []) {
+        if (reachableFromTarget.has(pNodeId)) continue;
+        reachableFromTarget.add(pNodeId);
+        const pNr = nodeRatesMap.get(pNodeId);
+        if (pNr) {
+          for (const inKey of pNr.inPerMachine.keys()) {
+            if (!visitedRes.has(inKey)) queue.push(inKey);
+          }
+        }
+      }
+    }
+  }
+
   let hasDeficit = false;
   let peakEUt = 0;
   // 3. Extract solved node results
@@ -410,22 +540,63 @@ export function solveProductionPlan(
   let totalEUtGenerated = utilityGeneratedEUt;
   let totalCwu = 0;
   let totalMachineCount = 0;
+  let totalBuiltMachines = 0;
+  let totalEffectiveMachines = 0;
+  let totalEffectiveOnBuilt = 0;
+  const bottlenecks: BottleneckInfo[] = [];
 
   const grossProduced = new Map<string, number>();
   const grossConsumed = new Map<string, number>();
+  const nodeLabel = (nr: NodeRates) =>
+    nr.config.customLabel || ctx.machinesById.get(nr.config.machineId)?.n || nr.config.machineId;
 
   for (const nr of nodeRatesMap.values()) {
     const count = Math.max(0, (solMap.get('m_' + nr.nodeId) ?? 0) / rates.get(nr.nodeId)!);
     const ceilCount = count > 0 ? Math.max(1, Math.ceil(count - 1e-8)) : 0;
-    peakEUt += ceilCount * nr.physics.actualEUt;
+    const builtCount = nr.config.builtCount ?? null;
+    const activeSlots = capacityMode && builtCount != null ? builtCount : ceilCount;
+    peakEUt += activeSlots * nr.physics.actualEUt;
     const nodeEUt = nr.physics.actualEUt * count;
     const nodeGenEUt = nr.physics.generatedEUt * count;
-    const nodeCwu = nr.physics.cwuPerSec * ceilCount;
+    const nodeCwu = nr.physics.cwuPerSec * activeSlots;
 
     totalEUtConsumed += nodeEUt;
     totalEUtGenerated += nodeGenEUt;
     totalCwu += nodeCwu;
     totalMachineCount += ceilCount;
+    if (nr.physics.valid) {
+      totalEffectiveMachines += count;
+      if (builtCount != null) {
+        totalBuiltMachines += builtCount;
+        totalEffectiveOnBuilt += count;
+      }
+    }
+
+    let utilization = 0;
+    if (capacityMode && builtCount != null) {
+      utilization = builtCount > 0 ? Math.min(1, count / builtCount) : 0;
+    } else if (ceilCount > 0) {
+      utilization = Math.min(1, count / ceilCount);
+    }
+
+    let isBottleneck = false;
+    if (capacityMode && nr.physics.valid && !failed && !unbounded && builtCount != null) {
+      if (builtCount > 0 && count >= builtCount * (1 - 1e-5)) {
+        isBottleneck = true;
+      } else if (builtCount === 0 && maxScale <= 1e-9 && reachableFromTarget.has(nr.nodeId)) {
+        isBottleneck = true;
+      }
+    }
+
+    if (isBottleneck) {
+      bottlenecks.push({
+        kind: 'machine',
+        id: nr.nodeId,
+        label: nodeLabel(nr),
+        utilization,
+        builtCount: builtCount ?? 0,
+      });
+    }
 
     const inputRates: Record<string, number> = {};
     const outputRates: Record<string, number> = {};
@@ -446,12 +617,20 @@ export function solveProductionPlan(
     if (!nr.physics.valid) {
       status = 'underpowered';
       statusMessage = nr.physics.error;
+    } else if (isBottleneck) {
+      status = 'bottleneck';
+      statusMessage =
+        builtCount === 0
+          ? '瓶颈 · 已建 0 台'
+          : `瓶颈 · 满载 100%（已建 ${Number((builtCount ?? 0).toPrecision(6))} 台）`;
     } else if (nr.config.pinnedCount !== null && nr.config.pinnedCount !== undefined) {
       status = 'pinned';
-      statusMessage = `已锁定 ×${nr.config.pinnedCount}`;
+      statusMessage = `已锁定 ×${nr.config.pinnedCount}（满载）`;
     } else if (count === 0) {
       status = 'idle';
-      statusMessage = '当前无下游需求';
+      statusMessage = capacityMode && builtCount === 0 ? '已建 0 台' : '当前无下游需求';
+    } else if (capacityMode && builtCount != null) {
+      statusMessage = `利用率 ${Math.round(utilization * 1000) / 10}%（已建 ${Number(builtCount.toPrecision(6))} 台）`;
     }
 
     solvedNodes[nr.nodeId] = {
@@ -459,6 +638,9 @@ export function solveProductionPlan(
       physics: nr.physics,
       machineCount: count,
       ceilMachineCount: ceilCount,
+      builtCount,
+      utilization,
+      isBottleneck,
       totalEUt: nodeEUt,
       totalGeneratedEUt: nodeGenEUt,
       totalCwu: nodeCwu,
@@ -473,11 +655,13 @@ export function solveProductionPlan(
   const resources: ResourceSummaryRow[] = [];
   const netInputs: ResourceSummaryRow[] = [];
   const netOutputs: ResourceSummaryRow[] = [];
+  const netByKey = new Map<string, number>();
 
   for (const rKey of allResourceKeys) {
     const prod = grossProduced.get(rKey) ?? 0;
     const cons = grossConsumed.get(rKey) ?? 0;
     const net = prod - cons;
+    netByKey.set(rKey, net);
     const { kind, id } = parseResourceKey(rKey);
 
     // Estimate direct EU per unit produced (from producers of this resource)
@@ -496,22 +680,48 @@ export function solveProductionPlan(
     }
 
     const targetRate = targetOutMap.get(rKey);
+    const cap = targetInMap.get(rKey);
     const rs = rowScale(rKey);
     const imported = (importIds.get(rKey) ?? []).reduce((n, id) => n + (solMap.get(id) ?? 0) / rs, 0);
     const undelivered = (sinks.get(rKey) ?? []).reduce((a, n) => a + (solMap.get('short_' + n) ?? 0) / rs, 0);
-    const deficit = Math.max(undelivered, (targetRate ?? 0) - net);
+    const deficit = Math.max(0, undelivered, (targetRate ?? 0) - net);
     if (targetRate != null && deficit > Math.max(1e-8, targetRate * 1e-7)) {
       hasDeficit = true;
       const label = ctx.getResourceName?.(kind, id) ?? id;
-      warnings.push(
-        label + ' 目标未达，缺口 ' + Number(deficit.toPrecision(6)) + (kind === 'fluid' ? ' L/s' : ' /s'),
-      );
+      const unitStr = kind === 'fluid' ? ' L/s' : ' /s';
+      if (capacityMode) {
+        warnings.push(
+          label +
+            ' 最高净产 ' +
+            Number(Math.max(0, net).toPrecision(6)) +
+            unitStr +
+            '，距目标 ' +
+            Number(targetRate.toPrecision(6)) +
+            unitStr +
+            ' 缺口 ' +
+            Number(deficit.toPrecision(6)) +
+            unitStr,
+        );
+      } else {
+        warnings.push(label + ' 目标未达，缺口 ' + Number(deficit.toPrecision(6)) + unitStr);
+      }
+    }
+    if (capacityMode && cap != null && !failed && !unbounded) {
+      if ((cap > 0 && imported >= cap * (1 - 1e-5)) || (cap === 0 && maxScale <= 1e-9 && consumersOf.has(rKey))) {
+        bottlenecks.push({
+          kind: 'input',
+          id: rKey,
+          label: ctx.getResourceName?.(kind, id) ?? id,
+          utilization: cap > 0 ? Math.min(1, imported / cap) : 0,
+          limit: cap,
+        });
+      }
     }
     const row: ResourceSummaryRow = {
       imported,
       targetRate,
       deficit: targetRate == null ? undefined : deficit,
-      limit: targetInMap.get(rKey),
+      limit: cap,
       key: rKey,
       resourceKind: kind,
       resourceId: id,
@@ -531,6 +741,10 @@ export function solveProductionPlan(
     } else if (net > tol) {
       netOutputs.push(row);
     }
+  }
+
+  if (capacityMode && !failed && !unbounded && capTargets.size > 0 && maxScale <= 1e-9 && bottlenecks.length === 0) {
+    warnings.push('最高产能为 0：请检查连线、已建台数，或将需要外部补料的循环资源供料策略设为「允许外供」');
   }
 
   netInputs.sort((a, b) => a.netPerSec - b.netPerSec); // largest consumption first
@@ -610,17 +824,135 @@ export function solveProductionPlan(
     for (const e of list)
       solvedEdges[e.id].isBottleneck = (demand.get(e.target) ?? 0) > 1e-5 && !!solvedNodes[e.target];
   }
-  const status: PlanSolveResult['status'] = failed
-    ? 'infeasible'
-    : hasDeficit || warnings.length
-      ? 'feasible'
-      : 'optimal';
-  const message = autoPreviewNodeId
-    ? '自动预览模式（末端最多 1 台，受供给上限约束）· 点击左侧总览栏「设定」或锁定机器数即可按需配平'
-    : undefined;
+
+  const fmtRate = (k: string, v: number) =>
+    Number(v.toPrecision(6)) + (k.startsWith('fluid:') ? ' L/s' : ' /s');
+
+  const basisTargets: SolveBasisTarget[] = [...targetOutMap.entries()].map(([k, ratePerSec]) => {
+    const { kind, id } = parseResourceKey(k);
+    return { key: k, resourceKind: kind, resourceId: id, ratePerSec };
+  });
+  const pinnedNodeIds = pinnedNodes.map((n) => n.nodeId);
+  const cappedNodeIds = cappedNodes.map((n) => n.nodeId);
+
+  let capacitySummary: CapacitySummary | undefined;
+  if (capacityMode) {
+    const primaryOutputs: CapacityOutputRow[] = [...capTargets.keys()].map((k) => {
+      const { kind, id } = parseResourceKey(k);
+      const net = Math.max(0, netByKey.get(k) ?? 0);
+      const targetRate = targetOutMap.get(k);
+      const deficit = targetRate == null ? undefined : Math.max(0, targetRate - net);
+      return { key: k, resourceKind: kind, resourceId: id, ratePerSec: net, targetRate, deficit };
+    });
+    capacitySummary = {
+      maxScale,
+      totalBuiltMachines,
+      totalEffectiveMachines,
+      avgUtilization: totalBuiltMachines > 0 ? Math.min(1, totalEffectiveOnBuilt / totalBuiltMachines) : 0,
+      primaryOutputs,
+      bottlenecks,
+      unbounded: unbounded || undefined,
+    };
+  }
+
+  let basis: SolveBasisInfo;
+  if (capacityMode) {
+    const primaryDesc = capacitySummary?.primaryOutputs.length
+      ? capacitySummary.primaryOutputs
+          .slice(0, 2)
+          .map((o) => (ctx.getResourceName?.(o.resourceKind, o.resourceId) ?? o.resourceId) + ' ' + fmtRate(o.key, o.ratePerSec))
+          .join('，') + (capacitySummary.primaryOutputs.length > 2 ? ` 等 ${capacitySummary.primaryOutputs.length} 项` : '')
+      : '无可最大化产物';
+    const bDesc = unbounded
+      ? '产能未设上限'
+      : bottlenecks.length
+        ? '瓶颈: ' + bottlenecks.slice(0, 2).map((b) => b.label).join('、') + (bottlenecks.length > 2 ? ` 等${bottlenecks.length}处` : '')
+        : '无明显瓶颈';
+    basis = {
+      kind: 'capacity',
+      label: '按已建算产能',
+      detail: `已建 ${Number(totalBuiltMachines.toPrecision(6))} 台 · 最高 ${primaryDesc} · ${bDesc}`,
+      targetKeys: [...capTargets.keys()],
+      targets: basisTargets,
+      pinnedNodeIds,
+      cappedNodeIds,
+    };
+  } else if (basisTargets.length > 0 && pinnedNodeIds.length > 0) {
+    const firstT = basisTargets[0];
+    const firstP = pinnedNodes[0];
+    basis = {
+      kind: 'target_and_pinned',
+      label: '目标+满载锁定',
+      detail:
+        `目标 ${ctx.getResourceName?.(firstT.resourceKind, firstT.resourceId) ?? firstT.resourceId} ${fmtRate(firstT.key, firstT.ratePerSec)}` +
+        ` + 锁定 ${nodeLabel(firstP)} ×${firstP.config.pinnedCount}`,
+      targetKeys: basisTargets.map((t) => t.key),
+      targets: basisTargets,
+      pinnedNodeIds,
+      cappedNodeIds,
+    };
+  } else if (basisTargets.length > 0) {
+    const tDesc =
+      basisTargets
+        .slice(0, 2)
+        .map((t) => `${ctx.getResourceName?.(t.resourceKind, t.resourceId) ?? t.resourceId} ${fmtRate(t.key, t.ratePerSec)}`)
+        .join('，') + (basisTargets.length > 2 ? ` 等 ${basisTargets.length} 项` : '');
+    basis = {
+      kind: 'target',
+      label: '按目标产量',
+      detail: '目标产量: ' + tDesc,
+      targetKeys: basisTargets.map((t) => t.key),
+      targets: basisTargets,
+      pinnedNodeIds,
+      cappedNodeIds,
+    };
+  } else if (pinnedNodeIds.length > 0) {
+    const pDesc =
+      pinnedNodes
+        .slice(0, 2)
+        .map((n) => `${nodeLabel(n)} ×${n.config.pinnedCount}`)
+        .join('，') + (pinnedNodes.length > 2 ? ` 等 ${pinnedNodes.length} 台` : '');
+    basis = {
+      kind: 'pinned',
+      label: '按满载锁定',
+      detail: '满载锁定: ' + pDesc,
+      targetKeys: [],
+      targets: [],
+      pinnedNodeIds,
+      cappedNodeIds,
+    };
+  } else {
+    const anchorName = anchor ? nodeLabel(anchor) : '末端工序';
+    basis = {
+      kind: 'preview',
+      label: '无目标预览',
+      detail: `无目标预览（末端 ${anchorName} 最多 1 台）`,
+      targetKeys: [],
+      targets: [],
+      pinnedNodeIds,
+      cappedNodeIds,
+      previewNodeId: autoPreviewNodeId,
+    };
+  }
+
+  const status: PlanSolveResult['status'] = unbounded
+    ? 'unbounded'
+    : failed
+      ? 'infeasible'
+      : hasDeficit || warnings.length
+        ? 'feasible'
+        : 'optimal';
+  const message = capacityMode
+    ? basis.detail
+    : autoPreviewNodeId
+      ? '自动预览模式（末端最多 1 台，受供给上限约束）· 点击左侧总览栏「设定」或锁定机器数即可按需配平'
+      : undefined;
 
   return {
     status,
+    solveMode,
+    basis,
+    capacity: capacitySummary,
     message,
     nodes: solvedNodes,
     edges: solvedEdges,

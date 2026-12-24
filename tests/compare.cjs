@@ -13,7 +13,12 @@ function compare(id,v){
    }else if(a && typeof a==='object'){
       assert.equal(Object.keys(a).length,Object.keys(b).length,path);
       if(path==='solve.nodes'||path==='solve.edges'){a=Object.values(a);b=Object.values(b)}
-      for(let k in a)if(!['edgeId','nodeId','steps'].includes(k))cmp(a[k],b[k],path+'.'+k);
+      for(let k in a){
+        if(['edgeId','nodeId','steps','previewNodeId'].includes(k))continue;
+        if(['cappedNodeIds','pinnedNodeIds'].includes(k)){assert.equal(a[k].length,b[k].length,path+'.'+k);continue;}
+        if(k==='id'&&path.startsWith('solve.capacity.bottlenecks.')&&a.kind==='machine')continue;
+        cmp(a[k],b[k],path+'.'+k);
+      }
    }else assert.strictEqual(a,b,path);
  }
  cmp(expected,actual,'solve');
@@ -22,5 +27,10 @@ function compare(id,v){
 setImmediate(()=>{
  compare('ptfe',call('view'));
  for(let id of ['platinum','radox','radoxClassic','radoxQft'])compare(id,call('loadPresetPlan',id));
+ const radoxCap=call('loadPresetPlan','radox');
+ call('setSolveMode','capacity',true);
+ const pyroId=radoxCap.plan.nodes[2].id;
+ compare('radox_cap',call('updateMachineConfig',pyroId,{builtCount:3}));
  compare('full',call('import',read('resources/data/platinum_line_full.json')));
+ compare('full_cap',call('setSolveMode','capacity',true));
 });

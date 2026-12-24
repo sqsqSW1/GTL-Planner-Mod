@@ -122,6 +122,30 @@ const open=async (current='',backup='')=>{
  const ebfAfter=coilReloaded.call('view').plan.nodes.find(n=>n.id===ebfNode.id);
  assert.equal(ebfAfter.data.coilIndex,tritanium.index);
  assert.equal(ebfAfter.data.coilCount,16);
- console.log("Native workflow, invalid input rollback, 20x switch/edit persistence, hatches+coils & BOM persistence, v3 reload and backup recovery PASS");
+ // 0.2.0 P1 capacity mode workflow: auto-fill built, tweak builtCount, undo/redo, export/import & persistence
+ const capStart=coilReloaded.call('loadPresetPlan','radox');
+ const capEntered=coilReloaded.call('setSolveMode','capacity',true);
+ assert.equal(capEntered.plan.solveMode,'capacity');
+ assert.equal(capEntered.solve.basis.kind,'capacity');
+ assert.equal(capEntered.solve.capacity.totalBuiltMachines,11);
+ assert(Math.abs(capEntered.solve.capacity.primaryOutputs[0].ratePerSec-1456.3333333)<1e-3);
+ const capUndone=coilReloaded.call('undo');
+ assert.equal(capUndone.plan.solveMode??'balance','balance');
+ const capRedone=coilReloaded.call('redo');
+ assert.equal(capRedone.plan.solveMode,'capacity');
+ const capExport=coilReloaded.call('export').text;
+ const capImported=coilReloaded.call('import',capExport);
+ assert.equal(capImported.plan.solveMode,'capacity');
+ assert.equal(capImported.solve.capacity.totalBuiltMachines,11);
+ const capCleared=coilReloaded.call('clearBuiltCounts');
+ assert.equal(capCleared.solve.status,'unbounded');
+ const capFilled=coilReloaded.call('fillBuiltFromSolved');
+ assert.equal(capFilled.solve.status,'optimal');
+ assert.equal(capFilled.solve.capacity.totalBuiltMachines,11);
+ const capPersisted=await open(coilReloaded.save());
+ const capAfterRestart=capPersisted.call('view');
+ assert.equal(capAfterRestart.plan.solveMode,'capacity');
+ assert.equal(capAfterRestart.solve.capacity.totalBuiltMachines,11);
+ console.log("Native workflow, invalid input rollback, 20x switch/edit persistence, hatches+coils & BOM persistence, P1 capacity mode persistence, v3 reload and backup recovery PASS");
 })().catch(e=>{console.error(e);process.exit(1)});
 
