@@ -1,0 +1,15 @@
+{
+  "clientRecipeManager": 59857,
+  "offline": 59131,
+  "matched": 59130,
+  "gtceu": {
+    "total": 45360,
+    "matched": 45359,
+    "unmatched": 1
+  },
+  "minecraft": {
+    "total": 13771,
+    "matched": 13771,
+    "unmatched": 0
+  }
+}

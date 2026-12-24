@@ -1,0 +1,5117 @@
+{
+  "id": "gtl_platinum_line_full_v110",
+  "version": 3,
+  "name": "全闭环铂系六金属+铜镍副产线 (IV 级完整版)",
+  "description": "GTL 1.4.5.4 完整经典铂系产线：1 粗斑铜矿/s + 1 粗谢尔顿矿/s → 铂/钯/铑/钌/铱/锇六种铂系金属粉 + 铜/镍/金/铁/SiO2/乙烯副产，Ca/Zn/K/Na/Cl/S/NH3/HCl/HNO3/H2SO4 最大化全闭环循环。",
+  "updatedAt": 1797481874201,
+  "maxTier": 5,
+  "strictEdges": false,
+  "supply": {
+    "fluid:minecraft:water": "external"
+  },
+  "nodes": [
+    {
+      "id": "n_bornite_ore",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtladditions:integrated_ore_processor/purified_bornite_raw_ore_8",
+        "machineId": "gtceu:integrated_ore_processor",
+        "customLabel": "0-1 粗斑铜矿洗选 (8号电路)",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_cooperite_ore",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtladditions:integrated_ore_processor/purified_cooperite_raw_ore_8",
+        "machineId": "gtceu:integrated_ore_processor",
+        "customLabel": "0-2 粗谢尔顿矿洗选 (8号电路)",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pgs_bornite",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/pgs_from_bornite",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "0-3 斑铜矿硝酸浸铂泥",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pgs_cooperite",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/pgs_from_cooperite",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "0-4 谢尔顿矿硝酸浸铂泥",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_cu",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_sulfuric_copper_solution",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "0-5 硫酸铜电解→铜粉+硫酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_ni",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_sulfuric_nickel_solution",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "0-6 硫酸镍电解→镍粉+硫酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_pyrite",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_pyrite",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "0-7 黄铁矿电解→铁粉+硫粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_cent_residue",
+      "type": "machineNode",
+      "position": {
+        "x": 0,
+        "y": 1930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:centrifuge/decomposition_centrifuging__platinum_sludge_residue",
+        "machineId": "gtceu:large_centrifuge",
+        "customLabel": "0-8 铂泥残渣离心→金粉+SiO2",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_aqua_regia",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:mixer/aqua_regia",
+        "machineId": "gtceu:large_mixer",
+        "customLabel": "1-1 配制王水",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pgs_sep",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:centrifuge/pgs_separation",
+        "machineId": "gtceu:large_centrifuge",
+        "customLabel": "1-2 王水离心铂系金属泥",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pack_inert",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:packer/package_inert_metal_mixture_tiny_dust",
+        "machineId": "gtceu:large_packer",
+        "customLabel": "1-3 打包惰性金属混合物",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pack_rarest",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:packer/package_rarest_metal_mixture_tiny_dust",
+        "machineId": "gtceu:large_packer",
+        "customLabel": "1-4 打包稀有金属混合物",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pt_sep",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/raw_platinum_separation",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "2-1 粗铂钙还原→铂粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_cacl2",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_calcium_chloride",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "2-2 氯化钙电解→钙+氯闭环",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_pd_sep",
+      "type": "machineNode",
+      "position": {
+        "x": 470,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/raw_palladium_separation",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "2-3 粗钯甲酸还原→钯粉+氨+乙烯",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_slag",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/leach_residue",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "3-1 铂矿渣焦硫酸钾焙烧",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_inert",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/leach_residue_one",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "3-2 惰性金属焙烧→钌酸钠+硫酸铑",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_rh_sol",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/rhodium_sulfate_to_solution",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "3-3 硫酸铑气溶水",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dehyd_rh",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:dehydrator/crude_rhodium_metallic_powder",
+        "machineId": "gtceu:vacuum_drying_furnace",
+        "customLabel": "3-4 锌置换脱水→粗制金属铑",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_znso4",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_zinc_sulfate",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "3-5 硫酸锌电解→锌闭环",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_rh_salt",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/rhodium_salt_ebf",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "3-6 氯化焙烧→铑盐粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_mix_rh_salt",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:mixer/rhodium_salt_solution",
+        "machineId": "gtceu:large_mixer",
+        "customLabel": "3-7 溶解铑盐溶液",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_rh_nitrate",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 1930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/rhodium_nitrate",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "3-8 硝化→硝酸铑+盐",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_sift_rh",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 2180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:sifter/rhodium_filter_cake",
+        "machineId": "gtceu:large_sifting_funnel",
+        "customLabel": "3-9 筛选铑滤饼粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_mix_rh_cake",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 2430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:mixer/rhodium_filter_cake_solution",
+        "machineId": "gtceu:large_mixer",
+        "customLabel": "3-10 溶解铑滤饼溶液",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dist_rh",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 2680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:distillery/reprecipitated_rhodium",
+        "machineId": "gtceu:large_distillery",
+        "customLabel": "3-11 蒸馏再沉淀铑粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_rh_dust",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 2930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/rhodium_dust",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "3-12 盐酸还原→铑粉+氯化铵",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_k2so4",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 3180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_potassium_sulfate",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "3-13 硫酸钾电解→钾闭环",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_mix_k2s2o7",
+      "type": "machineNode",
+      "position": {
+        "x": 940,
+        "y": 3430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:mixer/potassium_pyrosulfate_dust",
+        "machineId": "gtceu:large_mixer",
+        "customLabel": "3-14 合成焦硫酸钾闭环",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_rarest",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/rarest_metal_mixture",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "4-1 浸出渣纯碱焙烧→稀有+钌酸钠",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ruo4",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/ruthenium_tetroxide",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "4-2 钌酸钠氯化→四氧化钌+盐",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_crack_ruo4",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:cracker/hot_ruthenium_tetroxide",
+        "machineId": "gtceu:cracker",
+        "customLabel": "4-3 蒸汽裂化热四氧化钌",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dt_ruo4",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:distillation_tower/hot_ruthenium_tetroxide_distill",
+        "machineId": "gtceu:distillation_tower",
+        "customLabel": "4-4 蒸馏液态四氧化钌",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_solid_ruo4",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:fluid_solidifier/ruthenium_tetroxide_dust",
+        "machineId": "gtceu:large_solidifier",
+        "customLabel": "4-5 固化四氧化钌粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ru_dust",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/ruthenium_tetroxide_separation",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "4-6 盐酸还原→钌粉+氯",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_rarest_sep",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/rarest_metal_residue_ebf",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "5-1 稀有金属分离→铱渣+锇液",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ebf_iro2",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 1930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electric_blast_furnace/iridium_dioxide_dust",
+        "machineId": "gtceu:electric_blast_furnace",
+        "customLabel": "5-2 氯酸钠氧化→二氧化铱+稀盐酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 4,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_acidic_ir",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 2180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/iridium_dioxide_dissolving",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "5-3 盐酸溶解酸性铱",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ircl3",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 2430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/iridium_chloride",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "5-4 氯化铵沉淀三氯化铱+氨",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_ir_dust",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 2680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/iridium_chloride_separation",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "5-5 氢气还原→铱粉+盐酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dt_os",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 2930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:distillation_tower/acidic_osmium_solution_separation",
+        "machineId": "gtceu:distillation_tower",
+        "customLabel": "5-6 蒸馏酸性锇液→四氧化锇",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_os_dust",
+      "type": "machineNode",
+      "position": {
+        "x": 1410,
+        "y": 3180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/osmium_tetroxide_separation",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "5-7 氢气还原→锇粉+水",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_salt",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_salt",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "6-1 盐电解→钠+氯",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_naoh",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sodium_hydroxide_dust",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-2 钠水制氢氧化钠+氢",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_soda_ash",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/soda_ash_from_carbon_dioxide",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-3 合成纯碱粉",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_nano3",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sodium_nitrate",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-4 合成硝酸钠+氢",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_naclo",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sodium_hypochlorite_dust",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-5 合成次氯酸钠",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_naclo3",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/sodium_chlorate_dust",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "6-6 电解合成氯酸钠",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_na_formate",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sodium_formate",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-7 合成甲酸钠",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_formic",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 1930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/formic_acid_a",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-8 硫酸制甲酸+硫酸钠",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_na2so4",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 2180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/decomposition_electrolyzing_sodium_sulfate",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "6-9 硫酸钠电解→钠+硫+氧",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dt_dil_hcl",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 2430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:distillation_tower/distill_dilute_hcl",
+        "machineId": "gtceu:large_distillery",
+        "customLabel": "6-10 稀盐酸浓缩→盐酸+水",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_hcl",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 2680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/hydrochloric_acid",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-11 氢氯合成盐酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_nh4cl",
+      "type": "machineNode",
+      "position": {
+        "x": 1880,
+        "y": 2930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/ammonium_chloride_dust",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-12 合成氯化铵",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_hno3",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/nitric_acid_from_ammonia",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-13 回收氨氧化→硝酸",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_no",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/nitric_oxide_from_ammonia",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-14 回收氨氧化→一氧化氮",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_no2",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/nitrogen_dioxide_from_oxide",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-15 氧化制二氧化氮",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_so2",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sulfur_dioxide_from_sulfur",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-16 回收硫氧化→二氧化硫",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_so3",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 1180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sulfur_trioxide",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-17 氧化制三氧化硫",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_h2so4",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 1430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/sulfuric_acid_from_trioxide",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-18 合成硫酸闭环",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_co",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 1680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/carbon_monoxide_from_carbon",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-19 碳氧补一氧化碳",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_co2",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 1930
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:large_chemical_reactor/carbon_dioxide_from_carbon",
+        "machineId": "gtceu:large_chemical_reactor",
+        "customLabel": "6-20 碳氧制二氧化碳",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 1,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_elec_water",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 2180
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:electrolyzer/water_electrolysis",
+        "machineId": "gtceu:large_electrolyzer",
+        "customLabel": "6-21 电解水补氧+副产氢",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_dist_water",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 2430
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:distillery/distill_water_small",
+        "machineId": "gtceu:large_distillery",
+        "customLabel": "6-22 蒸馏制蒸馏水",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "n_steam",
+      "type": "machineNode",
+      "position": {
+        "x": 2350,
+        "y": 2680
+      },
+      "data": {
+        "nodeType": "machine",
+        "recipeId": "gtceu:fluid_heater/heat_water_to_steam",
+        "machineId": "gtceu:large_brewer",
+        "customLabel": "6-23 加热水制蒸汽",
+        "voltageTier": 5,
+        "amps": 4,
+        "parallelLimit": 64,
+        "coilIndex": 0,
+        "subtickEnabled": true,
+        "ocModeOverride": "auto",
+        "pinnedCount": null,
+        "moduleTier": 1
+      }
+    },
+    {
+      "id": "note_s0",
+      "type": "noteNode",
+      "position": {
+        "x": 0,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 0 · 粗矿洗选与铜/镍/铁/金副产",
+        "body": "投入 1 粗斑铜矿/s + 1 粗谢尔顿矿/s\n集成矿石处理厂 8 号电路得纯净矿 4 倍增产\n硫酸铜→铜粉 +4/s，硫酸镍+副产→镍粉 +5.8/s\n黄铁矿→铁粉 +0.6/s，铂泥残渣→金粉 +20.28/s + SiO2",
+        "color": "amber"
+      }
+    },
+    {
+      "id": "note_s1",
+      "type": "noteNode",
+      "position": {
+        "x": 470,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 1-2 · 王水离心 + 铂(Pt)/钯(Pd)",
+        "body": "铂系金属泥王水离心分出六路金属\n铂线：钙粉还原→铂粉 +19.2/s，氯化钙电解 100% 回收钙+氯\n钯线：甲酸还原→钯粉 +14.4/s，副产氨供全线硝酸/NO2/氯化铵，副产乙烯 +14,400 L/s",
+        "color": "cyan"
+      }
+    },
+    {
+      "id": "note_s3",
+      "type": "noteNode",
+      "position": {
+        "x": 940,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 3 · 铑(Rh)全线 + 钾/锌双闭环",
+        "body": "第六种铂系金属即【铑粉 Rh】(+3.59/s)！\n焦硫酸钾焙烧铂渣→硫酸钾电解→焦硫酸钾（钾 100% 闭环）\n真空干燥炉(高速钢-G线圈 64 并行)锌置换粗制铑→硫酸锌电解（锌 100% 闭环）",
+        "color": "violet"
+      }
+    },
+    {
+      "id": "note_s4",
+      "type": "noteNode",
+      "position": {
+        "x": 1410,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 4-5 · 钌(Ru) / 铱(Ir) / 锇(Os)",
+        "body": "钌线：浸出残渣纯碱焙烧→钌酸钠氯化→裂化→蒸馏→固化→钌粉 +6.29/s（副产一氧化碳回供甲酸钠！）\n铱线：稀有金属分离→氯酸钠氧化→氯化铵沉淀→铱粉 +4.24/s（稀盐酸 100% 蒸馏回收）\n锇线：酸性锇液蒸馏→氢气还原→锇粉 +4.07/s",
+        "color": "emerald"
+      }
+    },
+    {
+      "id": "note_s6a",
+      "type": "noteNode",
+      "position": {
+        "x": 1880,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 6A · 钠/氯/盐/酸/甲酸闭环中心",
+        "body": "钌/铑/铱/次氯酸钠副产的盐全部电解为 钠+氯\n氢氧化钠→纯碱/次氯酸钠→氯酸钠/甲酸钠→甲酸\n硫酸钠电解回吐 钠+硫+氧，稀盐酸蒸馏浓缩回吐 盐酸+水\n全线净耗 钠/氯/盐/盐酸/氯化铵 = 0！",
+        "color": "rose"
+      }
+    },
+    {
+      "id": "note_s6b",
+      "type": "noteNode",
+      "position": {
+        "x": 2350,
+        "y": -40
+      },
+      "data": {
+        "nodeType": "note",
+        "title": "阶段 6B · 氮/硫/碳/水公用循环",
+        "body": "钯/铱回收氨 → 奥斯特瓦尔德制 硝酸+NO+NO2（零外购氮！）\n回收硫粉 → SO2→SO3→硫酸（零外购硫/硫酸！）\n全线仅需 4 种外购原料：粗斑铜矿、粗谢尔顿矿、碳粉、免费水（允许外供）",
+        "color": "cyan"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_1",
+      "source": "n_bornite_ore",
+      "sourceHandle": "out:item:gtceu:purified_bornite_ore",
+      "target": "n_pgs_bornite",
+      "targetHandle": "in:item:gtceu:purified_bornite_ore",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:purified_bornite_ore"
+      }
+    },
+    {
+      "id": "e_2",
+      "source": "n_bornite_ore",
+      "sourceHandle": "out:item:gtceu:pyrite_dust",
+      "target": "n_elec_pyrite",
+      "targetHandle": "in:item:gtceu:pyrite_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:pyrite_dust"
+      }
+    },
+    {
+      "id": "e_3",
+      "source": "n_cooperite_ore",
+      "sourceHandle": "out:item:gtceu:purified_cooperite_ore",
+      "target": "n_pgs_cooperite",
+      "targetHandle": "in:item:gtceu:purified_cooperite_ore",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:purified_cooperite_ore"
+      }
+    },
+    {
+      "id": "e_4",
+      "source": "n_pgs_bornite",
+      "sourceHandle": "out:item:gtceu:platinum_group_sludge_dust",
+      "target": "n_pgs_sep",
+      "targetHandle": "in:item:gtceu:platinum_group_sludge_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_group_sludge_dust"
+      }
+    },
+    {
+      "id": "e_5",
+      "source": "n_pgs_bornite",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_copper_solution",
+      "target": "n_elec_cu",
+      "targetHandle": "in:fluid:gtceu:sulfuric_copper_solution",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_copper_solution"
+      }
+    },
+    {
+      "id": "e_6",
+      "source": "n_pgs_cooperite",
+      "sourceHandle": "out:item:gtceu:platinum_group_sludge_dust",
+      "target": "n_pgs_sep",
+      "targetHandle": "in:item:gtceu:platinum_group_sludge_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_group_sludge_dust"
+      }
+    },
+    {
+      "id": "e_7",
+      "source": "n_pgs_cooperite",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_nickel_solution",
+      "target": "n_elec_ni",
+      "targetHandle": "in:fluid:gtceu:sulfuric_nickel_solution",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_nickel_solution"
+      }
+    },
+    {
+      "id": "e_8",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_9",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_10",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_11",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_12",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_13",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_14",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_15",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_16",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_17",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_18",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_19",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_ebf_inert",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid"
+      }
+    },
+    {
+      "id": "e_20",
+      "source": "n_elec_cu",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_formic",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid"
+      }
+    },
+    {
+      "id": "e_21",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_22",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_23",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_24",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_25",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_26",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_27",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_28",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_29",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_30",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_31",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_32",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_ebf_inert",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid"
+      }
+    },
+    {
+      "id": "e_33",
+      "source": "n_elec_ni",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_formic",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid"
+      }
+    },
+    {
+      "id": "e_34",
+      "source": "n_elec_pyrite",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_35",
+      "source": "n_elec_pyrite",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_so2",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_36",
+      "source": "n_aqua_regia",
+      "sourceHandle": "out:fluid:gtceu:aqua_regia",
+      "target": "n_pgs_sep",
+      "targetHandle": "in:fluid:gtceu:aqua_regia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:aqua_regia"
+      }
+    },
+    {
+      "id": "e_37",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:platinum_slag_dust",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:item:gtceu:platinum_slag_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_slag_dust"
+      }
+    },
+    {
+      "id": "e_38",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:platinum_raw_dust",
+      "target": "n_pt_sep",
+      "targetHandle": "in:item:gtceu:platinum_raw_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_raw_dust"
+      }
+    },
+    {
+      "id": "e_39",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:palladium_raw_dust",
+      "target": "n_pd_sep",
+      "targetHandle": "in:item:gtceu:palladium_raw_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:palladium_raw_dust"
+      }
+    },
+    {
+      "id": "e_40",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:platinum_sludge_residue_dust",
+      "target": "n_cent_residue",
+      "targetHandle": "in:item:gtceu:platinum_sludge_residue_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_sludge_residue_dust"
+      }
+    },
+    {
+      "id": "e_41",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:tiny_inert_metal_mixture_dust",
+      "target": "n_pack_inert",
+      "targetHandle": "in:item:gtceu:tiny_inert_metal_mixture_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:tiny_inert_metal_mixture_dust"
+      }
+    },
+    {
+      "id": "e_42",
+      "source": "n_pgs_sep",
+      "sourceHandle": "out:item:gtceu:tiny_rarest_metal_mixture_dust",
+      "target": "n_pack_rarest",
+      "targetHandle": "in:item:gtceu:tiny_rarest_metal_mixture_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:tiny_rarest_metal_mixture_dust"
+      }
+    },
+    {
+      "id": "e_43",
+      "source": "n_pack_inert",
+      "sourceHandle": "out:item:gtceu:inert_metal_mixture_dust",
+      "target": "n_ebf_inert",
+      "targetHandle": "in:item:gtceu:inert_metal_mixture_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:inert_metal_mixture_dust"
+      }
+    },
+    {
+      "id": "e_44",
+      "source": "n_pack_rarest",
+      "sourceHandle": "out:item:gtceu:rarest_metal_mixture_dust",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:item:gtceu:rarest_metal_mixture_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:rarest_metal_mixture_dust"
+      }
+    },
+    {
+      "id": "e_45",
+      "source": "n_pt_sep",
+      "sourceHandle": "out:item:gtceu:calcium_chloride_dust",
+      "target": "n_elec_cacl2",
+      "targetHandle": "in:item:gtceu:calcium_chloride_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:calcium_chloride_dust"
+      }
+    },
+    {
+      "id": "e_46",
+      "source": "n_elec_cacl2",
+      "sourceHandle": "out:item:gtceu:calcium_dust",
+      "target": "n_pt_sep",
+      "targetHandle": "in:item:gtceu:calcium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:calcium_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_47",
+      "source": "n_elec_cacl2",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_48",
+      "source": "n_elec_cacl2",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ruo4",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_49",
+      "source": "n_elec_cacl2",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_naclo",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_50",
+      "source": "n_elec_cacl2",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_51",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_52",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_53",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_54",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_55",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_56",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_57",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_58",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_59",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_60",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_61",
+      "source": "n_pd_sep",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_62",
+      "source": "n_ebf_slag",
+      "sourceHandle": "out:item:gtceu:leach_residue_dust",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:item:gtceu:leach_residue_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:leach_residue_dust"
+      }
+    },
+    {
+      "id": "e_63",
+      "source": "n_ebf_slag",
+      "sourceHandle": "out:item:gtceu:potassium_sulfate_dust",
+      "target": "n_elec_k2so4",
+      "targetHandle": "in:item:gtceu:potassium_sulfate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:potassium_sulfate_dust"
+      }
+    },
+    {
+      "id": "e_64",
+      "source": "n_ebf_slag",
+      "sourceHandle": "out:fluid:gtceu:rhodium_sulfate_gas",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:gtceu:rhodium_sulfate_gas",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:rhodium_sulfate_gas"
+      }
+    },
+    {
+      "id": "e_65",
+      "source": "n_ebf_inert",
+      "sourceHandle": "out:item:gtceu:sodium_rutheniate_dust",
+      "target": "n_ruo4",
+      "targetHandle": "in:item:gtceu:sodium_rutheniate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_rutheniate_dust"
+      }
+    },
+    {
+      "id": "e_66",
+      "source": "n_ebf_inert",
+      "sourceHandle": "out:fluid:gtceu:rhodium_sulfate_gas",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:gtceu:rhodium_sulfate_gas",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:rhodium_sulfate_gas"
+      }
+    },
+    {
+      "id": "e_67",
+      "source": "n_rh_sol",
+      "sourceHandle": "out:fluid:gtceu:rhodium_sulfate",
+      "target": "n_dehyd_rh",
+      "targetHandle": "in:fluid:gtceu:rhodium_sulfate",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:rhodium_sulfate"
+      }
+    },
+    {
+      "id": "e_68",
+      "source": "n_dehyd_rh",
+      "sourceHandle": "out:item:gtceu:zinc_sulfate_dust",
+      "target": "n_elec_znso4",
+      "targetHandle": "in:item:gtceu:zinc_sulfate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:zinc_sulfate_dust"
+      }
+    },
+    {
+      "id": "e_69",
+      "source": "n_dehyd_rh",
+      "sourceHandle": "out:item:gtceu:roughly_rhodium_metal_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:roughly_rhodium_metal_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:roughly_rhodium_metal_dust"
+      }
+    },
+    {
+      "id": "e_70",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:item:gtceu:zinc_dust",
+      "target": "n_dehyd_rh",
+      "targetHandle": "in:item:gtceu:zinc_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:zinc_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_71",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_72",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_so2",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_73",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_74",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_75",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_76",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_77",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_78",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_79",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_80",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_81",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_82",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_83",
+      "source": "n_elec_znso4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_84",
+      "source": "n_ebf_rh_salt",
+      "sourceHandle": "out:item:gtceu:rhodium_salt_dust",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:item:gtceu:rhodium_salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:rhodium_salt_dust"
+      }
+    },
+    {
+      "id": "e_85",
+      "source": "n_mix_rh_salt",
+      "sourceHandle": "out:fluid:gtceu:rhodium_salt_solution",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:rhodium_salt_solution",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:rhodium_salt_solution"
+      }
+    },
+    {
+      "id": "e_86",
+      "source": "n_rh_nitrate",
+      "sourceHandle": "out:item:gtceu:rhodium_nitrate_dust",
+      "target": "n_sift_rh",
+      "targetHandle": "in:item:gtceu:rhodium_nitrate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:rhodium_nitrate_dust"
+      }
+    },
+    {
+      "id": "e_87",
+      "source": "n_rh_nitrate",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_88",
+      "source": "n_rh_nitrate",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_89",
+      "source": "n_sift_rh",
+      "sourceHandle": "out:item:gtceu:rhodium_filter_cake_dust",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:item:gtceu:rhodium_filter_cake_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:rhodium_filter_cake_dust"
+      }
+    },
+    {
+      "id": "e_90",
+      "source": "n_mix_rh_cake",
+      "sourceHandle": "out:fluid:gtceu:rhodium_filter_cake_solution",
+      "target": "n_dist_rh",
+      "targetHandle": "in:fluid:gtceu:rhodium_filter_cake_solution",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:rhodium_filter_cake_solution"
+      }
+    },
+    {
+      "id": "e_91",
+      "source": "n_dist_rh",
+      "sourceHandle": "out:item:gtceu:reprecipitated_rhodium_dust",
+      "target": "n_rh_dust",
+      "targetHandle": "in:item:gtceu:reprecipitated_rhodium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:reprecipitated_rhodium_dust"
+      }
+    },
+    {
+      "id": "e_92",
+      "source": "n_rh_dust",
+      "sourceHandle": "out:item:gtceu:ammonium_chloride_dust",
+      "target": "n_ircl3",
+      "targetHandle": "in:item:gtceu:ammonium_chloride_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:ammonium_chloride_dust"
+      }
+    },
+    {
+      "id": "e_93",
+      "source": "n_rh_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_94",
+      "source": "n_rh_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ir_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_95",
+      "source": "n_rh_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_os_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_96",
+      "source": "n_rh_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_97",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:item:gtceu:potassium_dust",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:item:gtceu:potassium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:potassium_dust"
+      }
+    },
+    {
+      "id": "e_98",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_99",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_so2",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_100",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_101",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_102",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_103",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_104",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_105",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_106",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_107",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_108",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_109",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_110",
+      "source": "n_elec_k2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_111",
+      "source": "n_mix_k2s2o7",
+      "sourceHandle": "out:item:gtceu:potassium_pyrosulfate_dust",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:item:gtceu:potassium_pyrosulfate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:potassium_pyrosulfate_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_112",
+      "source": "n_ebf_rarest",
+      "sourceHandle": "out:item:gtceu:rarest_metal_mixture_dust",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:item:gtceu:rarest_metal_mixture_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:rarest_metal_mixture_dust"
+      }
+    },
+    {
+      "id": "e_113",
+      "source": "n_ebf_rarest",
+      "sourceHandle": "out:item:gtceu:sodium_rutheniate_dust",
+      "target": "n_ruo4",
+      "targetHandle": "in:item:gtceu:sodium_rutheniate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_rutheniate_dust"
+      }
+    },
+    {
+      "id": "e_114",
+      "source": "n_ebf_rarest",
+      "sourceHandle": "out:fluid:gtceu:carbon_monoxide",
+      "target": "n_na_formate",
+      "targetHandle": "in:fluid:gtceu:carbon_monoxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:carbon_monoxide"
+      }
+    },
+    {
+      "id": "e_115",
+      "source": "n_ruo4",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_116",
+      "source": "n_ruo4",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_117",
+      "source": "n_ruo4",
+      "sourceHandle": "out:fluid:gtceu:ruthenium_tetroxide",
+      "target": "n_crack_ruo4",
+      "targetHandle": "in:fluid:gtceu:ruthenium_tetroxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ruthenium_tetroxide"
+      }
+    },
+    {
+      "id": "e_118",
+      "source": "n_crack_ruo4",
+      "sourceHandle": "out:fluid:gtceu:ruthenium_tetroxide_hot",
+      "target": "n_dt_ruo4",
+      "targetHandle": "in:fluid:gtceu:ruthenium_tetroxide_hot",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ruthenium_tetroxide_hot"
+      }
+    },
+    {
+      "id": "e_119",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_120",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_121",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_122",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_123",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_124",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_125",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_126",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_127",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_128",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_129",
+      "source": "n_dt_ruo4",
+      "sourceHandle": "out:fluid:gtceu:ruthenium_tetroxide_lq",
+      "target": "n_solid_ruo4",
+      "targetHandle": "in:fluid:gtceu:ruthenium_tetroxide_lq",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ruthenium_tetroxide_lq"
+      }
+    },
+    {
+      "id": "e_130",
+      "source": "n_solid_ruo4",
+      "sourceHandle": "out:item:gtceu:ruthenium_tetroxide_dust",
+      "target": "n_ru_dust",
+      "targetHandle": "in:item:gtceu:ruthenium_tetroxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:ruthenium_tetroxide_dust"
+      }
+    },
+    {
+      "id": "e_131",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_132",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_133",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_134",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_135",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_136",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_137",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_138",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_139",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_140",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ruo4",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_141",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_naclo",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_142",
+      "source": "n_ru_dust",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_143",
+      "source": "n_ebf_rarest_sep",
+      "sourceHandle": "out:item:gtceu:iridium_metal_residue_dust",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:item:gtceu:iridium_metal_residue_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:iridium_metal_residue_dust"
+      }
+    },
+    {
+      "id": "e_144",
+      "source": "n_ebf_rarest_sep",
+      "sourceHandle": "out:fluid:gtceu:acidic_osmium_solution",
+      "target": "n_dt_os",
+      "targetHandle": "in:fluid:gtceu:acidic_osmium_solution",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:acidic_osmium_solution"
+      }
+    },
+    {
+      "id": "e_145",
+      "source": "n_ebf_iro2",
+      "sourceHandle": "out:item:gtceu:iridium_dioxide_dust",
+      "target": "n_acidic_ir",
+      "targetHandle": "in:item:gtceu:iridium_dioxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:iridium_dioxide_dust"
+      }
+    },
+    {
+      "id": "e_146",
+      "source": "n_ebf_iro2",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_147",
+      "source": "n_ebf_iro2",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust"
+      }
+    },
+    {
+      "id": "e_148",
+      "source": "n_ebf_iro2",
+      "sourceHandle": "out:item:gtceu:platinum_sludge_residue_dust",
+      "target": "n_cent_residue",
+      "targetHandle": "in:item:gtceu:platinum_sludge_residue_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:platinum_sludge_residue_dust"
+      }
+    },
+    {
+      "id": "e_149",
+      "source": "n_ebf_iro2",
+      "sourceHandle": "out:fluid:gtceu:diluted_hydrochloric_acid",
+      "target": "n_dt_dil_hcl",
+      "targetHandle": "in:fluid:gtceu:diluted_hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:diluted_hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_150",
+      "source": "n_acidic_ir",
+      "sourceHandle": "out:fluid:gtceu:acidic_iridium",
+      "target": "n_ircl3",
+      "targetHandle": "in:fluid:gtceu:acidic_iridium",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:acidic_iridium"
+      }
+    },
+    {
+      "id": "e_151",
+      "source": "n_ircl3",
+      "sourceHandle": "out:item:gtceu:iridium_chloride_dust",
+      "target": "n_ir_dust",
+      "targetHandle": "in:item:gtceu:iridium_chloride_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:iridium_chloride_dust"
+      }
+    },
+    {
+      "id": "e_152",
+      "source": "n_ircl3",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_153",
+      "source": "n_ircl3",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_154",
+      "source": "n_ircl3",
+      "sourceHandle": "out:fluid:gtceu:ammonia",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:ammonia",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:ammonia"
+      }
+    },
+    {
+      "id": "e_155",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_aqua_regia",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_156",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_rh_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_157",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ru_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_158",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_159",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_acidic_ir",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_160",
+      "source": "n_ir_dust",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_161",
+      "source": "n_dt_os",
+      "sourceHandle": "out:item:gtceu:osmium_tetroxide_dust",
+      "target": "n_os_dust",
+      "targetHandle": "in:item:gtceu:osmium_tetroxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:osmium_tetroxide_dust"
+      }
+    },
+    {
+      "id": "e_162",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_aqua_regia",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_163",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_rh_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_164",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ru_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_165",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_166",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_acidic_ir",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_167",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_168",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_169",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_170",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_171",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_172",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_173",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_174",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_175",
+      "source": "n_dt_os",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_176",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_177",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_178",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_179",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_180",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_181",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_182",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_183",
+      "source": "n_os_dust",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_184",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:item:gtceu:sodium_dust",
+      "target": "n_naoh",
+      "targetHandle": "in:item:gtceu:sodium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_dust"
+      }
+    },
+    {
+      "id": "e_185",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:item:gtceu:sodium_dust",
+      "target": "n_nano3",
+      "targetHandle": "in:item:gtceu:sodium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_dust"
+      }
+    },
+    {
+      "id": "e_186",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_187",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_ruo4",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_188",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_naclo",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_189",
+      "source": "n_elec_salt",
+      "sourceHandle": "out:fluid:gtceu:chlorine",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:chlorine",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:chlorine"
+      }
+    },
+    {
+      "id": "e_190",
+      "source": "n_naoh",
+      "sourceHandle": "out:item:gtceu:sodium_hydroxide_dust",
+      "target": "n_soda_ash",
+      "targetHandle": "in:item:gtceu:sodium_hydroxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_hydroxide_dust"
+      }
+    },
+    {
+      "id": "e_191",
+      "source": "n_naoh",
+      "sourceHandle": "out:item:gtceu:sodium_hydroxide_dust",
+      "target": "n_naclo",
+      "targetHandle": "in:item:gtceu:sodium_hydroxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_hydroxide_dust"
+      }
+    },
+    {
+      "id": "e_192",
+      "source": "n_naoh",
+      "sourceHandle": "out:item:gtceu:sodium_hydroxide_dust",
+      "target": "n_na_formate",
+      "targetHandle": "in:item:gtceu:sodium_hydroxide_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_hydroxide_dust"
+      }
+    },
+    {
+      "id": "e_193",
+      "source": "n_naoh",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_194",
+      "source": "n_naoh",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ir_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_195",
+      "source": "n_naoh",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_os_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_196",
+      "source": "n_naoh",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_197",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:item:gtceu:soda_ash_dust",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:item:gtceu:soda_ash_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:soda_ash_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_198",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_199",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_200",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_201",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_202",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_203",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_204",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_205",
+      "source": "n_soda_ash",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_206",
+      "source": "n_nano3",
+      "sourceHandle": "out:item:gtceu:sodium_nitrate_dust",
+      "target": "n_ebf_inert",
+      "targetHandle": "in:item:gtceu:sodium_nitrate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_nitrate_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_207",
+      "source": "n_nano3",
+      "sourceHandle": "out:item:gtceu:sodium_nitrate_dust",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:item:gtceu:sodium_nitrate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_nitrate_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_208",
+      "source": "n_nano3",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_209",
+      "source": "n_nano3",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ir_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_210",
+      "source": "n_nano3",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_os_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_211",
+      "source": "n_nano3",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_212",
+      "source": "n_naclo",
+      "sourceHandle": "out:item:gtceu:sodium_hypochlorite_dust",
+      "target": "n_naclo3",
+      "targetHandle": "in:item:gtceu:sodium_hypochlorite_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_hypochlorite_dust"
+      }
+    },
+    {
+      "id": "e_213",
+      "source": "n_naclo",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_214",
+      "source": "n_naclo",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_215",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_216",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_217",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_218",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_219",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_220",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_221",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_222",
+      "source": "n_naclo",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_223",
+      "source": "n_naclo3",
+      "sourceHandle": "out:item:gtceu:sodium_chlorate_dust",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:item:gtceu:sodium_chlorate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_chlorate_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_224",
+      "source": "n_naclo3",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_ebf_rh_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_225",
+      "source": "n_naclo3",
+      "sourceHandle": "out:item:gtceu:salt_dust",
+      "target": "n_elec_salt",
+      "targetHandle": "in:item:gtceu:salt_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:salt_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_226",
+      "source": "n_na_formate",
+      "sourceHandle": "out:fluid:gtceu:sodium_formate",
+      "target": "n_formic",
+      "targetHandle": "in:fluid:gtceu:sodium_formate",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sodium_formate"
+      }
+    },
+    {
+      "id": "e_227",
+      "source": "n_formic",
+      "sourceHandle": "out:item:gtceu:sodium_sulfate_dust",
+      "target": "n_elec_na2so4",
+      "targetHandle": "in:item:gtceu:sodium_sulfate_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_sulfate_dust"
+      }
+    },
+    {
+      "id": "e_228",
+      "source": "n_formic",
+      "sourceHandle": "out:fluid:gtceu:formic_acid",
+      "target": "n_pd_sep",
+      "targetHandle": "in:fluid:gtceu:formic_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:formic_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_229",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:item:gtceu:sodium_dust",
+      "target": "n_naoh",
+      "targetHandle": "in:item:gtceu:sodium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_230",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:item:gtceu:sodium_dust",
+      "target": "n_nano3",
+      "targetHandle": "in:item:gtceu:sodium_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sodium_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_231",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_232",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:item:gtceu:sulfur_dust",
+      "target": "n_so2",
+      "targetHandle": "in:item:gtceu:sulfur_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:sulfur_dust"
+      }
+    },
+    {
+      "id": "e_233",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_234",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_235",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_236",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_237",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_238",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_239",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_240",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_241",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_242",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_243",
+      "source": "n_elec_na2so4",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_244",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_245",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_246",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_247",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_248",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_249",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_250",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_251",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_252",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_aqua_regia",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_253",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_rh_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_254",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ru_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_255",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_256",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_acidic_ir",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_257",
+      "source": "n_dt_dil_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_258",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_aqua_regia",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_259",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_rh_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_260",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ru_dust",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_261",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_ebf_rarest_sep",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_262",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_acidic_ir",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_263",
+      "source": "n_hcl",
+      "sourceHandle": "out:fluid:gtceu:hydrochloric_acid",
+      "target": "n_nh4cl",
+      "targetHandle": "in:fluid:gtceu:hydrochloric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrochloric_acid"
+      }
+    },
+    {
+      "id": "e_264",
+      "source": "n_nh4cl",
+      "sourceHandle": "out:item:gtceu:ammonium_chloride_dust",
+      "target": "n_ircl3",
+      "targetHandle": "in:item:gtceu:ammonium_chloride_dust",
+      "data": {
+        "resourceKind": "item",
+        "resourceId": "gtceu:ammonium_chloride_dust",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_265",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:gtceu:nitric_acid",
+      "target": "n_pgs_bornite",
+      "targetHandle": "in:fluid:gtceu:nitric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_266",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:gtceu:nitric_acid",
+      "target": "n_pgs_cooperite",
+      "targetHandle": "in:fluid:gtceu:nitric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_267",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:gtceu:nitric_acid",
+      "target": "n_aqua_regia",
+      "targetHandle": "in:fluid:gtceu:nitric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_268",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:gtceu:nitric_acid",
+      "target": "n_nano3",
+      "targetHandle": "in:fluid:gtceu:nitric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_269",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_270",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_271",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_272",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_273",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_274",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_275",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_276",
+      "source": "n_hno3",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_277",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:gtceu:nitric_oxide",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:nitric_oxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitric_oxide"
+      }
+    },
+    {
+      "id": "e_278",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_rh_sol",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_279",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_salt",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_280",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_mix_rh_cake",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_281",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_naoh",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_282",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_283",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_elec_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_284",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_dist_water",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_285",
+      "source": "n_no",
+      "sourceHandle": "out:fluid:minecraft:water",
+      "target": "n_steam",
+      "targetHandle": "in:fluid:minecraft:water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "minecraft:water"
+      }
+    },
+    {
+      "id": "e_286",
+      "source": "n_no2",
+      "sourceHandle": "out:fluid:gtceu:nitrogen_dioxide",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:nitrogen_dioxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:nitrogen_dioxide",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_287",
+      "source": "n_so2",
+      "sourceHandle": "out:fluid:gtceu:sulfur_dioxide",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:sulfur_dioxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfur_dioxide"
+      }
+    },
+    {
+      "id": "e_288",
+      "source": "n_so3",
+      "sourceHandle": "out:fluid:gtceu:sulfur_trioxide",
+      "target": "n_h2so4",
+      "targetHandle": "in:fluid:gtceu:sulfur_trioxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfur_trioxide"
+      }
+    },
+    {
+      "id": "e_289",
+      "source": "n_h2so4",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_ebf_inert",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_290",
+      "source": "n_h2so4",
+      "sourceHandle": "out:fluid:gtceu:sulfuric_acid",
+      "target": "n_formic",
+      "targetHandle": "in:fluid:gtceu:sulfuric_acid",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:sulfuric_acid",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_291",
+      "source": "n_co",
+      "sourceHandle": "out:fluid:gtceu:carbon_monoxide",
+      "target": "n_na_formate",
+      "targetHandle": "in:fluid:gtceu:carbon_monoxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:carbon_monoxide",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_292",
+      "source": "n_co2",
+      "sourceHandle": "out:fluid:gtceu:carbon_dioxide",
+      "target": "n_soda_ash",
+      "targetHandle": "in:fluid:gtceu:carbon_dioxide",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:carbon_dioxide"
+      }
+    },
+    {
+      "id": "e_293",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ebf_iro2",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_294",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_ir_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen"
+      }
+    },
+    {
+      "id": "e_295",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_os_dust",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_296",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:hydrogen",
+      "target": "n_hcl",
+      "targetHandle": "in:fluid:gtceu:hydrogen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:hydrogen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_297",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_slag",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_298",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_rh_nitrate",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_299",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_mix_k2s2o7",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_300",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_ebf_rarest",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_301",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_hno3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_302",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_303",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_no2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_304",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_305",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_so3",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_306",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen"
+      }
+    },
+    {
+      "id": "e_307",
+      "source": "n_elec_water",
+      "sourceHandle": "out:fluid:gtceu:oxygen",
+      "target": "n_co2",
+      "targetHandle": "in:fluid:gtceu:oxygen",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:oxygen",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_308",
+      "source": "n_dist_water",
+      "sourceHandle": "out:fluid:gtceu:distilled_water",
+      "target": "n_bornite_ore",
+      "targetHandle": "in:fluid:gtceu:distilled_water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:distilled_water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_309",
+      "source": "n_dist_water",
+      "sourceHandle": "out:fluid:gtceu:distilled_water",
+      "target": "n_cooperite_ore",
+      "targetHandle": "in:fluid:gtceu:distilled_water",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:distilled_water",
+        "isCycle": true
+      }
+    },
+    {
+      "id": "e_310",
+      "source": "n_steam",
+      "sourceHandle": "out:fluid:gtceu:steam",
+      "target": "n_crack_ruo4",
+      "targetHandle": "in:fluid:gtceu:steam",
+      "data": {
+        "resourceKind": "fluid",
+        "resourceId": "gtceu:steam",
+        "isCycle": true
+      }
+    }
+  ],
+  "targets": [
+    {
+      "key": "item:gtceu:raw_bornite",
+      "resourceKind": "item",
+      "resourceId": "gtceu:raw_bornite",
+      "ratePerSec": 1,
+      "mode": "input"
+    },
+    {
+      "key": "item:gtceu:raw_cooperite",
+      "resourceKind": "item",
+      "resourceId": "gtceu:raw_cooperite",
+      "ratePerSec": 1,
+      "mode": "input"
+    },
+    {
+      "key": "item:gtceu:platinum_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:platinum_dust",
+      "ratePerSec": 19.2,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:palladium_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:palladium_dust",
+      "ratePerSec": 14.4,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:rhodium_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:rhodium_dust",
+      "ratePerSec": 3.585407,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:ruthenium_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:ruthenium_dust",
+      "ratePerSec": 6.285185,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:iridium_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:iridium_dust",
+      "ratePerSec": 4.242328,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:osmium_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:osmium_dust",
+      "ratePerSec": 4.072634,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:copper_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:copper_dust",
+      "ratePerSec": 4,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:nickel_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:nickel_dust",
+      "ratePerSec": 5.8,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:gold_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:gold_dust",
+      "ratePerSec": 20.276317,
+      "mode": "output"
+    },
+    {
+      "key": "item:gtceu:iron_dust",
+      "resourceKind": "item",
+      "resourceId": "gtceu:iron_dust",
+      "ratePerSec": 0.6,
+      "mode": "output"
+    }
+  ],
+  "voidedResources": [
+    "item:gtceu:stone_dust"
+  ]
+}

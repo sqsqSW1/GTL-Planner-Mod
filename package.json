@@ -1,0 +1,18 @@
+{
+  "name": "gtl-planner-native-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run core/__tests__",
+    "bundle": "esbuild core/entry.ts --bundle --platform=neutral --main-fields=module,main --alias:zustand=./core/host.ts --alias:@xyflow/react=./core/host.ts --format=iife --global-name=GTL --outfile=resources/planner.js"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "1.1.8",
+    "yalps": "0.4.2"
+  },
+  "devDependencies": {
+    "vitest": "3.2.7",
+    "esbuild": "0.25.12"
+  }
+}

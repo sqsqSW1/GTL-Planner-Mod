@@ -1,0 +1,34 @@
+from local import *
+def build(test=False):
+ P('dist').mkdir(exist_ok=True);P('work').mkdir(exist_ok=True)
+ cache=P("resources/runtime");cache.mkdir(exist_ok=True)
+ idx=[]
+ for f in sorted(P('runtime').glob('*.jar')):
+  data=f.read_bytes();idx.append(f.name+' '+hashlib.sha256(data).hexdigest())
+  dst=cache/(f.name+'.bin')
+  if not dst.exists() or dst.read_bytes()!=data:dst.write_bytes(data)
+ assert len(idx)==5 and idx==P('runtime.lock').read_text().splitlines(), 'Check runtime.lock'
+ P('resources/engine.index').write_text('\n'.join(idx))
+ out=P('work/classes')
+ if out.exists():shutil.rmtree(out)
+ out.mkdir(exist_ok=True)
+ src=[P('src/RuntimeEngine.java'),P('tests/EngineTest.java')] if test else list(P('src').glob('*.java'))
+ if not test and '--harness' in sys.argv:src.append(P('tests/WorldHarness.java' if '--world' in sys.argv else 'tests/Harness.java'))
+ flags=['-encoding','UTF-8','-proc:none','--release','17','-cp',cp(),'-d',str(out)]+list(map(str,src))
+ P('work/compile.args').write_text('\n'.join('"'+x.replace('\\','/')+'"' for x in flags),encoding='utf8')
+ subprocess.run(['javac','-J-Dfile.encoding=UTF-8','@work/compile.args'],check=True)
+ if test:
+  gson=next((lib/'com/google/code/gson/gson').rglob('gson-*.jar'))
+  subprocess.run(['java','-Xmx1600m','-Dfile.encoding=UTF-8','-cp',os.pathsep.join([str(out),'resources',str(gson)]),'gtl.planner.EngineTest'],check=True)
+  return
+ target=P('dist/GTL-Planner-0.1.0-forge-1.20.1.jar') if '--harness' not in sys.argv else P('work/gtlplanner-test.jar')
+ with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+  for base in [out,P('resources')]:
+   for f in base.rglob('*'):
+    if f.is_file() and not f.name.startswith('EngineTest') and ('--harness' in sys.argv or 'Harness' not in f.name):
+     z.write(f,f.relative_to(base).as_posix(),compress_type=zipfile.ZIP_STORED if f.suffix=='.bin' else zipfile.ZIP_DEFLATED)
+ print(target,target.stat().st_size)
+if __name__=='__main__':build('--test' in sys.argv)
+
+
+

@@ -1,0 +1,11 @@
+work/
+upstream/
+node_modules/
+__pycache__/
+runtime/
+resources/runtime/
+dist/
+*.log
+
+!docs/world-test.log
+!docs/JEI验证/测试结果.log

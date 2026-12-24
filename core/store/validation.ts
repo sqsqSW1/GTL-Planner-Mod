@@ -1,0 +1,173 @@
+import { markFeedback } from '../engine/layout';
+import type { SavedPlan } from '../types/gtl';
+import type { GtlDataset } from '../engine/dataset';
+import { resolveInputs } from '../engine/materials';
+import { fixedTier, GTL_COILS, MAX_VALID_AMPS, nativeAmps } from '../engine/gtlPhysics';
+
+function check(test: unknown, msg: string): asserts test {
+  if (!test) throw Error(msg);
+}
+const text = (v: unknown) => typeof v === 'string' && v.length > 0;
+const int = (v: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+  Number.isSafeInteger(v) && v >= min && v <= max;
+const rate = (v: number) => Number.isFinite(v) && v >= 0;
+const resource = (k: string) => typeof k === 'string' && /^(item|fluid):.+/.test(k);
+
+export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): SavedPlan {
+  check(
+    p && text(p.id) && text(p.name) && Array.isArray(p.nodes) && Array.isArray(p.edges),
+    '方案名称、节点或连线格式无效',
+  );
+  check(p.version == null || [1, 2, 3].includes(p.version), '不支持的方案版本');
+  check(p.description == null || typeof p.description === 'string', '方案描述格式无效');
+  check(
+    int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === 'boolean'),
+    '科技阶段或配平模式错误',
+  );
+  check(
+    !p.supply ||
+      (typeof p.supply === 'object' &&
+        Object.entries(p.supply).every(
+          ([k, v]) => resource(k) && ['internal', 'auto', 'external'].includes(v),
+        )),
+    '供料模式错误',
+  );
+  const ids = new Set<string>(),
+    ports = new Set<string>();
+  const port = (id: string, side: string, k: string) => ports.add(JSON.stringify([id, side, k]));
+  for (const n of p.nodes) {
+    const d = n?.data;
+    check(
+      d &&
+        text(n.id) &&
+        !ids.has(n.id) &&
+        n.type === d.nodeType + 'Node' &&
+        Number.isFinite(n.position?.x) &&
+        Number.isFinite(n.position?.y),
+      '节点缺失、重复或位置无效',
+    );
+    ids.add(n.id);
+    if (d.nodeType === 'machine') {
+      const m = ds.machinesById.get(d.machineId),
+        r = ds.recipesById.get(d.recipeId);
+      check(r && m && m.types.includes(r.t), '机型或配方不匹配 ' + d.recipeId);
+      check(
+        d.customLabel == null || typeof d.customLabel === 'string',
+        '机器标签无效',
+      );
+      check(
+        d.collapsed == null || typeof d.collapsed === 'boolean',
+        '机器折叠状态无效',
+      );
+      if (legacy && fixedTier(m)) {
+        d.voltageTier = m.tier;
+        d.amps = nativeAmps(m);
+        d.parallelLimit = 1;
+      }
+      if (legacy) {
+        d.ocModeOverride = 'auto';
+        d.subtickEnabled = true;
+      }
+      check(
+        int(d.voltageTier, 0, 14) &&
+          int(d.coilIndex, 0, GTL_COILS.length - 1) &&
+          int(d.amps, 1, MAX_VALID_AMPS) &&
+          int(d.parallelLimit, 1, 2147483647) &&
+          (d.pinnedCount == null || rate(d.pinnedCount)) &&
+          int(d.hatchCount ?? 1, 1, 2) &&
+          int(d.fusionHatches ?? 16, 1, 16) &&
+          int(d.labUpgrade ?? 0, 0, 3) &&
+          (d.pcbSwarm == null || ['gold', 'vibranium'].includes(d.pcbSwarm)) &&
+          int(d.swarmCount ?? 1, 1, 64) &&
+          int(d.availableCwu ?? 1, 1) &&
+          int(d.steamOC ?? -1, -1, 4) &&
+          int(d.elevatorTier ?? 8, 8, 14) &&
+          int(d.moduleTier ?? 1, 1, 7) &&
+          int(d.robotCount ?? 0, 0, 64) &&
+          int(d.batchSize ?? 1, 1) &&
+          int(d.minimumTicks ?? 20, 10, 200) &&
+          int(d.extraThreads ?? 0, 0, 2147483519) &&
+          int(d.astralArrays ?? 0, 0, 185) &&
+          int(d.astralArrayCount ?? 0, 0, 42432) &&
+          [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+            (v) => v == null || typeof v === 'boolean',
+          ) &&
+          int(d.rotorPower ?? 1, 1) &&
+          int(d.rotorEfficiency ?? 1, 1),
+        '机器参数不合法',
+      );
+      for (const [index, id] of Object.entries(d.inputChoices ?? {}))
+        check(r.ii?.[Number(index)]?.alts?.includes(id), '无效的替代材料');
+      const actual = resolveInputs(r, d)!;
+      for (const [side, kind, ings] of [
+        ['in', 'item', actual.ii],
+        ['in', 'fluid', r.fi],
+        ['out', 'item', r.io],
+        ['out', 'fluid', r.fo],
+      ] as const)
+        for (const ing of ings ?? []) if (ing.ch !== 0) port(n.id, side, kind + ':' + ing.id);
+      if (m.id.includes('antientropy')) port(n.id, 'in', 'item:kubejs:dust_cryotheum');
+      if (m.id.includes('space_infinity_integrated'))
+        port(n.id, 'in', 'fluid:gtceu:stellar_energy_rocket_fuel');
+      if (m.ocProfile === 'steam') port(n.id, 'in', 'fluid:gtceu:steam');
+      if (m.id.endsWith('_combustion_engine'))
+        for (const k of ['lubricant', 'oxygen', 'liquid_oxygen']) port(n.id, 'in', 'fluid:gtceu:' + k);
+      port(n.id, r.eup && !r.eu ? 'out' : 'in', 'power');
+    } else if (d.nodeType === 'utility') {
+      check(
+        ['source', 'generator', 'target', 'sink'].includes(d.utilityKind) &&
+          ['power', 'item', 'fluid'].includes(d.resourceKind) &&
+          text(d.resourceId) &&
+          rate(d.ratePerSec) &&
+          (d.utilityKind === 'generator') === (d.resourceKind === 'power'),
+        '非配方节点无效',
+      );
+      port(
+        n.id,
+        ['generator', 'source'].includes(d.utilityKind) ? 'out' : 'in',
+        d.resourceKind === 'power' ? 'power' : d.resourceKind + ':' + d.resourceId,
+      );
+    } else
+      check(
+        d.nodeType === 'note' &&
+          typeof d.body === 'string' &&
+          typeof d.title === 'string' &&
+          ['amber', 'cyan', 'emerald', 'rose', 'violet'].includes(d.color),
+        '便签格式无效',
+      );
+  }
+  for (const e of p.edges) {
+    check(e?.data && text(e.id) && !ids.has(e.id) && e.source !== e.target, '连线格式无效');
+    ids.add(e.id);
+    const k = e.data.resourceKind === 'power' ? 'power' : e.data.resourceKind + ':' + e.data.resourceId;
+    for (const [id, side, h] of [
+      [e.source, 'out', e.sourceHandle],
+      [e.target, 'in', e.targetHandle],
+    ] as const)
+      check(
+        ports.has(JSON.stringify([id, side, k])) && (!h || h === side + ':' + k),
+        '连线端口或物料不匹配 ' + k,
+      );
+    e.sourceHandle = 'out:' + k;
+    e.targetHandle = 'in:' + k;
+  }
+  p.targets ??= [];
+  check(
+    Array.isArray(p.targets) &&
+      p.targets.every(
+        (t) =>
+          resource(t.key) &&
+          t.key === t.resourceKind + ':' + t.resourceId &&
+          rate(t.ratePerSec) &&
+          ['output', 'input'].includes(t.mode),
+      ),
+    '目标格式无效',
+  );
+  check(
+    !p.voidedResources || (Array.isArray(p.voidedResources) && p.voidedResources.every(resource)),
+    '销毁列表错误',
+  );
+  p.edges = markFeedback(p.edges);
+  p.version = 3;
+  return p;
+}

@@ -1,0 +1,20 @@
+GTL Planner for GTL 1.4.5.5 - local client build 0.1.0
+
+Canvas components adapted from Amvermain/GregTechCalculatorBoard, MIT.
+Revision b563d4a5742acab768bd8048b5ac4138cb861b67 (2.4.4).
+See GTCB-MIT.txt. Adaptations cover BoardViewportTransform, CanvasPanZoomHandler,
+WireSpatialIndex, ConnectionRenderer geometry and hit testing.
+https://github.com/Amvermain/GregTechCalculatorBoard
+
+The planner engine, dataset and sample plans derive from the local GTL Planner v1.2.0 project.
+Minecraft, GregTech and pack content remain the property of their respective owners.
+This local build does not grant rights to redistribute the pack, data or dependencies.
+
+Dagre + Graphlib, YALPS and Heap are bundled with their license notices here.
+GraalJS, Regex, Graal SDK, Truffle API (23.0.5) and ICU4J (72.1) are unmodified
+Maven Central runtime jars. Copyright Oracle and/or its affiliates and contributors.
+See the accompanying POMs, Universal Permissive License and component-specific notices.
+https://github.com/oracle/graaljs
+https://github.com/oracle/graal
+https://github.com/unicode-org/icu
+

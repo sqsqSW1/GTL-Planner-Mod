@@ -1,0 +1,30 @@
+[15:23:04] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 0 dev.shadowsoffire.packmenu.ExtendedMenuScreen@71476b59
+[15:23:24] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 1 net.minecraft.client.gui.screens.ReceivingLevelScreen@53bf0ddd
+[15:23:26] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 1 null
+[15:23:26] [Server thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] AE2 part appeng.parts.encoding.PatternEncodingTerminalPart@7011ec89 cable appeng.parts.networking.GlassCablePart@4ce5c416
+[15:23:28] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 2 net.minecraft.client.gui.screens.inventory.CraftingScreen@2072dc97
+[15:23:28] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] iron lookup true
+[15:23:29] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 3 mezz.jei.gui.recipes.RecipesGui@4939a52a
+[15:23:29] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] recipe=net.minecraft.world.item.crafting.ShapedRecipe@6d815c89 visible=true extra=3
+[15:23:29] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] click original JEI + 424,162
+[15:23:30] [IO-Worker-2/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot craft
+[15:23:31] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 4 net.minecraft.client.gui.screens.inventory.CraftingScreen@2072dc97
+[15:23:31] [Server thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] server crafting slots 1 iron_block;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;1 iron_ingot;
+[15:23:31] [IO-Worker-21/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot grid
+[15:23:33] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 5 net.minecraft.client.gui.screens.inventory.CraftingScreen@2072dc97
+[15:23:35] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 6 null
+[15:23:35] [Server thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] opened terminal true
+[15:23:36] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 7 appeng.client.gui.me.items.PatternEncodingTermScreen@50ee5613
+[15:23:36] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] PTFE lookup true
+[15:23:37] [IO-Worker-21/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot terminal
+[15:23:38] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 8 mezz.jei.gui.recipes.RecipesGui@4939a52a
+[15:23:38] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] recipe=com.gregtechceu.gtceu.integration.jei.recipe.GTRecipeWrapper@16af2ab2 visible=true extra=3
+[15:23:38] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] click original JEI + 440,188
+[15:23:38] [IO-Worker-21/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot pattern
+[15:23:40] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 9 appeng.client.gui.me.items.PatternEncodingTermScreen@50ee5613
+[15:23:40] [Server thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] processing PROCESSING input0 GenericStack[what=gtceu:programmed_circuit (+tag), amount=1] output0 GenericStack[what=gtceu:polytetrafluoroethylene, amount=216]
+[15:23:40] [IO-Worker-21/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot filled
+[15:23:42] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 10 appeng.client.gui.me.items.PatternEncodingTermScreen@50ee5613
+[15:23:42] [Server thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] encoded 1 ProcessingPatternItem[processing_pattern] {gtlcore:{patternEncoderId:[I;286331153,286343441,-2129587951,286331153],patternEncoderName:"PlannerTest",patternQuickUploadRecipeTypes:["gtceu:chemical_reactor"]},in:[{"#":1L,"#c":"ae2:i",id:"gtceu:programmed_circuit",tag:{Configuration:1}},{"#":1000L,"#c":"ae2:f",id:"gtceu:oxygen"},{"#":144L,"#c":"ae2:f",id:"gtceu:tetrafluoroethylene"},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}],out:[{"#":216L,"#c":"ae2:f",id:"gtceu:polytetrafluoroethylene"},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]}
+[15:23:42] [IO-Worker-21/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] screenshot encoded
+[15:23:43] [Render thread/INFO] [STDOUT/]: [gtl.planner.TransferQA:log:36]: [TRANSFER-QA] 11 appeng.client.gui.me.items.PatternEncodingTermScreen@50ee5613

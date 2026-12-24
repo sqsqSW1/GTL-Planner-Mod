@@ -1,0 +1,8 @@
+[15:16:34] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:40]: [WORLD] key registered true default CONTROL key.keyboard.p
+[15:16:46] [GTL Planner / Solver/INFO] [STDOUT/]: [gtl.planner.RuntimeEngine:<init>:62]: [GTL Planner] JVM engine ready in 12230 ms
+[15:16:50] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:51]: [WORLD] lookup true
+[15:16:51] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:59]: [WORLD] JEI recipe com.gregtechceu.gtceu.integration.jei.recipe.GTRecipeWrapper@c8e4afb buttons 3
+[15:16:51] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:62]: [WORLD] clicking 444 177
+[15:16:53] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:74]: [WORLD] AFTER JEI: nodes 7 message 
+[15:17:02] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:80]: [WORLD] full count 71
+[15:17:05] [Render thread/INFO] [STDOUT/]: [gtl.planner.WorldHarness:tick:86]: [WORLD] search 6
