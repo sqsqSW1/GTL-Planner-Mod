@@ -2,8 +2,8 @@ import { installKernel } from './engine/fastSimplex';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
-import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics} from './engine/gtlPhysics';
-import {linkedPower,parallelHatch,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
+import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
+import {linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
 const mem=new Map(), key='gtl_planner_snapshot_v3';
 let lastSnapPlans:unknown, lastSnapActive:unknown, lastSnapStr='';
@@ -73,9 +73,35 @@ function view(){
      info.coilTemp=coilObj.temperature;
      info.defaultCoilCount=defaultCoilCount(m);
    }
-   if(d.energyHatchId)info.energyHatchName=ds.getResourceName('item',d.energyHatchId);
-   if(d.laserHatchId)info.laserHatchName=ds.getResourceName('item',d.laserHatchId);
+   if(d.energyHatchId){
+     info.energyHatchName=ds.getResourceName('item',d.energyHatchId);
+     const eh=parseHatchOption(d.energyHatchId,info.energyHatchName);
+     if(eh){
+       info.energyHatchTierName=eh.tierName;
+       info.energyHatchAmps=eh.amps;
+       info.energyHatchEUt=(VOLTAGE_TIERS[eh.tier]?.voltage??0)*eh.amps;
+       info.energyHatchWireless=eh.wireless;
+     }
+   }
+   if(d.laserHatchId){
+     info.laserHatchName=ds.getResourceName('item',d.laserHatchId);
+     const lh=parseHatchOption(d.laserHatchId,info.laserHatchName);
+     if(lh){
+       info.laserHatchTierName=lh.tierName;
+       info.laserHatchAmps=lh.amps;
+       info.laserHatchEUt=(VOLTAGE_TIERS[lh.tier]?.voltage??0)*lh.amps;
+       info.laserHatchWireless=lh.wireless;
+     }
+   }
    if(d.maintenanceHatchId)info.maintenanceHatchName=ds.getResourceName('item',d.maintenanceHatchId);
+   info.recipeTypeName=ds.getRecipeTypeName(r.t);
+   if(m?.supportsParallelHatch&&d.parallelLimit>1){
+     const phId=parallelHatch(d.parallelLimit);
+     if(phId&&ds.catalog.items[phId]){
+       info.parallelHatchId=phId;
+       info.parallelHatchName=ds.getResourceName('item',phId);
+     }
+   }
    info.tools=[];info.alternatives=[];
    for(const [a,kind,ings] of [[input,'item',r.ii],[input,'fluid',r.fi],[output,'item',r.io],[output,'fluid',r.fo]]){
      (ings||[]).forEach((i,index)=>{
@@ -113,18 +139,39 @@ function dispatch(op,a){
  if(op==='recipes'){
    const [kind,id]=split(a[0]);
    const rs=a[1]?ds.getRecipesUsing(kind,id):ds.getRecipesProducing(kind,id);
-   return {rows:rs.map(r=>{
-     const list=(i,f)=>[...(i||[]).map(x=>ds.getResourceName('item',x.id)+'×'+x.n),...(f||[]).map(x=>ds.getResourceName('fluid',x.id)+' '+x.n+'L')].join(' + ');
-     return {id:r.id,name:ds.getRecipeTypeName(r.t),eu:r.eu||-r.eup||0,t:r.d,cir:r.cir,io:list(r.ii,r.fi)+' → '+list(r.io,r.fo)}
-   })};
+   const mapSlots=(items,fluids)=>[
+     ...(items||[]).map(x=>({key:'item:'+x.id,name:ds.getResourceName('item',x.id),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0})),
+     ...(fluids||[]).map(x=>({key:'fluid:'+x.id,name:ds.getResourceName('fluid',x.id),amount:x.n,fluid:true,chance:x.ch??10000,catalyst:x.ch===0})),
+   ];
+   return {
+     resourceName:ds.getResourceName(kind,id),
+     rows:rs.map(r=>{
+       const list=(i,f)=>[...(i||[]).map(x=>ds.getResourceName('item',x.id)+'×'+x.n),...(f||[]).map(x=>ds.getResourceName('fluid',x.id)+' '+x.n+'L')].join(' + ');
+       const defM=ds.getDefaultMachineForRecipe(r,p.maxTier);
+       const pwr=r.eu||r.eup||0;
+       return {
+         id:r.id,
+         typeId:r.t,
+         machineId:defM?.id||'',
+         name:ds.getRecipeTypeName(r.t),
+         tierName:VOLTAGE_TIERS[getTierForVoltage(pwr)]?.name||'ULV',
+         eu:r.eu||-r.eup||0,
+         t:r.d,
+         cir:r.cir,
+         io:list(r.ii,r.fi)+' → '+list(r.io,r.fo),
+         inputs:mapSlots(r.ii,r.fi),
+         outputs:mapSlots(r.io,r.fo),
+       };
+     }),
+   };
  }
- if(op==='machines')return {rows:ds.candidates(ds.recipesById.get(a[0]),p.maxTier).map(m=>({name:m.n,id:m.id}))};
+ if(op==='machines')return {rows:ds.candidates(ds.recipesById.get(a[0]),p.maxTier).map(m=>({name:m.n,id:m.id,multi:!!m.multi,tier:m.tier,tierName:VOLTAGE_TIERS[m.tier]?.name||''}))};
  if(op==='hatches'){
    const cat=a[0] as HatchCategory, tierFilter=a[1];
    const hc=getHatchCatalog(ds.catalog);
    const list=cat==='energy'?hc.energy:cat==='laser'?hc.laser:hc.maintenance;
    const filtered=typeof tierFilter==='number'&&cat!=='maintenance'?list.filter(h=>h.tier===tierFilter):list;
-   return {rows:filtered};
+   return {rows:filtered.map(h=>({...h,eut:cat==='maintenance'?0:(VOLTAGE_TIERS[h.tier]?.voltage??0)*h.amps}))};
  }
  if(op==='coils'){
    const node=p.nodes.find(n=>n.id===a[0]);

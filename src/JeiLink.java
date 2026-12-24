@@ -41,13 +41,17 @@ public final class JeiLink implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime r){runtime=r;}
     public void onRuntimeUnavailable(){runtime=null;}
     static boolean drawFluid(GuiGraphics g,String id,int x,int y){
+        return drawFluid(g,id,x,y,9);
+    }
+    static boolean drawFluid(GuiGraphics g,String id,int x,int y,int size){
         if(runtime==null)return false;
         ResourceLocation key=ResourceLocation.m_135820_(id);
         if(key==null||!ForgeRegistries.FLUIDS.containsKey(key))return false;
         var pose=g.m_280168_();
         pose.m_85836_();
         try{
-            pose.m_85837_(x+1,y+1,0);pose.m_85841_(.53f,.53f,1);
+            float scale=size<=9?.53f:(size/16.0f);
+            pose.m_85837_(size<=9?x+1:x,size<=9?y+1:y,0);pose.m_85841_(scale,scale,1);
             var stack=new FluidStack(ForgeRegistries.FLUIDS.getValue(key),1000);
             runtime.getIngredientManager().getIngredientRenderer(ForgeTypes.FLUID_STACK).render(g,stack);
             return true;

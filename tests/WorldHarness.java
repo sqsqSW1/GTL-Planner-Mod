@@ -93,13 +93,22 @@ public class WorldHarness {
             shot(mc,stage++);return;
         }
         if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("loadPresetPlan","radox");stage=20;return;}
-        if(stage==20||stage==21||stage==22||stage==23){
+        if(stage==20||stage==21||stage==22||stage==23||stage==24||stage==25||stage==26){
             if(mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
                 shot(mc,stage);
-                System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" mode="+BoardScreen.s(b.solve,"solveMode")+" basis="+BoardScreen.basisShortLabel(b.solve)+" saved="+BoardScreen.yes(b.state,"diskSaved"));
+                System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" mode="+BoardScreen.s(b.solve,"solveMode")+" panel="+b.panelMode+" dd="+b.activeDropdown+" saved="+BoardScreen.yes(b.state,"diskSaved"));
                 if(stage==20){b.action("setSolveMode","capacity",true);stage=22;}
                 else if(stage==22){b.capacityPanel();stage=23;}
-                else if(stage==23){b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
+                else if(stage==23){b.recipes("item:gtceu:meat_dust",false,null);stage=24;}
+                else if(stage==24){
+                    BoardScreen.Box pyro=b.boxes.values().stream().filter(x->"gtceu:large_pyrolyse_oven".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElse(null);
+                    if(pyro!=null){b.configure(pyro);stage=25;}
+                    else{b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
+                }else if(stage==25){
+                    BoardScreen.Box pyro=b.boxes.get(b.configNodeId);
+                    if(pyro!=null){b.ddEnergyCount=2;b.ddSyncPower=true;b.ddFilterTier=true;b.openHatchDropdown(pyro,"energy");stage=26;}
+                    else{b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
+                }else if(stage==26){b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
                 else{b.action("example");stage=7;}
             }
             return;

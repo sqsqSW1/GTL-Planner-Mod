@@ -242,7 +242,23 @@ public class UiLogicTest {
             JsonObject pyroCapNode = rCap.getAsJsonObject("plan").getAsJsonArray("nodes").get(2).getAsJsonObject();
             eq("建4台", BoardScreen.machineBadgeText(pyroCapNode.getAsJsonObject("data"), rCapSolve.getAsJsonObject("nodes").getAsJsonObject(pyroId), rCapSolve, pyroId), "non-bottleneck built badge");
 
-            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload, P0/P1 badges & capacity UI helpers)");
+            // 6. 0.3.0 JEI card & attribute config card payload/formatting checks
+            eq("64", BoardScreen.formatSlotAmount(64, false), "slot item count");
+            eq("1kL", BoardScreen.formatSlotAmount(1000, true), "slot fluid compact");
+            eq("144L", BoardScreen.formatSlotAmount(144, true), "slot fluid exact");
+            eq("4.3G EU/t", BoardScreen.formatEuRate(4.294e9), "compact EU/t rate");
+            JsonObject meatRecipes = JsonParser.parseString(engine.call("[\"recipes\",\"item:gtceu:meat_dust\",false]")).getAsJsonObject();
+            req(!meatRecipes.get("resourceName").getAsString().isEmpty(), "recipes resourceName");
+            JsonObject firstRec = meatRecipes.getAsJsonArray("rows").get(0).getAsJsonObject();
+            req(firstRec.getAsJsonArray("inputs").size() > 0 && firstRec.getAsJsonArray("outputs").size() > 0, "structured recipe slots");
+            req(firstRec.has("typeId") && firstRec.has("tierName"), "recipe type & tier");
+            JsonObject pyroDetail = radox.getAsJsonObject("detail").getAsJsonObject(pyroId);
+            req(pyroDetail.get("energyHatchEUt").getAsDouble() > 0, "energy hatch EU/t detail");
+            req(!pyroDetail.get("energyHatchTierName").getAsString().isEmpty(), "energy hatch tier detail");
+            JsonObject hatches = JsonParser.parseString(engine.call("[\"hatches\",\"energy\",12]")).getAsJsonObject();
+            req(hatches.getAsJsonArray("rows").get(0).getAsJsonObject().get("eut").getAsDouble() > 0, "hatch option eut");
+
+            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload, P0/P1 & 0.3.0 JEI/config card UI helpers)");
         }
     }
 }
