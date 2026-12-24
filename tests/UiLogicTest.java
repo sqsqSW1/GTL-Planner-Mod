@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * Automated verification for 0.1.1 UI logic:
+ * Automated verification for 0.1.2 UI logic:
  * - Rate unit consistency (item / fluid / power across s / m / h / t)
  * - Full 5-segment polyline hit-testing & zero dropped long cross-canvas wires
  * - Full Platinum (71 nodes, 310 edges) multi-zoom picking across forward, reverse,
@@ -23,6 +23,20 @@ public class UiLogicTest {
     }
 
     public static void main(String[] args) throws Exception {
+        JsonObject row=new JsonObject();
+        row.addProperty("targetRate",20.276317);
+        row.addProperty("deficit",1.000000082740371e-9);
+        req(!BoardScreen.hasDeficit(row),"gold roundoff");
+        row.addProperty("deficit",1e-6);
+        req(!BoardScreen.hasDeficit(row),"relative tolerance");
+        row.addProperty("deficit",0.001);
+        req(BoardScreen.hasDeficit(row),"real deficit");
+        row.addProperty("targetRate",1e-4);
+        row.addProperty("deficit",1e-8);
+        req(!BoardScreen.hasDeficit(row),"absolute tolerance");
+        row.addProperty("deficit",1.1e-8);
+        req(BoardScreen.hasDeficit(row),"small real deficit");
+        System.out.println("DEFICIT PASS numerical residual / relative and absolute thresholds / real shortage");
         // 1. Rate unit consistency (item 1/s -> 60/m, 3600/h, 0.05/t; fluid -> L; power -> EU/t)
         eq("1/s", BoardScreen.formatRate("item:gtceu:iron_ingot", 1.0, 0), "item /s");
         eq("60/m", BoardScreen.formatRate("item:gtceu:iron_ingot", 1.0, 1), "item /m");

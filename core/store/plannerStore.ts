@@ -110,6 +110,7 @@ export interface PlannerStore {
   ) => void;
   addStickyNote: (position?: { x: number; y: number }, init?: Partial<StickyNoteConfig>) => void;
   addUtilityNode: (config: Omit<UtilityNodeConfig, 'nodeType'>, position?: { x: number; y: number }) => void;
+  applyHatches: (patches: Map<string, Partial<MachineNodeConfig>>) => void;
   updateMachineConfig: (nodeId: string, patch: Partial<MachineNodeConfig>) => void;
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void;
   deleteNode: (nodeId: string) => void;
@@ -836,6 +837,17 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
           nodes: [...plan.nodes, { id: uid('util'), type: 'utilityNode', position: pos, data }],
         };
       }, true);
+    },
+
+    // A whole-factory fill is one edit. Keep undo/redo and durable snapshots in sync.
+    applyHatches: (patches) => {
+      mutateActivePlan(plan => ({
+        ...plan,
+        nodes: plan.nodes.map(n => {
+          const patch = patches.get(n.id);
+          return patch && n.data.nodeType === 'machine' ? { ...n, data: { ...n.data, ...patch } } : n;
+        }),
+      }));
     },
 
     updateMachineConfig: (nodeId, patch) => {

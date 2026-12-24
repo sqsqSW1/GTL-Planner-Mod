@@ -56,6 +56,10 @@ public class TransferQA {
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
   Minecraft mc=Minecraft.m_91087_();
+  if(stage==0&&Boolean.getBoolean("gtlp.combined")){
+   if(!Boolean.getBoolean("gtlp.transferReady"))return;
+   stage=1;
+  }
   if(mc.m_91265_()!=null||++count<35)return;
   count=0;
   if(++wait>55){mc.m_91395_();return;}

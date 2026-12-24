@@ -23,6 +23,20 @@ import java.util.List;
 @JeiPlugin
 public final class JeiLink implements IModPlugin {
     static IJeiRuntime runtime;
+    // Sorted at build time, so JEI can check exact IDs without starting the solver.
+    private static class Catalog {
+        static final String[] ids=load();
+        static String[] load(){
+            try{return RuntimeEngine.resource("data/recipe-ids.txt").lines().toArray(String[]::new);}
+            catch(java.io.IOException e){
+                System.err.println("[GTL Planner] JEI index unavailable: "+e);
+                return null; // Let the engine perform its normal check.
+            }
+        }
+    }
+    static boolean supported(String id){
+        return id!=null && (Catalog.ids==null || java.util.Arrays.binarySearch(Catalog.ids,id)>=0);
+    }
     public ResourceLocation getPluginUid(){return ResourceLocation.m_135820_("gtlplanner:board");}
     public void onRuntimeAvailable(IJeiRuntime r){runtime=r;}
     public void onRuntimeUnavailable(){runtime=null;}
@@ -59,14 +73,20 @@ public final class JeiLink implements IModPlugin {
                 try{id=layout.getRecipeCategory().getRegistryName(layout.getRecipe());}
                 catch(RuntimeException ex){id=null;}
                 final String rid=id==null?null:id.toString();
+                final boolean known=supported(rid);
                 return new IIconButtonController(){
                     public void initState(IButtonState state){
                         state.setVisible(rid!=null);
-                        state.setActive(rid!=null);
+                        state.setActive(known);
                         state.setIcon(new IDrawable(){
                             public int getWidth(){return 10;}
                             public int getHeight(){return 10;}
                             public void draw(GuiGraphics g,int x,int y){
+                                if(!known){
+                                    g.m_280509_(x+1,y+1,x+9,y+9,0xff666666);
+                                    g.m_280509_(x+3,y+4,x+7,y+6,0xffeeeeee);
+                                    return;
+                                }
                                 g.m_280509_(x+1,y+1,x+4,y+5,0xff075751);
                                 g.m_280509_(x+3,y+3,x+8,y+7,0xff075751);
                                 g.m_280509_(x+5,y+5,x+10,y+10,0xff008275);
@@ -76,12 +96,12 @@ public final class JeiLink implements IModPlugin {
                         });
                     }
                     public boolean onPress(IJeiUserInput input){
-                        if(rid==null)return false;
+                        if(!known)return false;
                         if(!input.isSimulate()) Minecraft.m_91087_().execute(()->BoardScreen.open(rid));
                         return true;
                     }
                     public void getTooltips(ITooltipBuilder b){
-                        b.add(Component.m_237113_("加入 GTL 产线规划"));
+                        b.add(Component.m_237113_(known?"加入 GTL 产线规划":"规划器离线库未收录此配方，无法加入"));
                         if(rid!=null)b.add(Component.m_237113_(rid));
                     }
                 };

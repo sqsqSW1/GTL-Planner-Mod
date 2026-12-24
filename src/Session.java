@@ -2,19 +2,17 @@ package gtl.planner;
 import com.google.gson.*;
 import net.minecraftforge.fml.loading.FMLPaths;
 import java.nio.file.*;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 
 final class Session {
     static final Gson G=new GsonBuilder().serializeNulls().create();
-    static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner"),MAIN=DIR.resolve("plans.json"),BAK=DIR.resolve("plans.bak.json");
+    static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner");
     static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r,"GTL Planner / Solver");th.setDaemon(false);return th;});
     private static final java.util.Set<String> READ_ONLY=java.util.Set.of("view","search","recipes","machines","hatches","coils","export");
     private static RuntimeEngine engine;
-    private static String last;
-    private static boolean recover;
+    private static PlanFiles files;
     static{
         Runtime.getRuntime().addShutdownHook(new Thread(()->{
             WORK.shutdown();
@@ -24,19 +22,17 @@ final class Session {
     static void flushAsync(){
         WORK.execute(()->{});
     }
-    static String read(Path p)throws Exception{return Files.exists(p)?Files.readString(p):"";}
     static void request(Consumer<JsonObject> callback,Object... args){
         String json=G.toJson(args);
         WORK.execute(()->{
             JsonObject result;
             try{
                 if(engine==null){
-                    last=read(MAIN);
-                    engine=new RuntimeEngine(DIR.resolve("jvm-23.0.5"),last,read(BAK));
+                    files=new PlanFiles(DIR);
+                    engine=new RuntimeEngine(DIR.resolve("jvm-23.0.5"),files.current(),files.previous());
                     JsonObject init=JsonParser.parseString(engine.call("[\"view\"]")).getAsJsonObject();
                     if(init.has("error"))throw new IllegalStateException(init.get("error").getAsString());
-                    recover=init.has("notice");
-                    if(recover&&last.length()>0)RuntimeEngine.atomic(DIR.resolve("recovery-"+System.currentTimeMillis()+".json"),last.getBytes(StandardCharsets.UTF_8));
+                    if(init.has("notice"))files.recovered();
                 }
                 if("example".equals(args[0]))jsonImport(callback);
                 else{
@@ -58,15 +54,16 @@ final class Session {
         post(cb,run("import",G.toJson(new Object[]{"import",RuntimeEngine.resource("data/platinum_line_full.json")})));
     }
     private static JsonObject run(String op,String json)throws Exception{
-        JsonObject v=JsonParser.parseString(engine.call(json)).getAsJsonObject();
-        if(v.has("plan")&&!READ_ONLY.contains(op)){
-            String next=engine.snapshot();
-            if(!next.equals(last)){
+        boolean retry="save".equals(op);
+        JsonObject v=JsonParser.parseString(engine.call(retry?"[\"view\"]":json)).getAsJsonObject();
+        if(v.has("plan")){
+            if(!READ_ONLY.contains(op)){
                 try{
-                    if(!recover&&last!=null&&!last.isEmpty())RuntimeEngine.atomic(BAK,last.getBytes(StandardCharsets.UTF_8));
-                    RuntimeEngine.atomic(MAIN,next.getBytes(StandardCharsets.UTF_8));last=next;recover=false;
-                }catch(Exception e){v.addProperty("notice","存盘失败，请导出备份："+e.getMessage());}
+                    files.save(engine.snapshot());
+                    if(retry)v.addProperty("notice","方案已保存");
+                }catch(Exception e){v.addProperty("notice","存盘失败，请按 Ctrl + S 重试或导出备份："+e.getMessage());}
             }
+            v.addProperty("diskSaved",files.saved());
         }
         return v;
     }

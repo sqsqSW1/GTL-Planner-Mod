@@ -127,7 +127,7 @@ function phase2(
         col = c;
       }
     }
-    if (col === 0) return ['optimal', roundToPrecision(mat[0], precision)];
+    if (col === 0) return ['optimal', mat[0]];
 
     let row = 0;
     let minRatio = Infinity;
@@ -191,6 +191,13 @@ function phase1(
   return ['cycled', NaN];
 }
 
+type Kernel = (entries: string) => string;
+let kernel: Kernel | undefined;
+
+export function installKernel(fn?: Kernel) {
+  kernel = typeof fn === 'function' ? fn : undefined;
+}
+
 export function solve(model: LinearModel, options?: SolveOptions): SolveResult {
   const sign = model.direction === 'maximize' ? 1 : -1;
   const precision = options?.precision ?? DEFAULT_PRECISION;
@@ -225,37 +232,75 @@ export function solve(model: LinearModel, options?: SolveOptions): SolveResult {
 
   const width = varNames.length + 1;
   const height = numConstraints;
-  const numVars = width + height;
-  const mat = new Float64Array(width * height);
-  const posOfVar = new Int32Array(numVars);
-  const varAtPos = new Int32Array(numVars);
-  for (let i = 0; i < numVars; i++) {
-    posOfVar[i] = i;
-    varAtPos[i] = i;
-  }
-
+  // Only cross the JVM boundary for large tableaux. Tiny routing problems stay local.
+  const useKernel = kernel && !checkCycles && width > 1 && height > 1 && width * height >= 4096 &&
+    width * height <= 16_000_000 && maxPivots <= DEFAULT_MAX_PIVOTS;
+  const sparse: number[] = [width, height, precision, maxPivots];
+  const mat = new Float64Array(useKernel ? 0 : width * height);
+  const put = (index: number, value: number) => {
+    if (useKernel) sparse.push(index, value);
+    else mat[index] = value;
+  };
   const obj = model.objective;
   for (let c = 1; c < width; c++) {
     for (const [cKey, coef] of varCols[c - 1]) {
-      if (cKey === obj) mat[c] = sign * coef;
+      if (cKey === obj) put(c, sign * coef);
       const b = boundsMap.get(cKey);
       if (b !== undefined) {
         if (Number.isFinite(b.upper)) {
-          mat[b.row * width + c] = coef;
-          if (Number.isFinite(b.lower)) mat[(b.row + 1) * width + c] = -coef;
+          put(b.row * width + c, coef);
+          if (Number.isFinite(b.lower)) put((b.row + 1) * width + c, -coef);
         } else if (Number.isFinite(b.lower)) {
-          mat[b.row * width + c] = -coef;
+          put(b.row * width + c, -coef);
         }
       }
     }
   }
   for (const b of boundsMap.values()) {
     if (Number.isFinite(b.upper)) {
-      mat[b.row * width] = b.upper;
-      if (Number.isFinite(b.lower)) mat[(b.row + 1) * width] = -b.lower;
+      put(b.row * width, b.upper);
+      if (Number.isFinite(b.lower)) put((b.row + 1) * width, -b.lower);
     } else if (Number.isFinite(b.lower)) {
-      mat[b.row * width] = -b.lower;
+      put(b.row * width, -b.lower);
     }
+  }
+
+  if (useKernel) {
+    try {
+      const raw = kernel!(JSON.stringify(sparse));
+      if (raw === 'cycled' || raw === 'infeasible') return { status: raw, result: NaN, variables: [] };
+      if (raw.startsWith('unbounded:')) {
+        const vi = Number(raw.slice(10)) - 1;
+        return { status: 'unbounded', result: sign * Infinity,
+          variables: vi >= 0 ? [[varNames[vi], Infinity]] : [] };
+      }
+      const data: number[] = JSON.parse(raw);
+      const values = new Float64Array(width);
+      for (let i = 1; i < data.length; i += 2) values[data[i]] = data[i + 1];
+      return optimal(data[0], c => values[c]);
+    } catch (error) {
+      kernel = undefined;
+      console.warn('[GTL Planner] simplex fallback', String(error));
+      return solve(model, options);
+    }
+  }
+
+  function optimal(raw: number, value: (c: number) => number): SolveResult {
+    const variables: [string, number][] = [];
+    for (let i = 0; i < varNames.length; i++) {
+      const val = value(i + 1);
+      if (val > precision) variables.push([varNames[i], roundToPrecision(val, precision)]);
+      else if (includeZero) variables.push([varNames[i], 0]);
+    }
+    return { status: 'optimal', result: -sign * roundToPrecision(raw, precision), variables };
+  }
+
+  const numVars = width + height;
+  const posOfVar = new Int32Array(numVars);
+  const varAtPos = new Int32Array(numVars);
+  for (let i = 0; i < numVars; i++) {
+    posOfVar[i] = i;
+    varAtPos[i] = i;
   }
 
   const tableau: Tableau = {
@@ -269,17 +314,10 @@ export function solve(model: LinearModel, options?: SolveOptions): SolveResult {
 
   const [status, result] = phase1(tableau, precision, maxPivots, checkCycles);
   if (status === 'optimal') {
-    const variables: [string, number][] = [];
-    for (let i = 0; i < varNames.length; i++) {
-      const r = posOfVar[i + 1] - width;
-      const val = r >= 0 ? mat[r * width] : 0;
-      if (val > precision) {
-        variables.push([varNames[i], roundToPrecision(val, precision)]);
-      } else if (includeZero) {
-        variables.push([varNames[i], 0]);
-      }
-    }
-    return { status: 'optimal', result: -sign * result, variables };
+    return optimal(result, c => {
+      const r = posOfVar[c] - width;
+      return r >= 0 ? mat[r * width] : 0;
+    });
   }
   if (status === 'unbounded') {
     const vi = varAtPos[result] - 1;

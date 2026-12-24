@@ -4,7 +4,6 @@ sys.path.insert(0,str(P(__file__).resolve().parents[1]))
 from local import *
 out=P('work/transfer-build')
 out.mkdir(parents=True,exist_ok=True)
-jar=P('dist/GTL-Planner-0.1.1-forge-1.20.1.jar')
 classpath=cp()+';'+str(next((mc/'mods').glob('appliedenergistics2*.jar')))+';'+str(jar)
 subprocess.run(['javac','-proc:none','-encoding','UTF-8','-cp',classpath,'-d',str(out),'tests/TransferQA.java'],check=True)
 if '--compile-only' in sys.argv:sys.exit(0)

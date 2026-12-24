@@ -108,6 +108,16 @@ const open=async (current='',backup='')=>{
  assert(coilUpdated.bomItems.find(x=>x.category==='coil'&&x.id==='gtceu:tritanium_coil_block'&&x.count===ebfCnt*16));
  const autoCoils=hatchReloaded.call('autoFillHatches',null,{'gtceu:electric_blast_furnace':16,'gtceu:cracker':16});
  assert(autoCoils.bomItems.some(x=>x.category==='coil'));
+ const undone=hatchReloaded.call('undo');
+ assert.deepEqual(undone.plan.nodes,coilUpdated.plan.nodes,'undo should only revert the entire hatch fill');
+ assert.deepEqual(undone.bomItems,coilUpdated.bomItems);
+ const redone=hatchReloaded.call('redo');
+ assert.deepEqual(redone.plan.nodes,autoCoils.plan.nodes);
+ assert.deepEqual(redone.bomItems,autoCoils.bomItems);
+ hatchReloaded.call('autoFillHatches',null);
+ assert.deepEqual(hatchReloaded.call('undo').plan.nodes,coilUpdated.plan.nodes,'no-op should not add history');
+ hatchReloaded.call('redo');
+ console.log('batch hatch undo / redo / no-op PASS');
  const coilReloaded=await open(hatchReloaded.save());
  const ebfAfter=coilReloaded.call('view').plan.nodes.find(n=>n.id===ebfNode.id);
  assert.equal(ebfAfter.data.coilIndex,tritanium.index);

@@ -19,7 +19,7 @@ public class WorldHarness {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
         Minecraft mc=Minecraft.m_91087_();
-        if(mc.m_91265_()!=null)return;
+        if(stage==12||mc.m_91265_()!=null)return;
         if(++wait>4600){System.out.println("[WORLD] timeout "+stage+" "+mc.f_91080_);shot(mc,19);stage=11;}
         if(++count<35)return;
         count=0;
@@ -34,6 +34,22 @@ public class WorldHarness {
             try{
                 var ids=mc.f_91073_.m_7465_().m_44051_().stream().map(r->r.m_6423_().toString()).sorted().toList();
                 java.nio.file.Files.write(java.nio.file.Path.of("recipe-ids.txt"),ids);
+                for(var recipe:mc.f_91073_.m_7465_().m_44051_()){
+                    if(recipe instanceof com.gregtechceu.gtceu.api.recipe.GTRecipe gt &&
+                            (gt.id.toString().equals("gtceu:extractor/extract_glass_lens") ||
+                             gt.id.toString().equals("gtceu:extractor/extract_yellow_glass_lens"))){
+                        System.out.println("[WORLD] inspect "+gt.id+" duration="+gt.duration+" tick="+gt.tickInputs+" outputs="+gt.outputs+" data="+gt.data+" conditions="+gt.conditions);
+                        for(var list:gt.inputs.values())for(var c:list){
+                            var item=c.content;
+                            System.out.println("[WORLD] input "+gt.id+" "+c+" items="+(item instanceof net.minecraft.world.item.crafting.Ingredient ing ? java.util.Arrays.toString(ing.m_43908_()) : item));
+                        }
+                    }
+                }
+                var types=mc.f_91073_.m_7465_().m_44051_().stream().map(r->r.m_6423_()+"\t"+
+                    net.minecraftforge.registries.ForgeRegistries.RECIPE_TYPES.getKey(r.m_6671_())+"\t"+
+                    net.minecraftforge.registries.ForgeRegistries.RECIPE_SERIALIZERS.getKey(r.m_7707_())).sorted().toList();
+                java.nio.file.Files.write(java.nio.file.Path.of("recipe-types.tsv"),types);
+                System.out.println("[WORLD] planner index known="+ids.stream().filter(JeiLink::supported).count()+" unknown="+ids.stream().filter(id->!JeiLink.supported(id)).count());
             }catch(Exception e1){e1.printStackTrace();}
             stage++;
             var binding=Planner.Client.OPEN;
@@ -77,16 +93,21 @@ public class WorldHarness {
         }
         if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("example");stage++;return;}
         if(stage==7&&mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
-            shot(mc,stage++);System.out.println("[WORLD] full count "+b.boxes.size());return;
+            shot(mc,stage++);System.out.println("[WORLD] full count "+b.boxes.size()+" saved="+BoardScreen.yes(b.state,"diskSaved"));b.action("save");return;
         }
-        if(stage==8 && mc.f_91080_ instanceof BoardScreen b){
+        if(stage==8 && mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
+            System.out.println("[WORLD] save check diskSaved="+BoardScreen.yes(b.state,"diskSaved"));
             b.search("H2SO4");stage++;return;
         }
         if(stage==9 && mc.f_91080_ instanceof BoardScreen b && b.pending==0){
             shot(mc,stage++);System.out.println("[WORLD] search "+b.rows.size());b.bom();return;
         }
         if(stage==10){shot(mc,stage++);return;}
-        if(stage>=11)mc.m_91395_();
+        if(stage==11&&Boolean.getBoolean("gtlp.combined")){
+            if(mc.f_91080_ instanceof BoardScreen b)b.m_7379_();
+            stage=12;
+            System.setProperty("gtlp.transferReady","true");
+        }else if(stage>=11)mc.m_91395_();
     }
 }
 

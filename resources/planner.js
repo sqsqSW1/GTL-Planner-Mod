@@ -30,9 +30,9 @@ var GTL = (() => {
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // core/node_modules/@dagrejs/graphlib/lib/graph.js
+  // node_modules/@dagrejs/graphlib/lib/graph.js
   var require_graph = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/graph.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/graph.js"(exports, module) {
       "use strict";
       var DEFAULT_EDGE_NAME = "\0";
       var GRAPH_NODE = "\0";
@@ -623,16 +623,16 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/version.js
+  // node_modules/@dagrejs/graphlib/lib/version.js
   var require_version = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/version.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/version.js"(exports, module) {
       module.exports = "2.2.4";
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/index.js
+  // node_modules/@dagrejs/graphlib/lib/index.js
   var require_lib = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/index.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/index.js"(exports, module) {
       module.exports = {
         Graph: require_graph(),
         version: require_version()
@@ -640,9 +640,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/json.js
+  // node_modules/@dagrejs/graphlib/lib/json.js
   var require_json = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/json.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/json.js"(exports, module) {
       var Graph = require_graph();
       module.exports = {
         write,
@@ -706,9 +706,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/components.js
+  // node_modules/@dagrejs/graphlib/lib/alg/components.js
   var require_components = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/components.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/components.js"(exports, module) {
       module.exports = components;
       function components(g) {
         var visited = {};
@@ -733,9 +733,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/data/priority-queue.js
+  // node_modules/@dagrejs/graphlib/lib/data/priority-queue.js
   var require_priority_queue = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/data/priority-queue.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/data/priority-queue.js"(exports, module) {
       var PriorityQueue = class {
         _arr = [];
         _keyIndices = {};
@@ -871,9 +871,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/dijkstra.js
+  // node_modules/@dagrejs/graphlib/lib/alg/dijkstra.js
   var require_dijkstra = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/dijkstra.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/dijkstra.js"(exports, module) {
       var PriorityQueue = require_priority_queue();
       module.exports = dijkstra;
       var DEFAULT_WEIGHT_FUNC = () => 1;
@@ -923,9 +923,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/dijkstra-all.js
+  // node_modules/@dagrejs/graphlib/lib/alg/dijkstra-all.js
   var require_dijkstra_all = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/dijkstra-all.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/dijkstra-all.js"(exports, module) {
       var dijkstra = require_dijkstra();
       module.exports = dijkstraAll;
       function dijkstraAll(g, weightFunc, edgeFunc) {
@@ -937,9 +937,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/tarjan.js
+  // node_modules/@dagrejs/graphlib/lib/alg/tarjan.js
   var require_tarjan = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/tarjan.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/tarjan.js"(exports, module) {
       module.exports = tarjan;
       function tarjan(g) {
         var index = 0;
@@ -982,9 +982,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/find-cycles.js
+  // node_modules/@dagrejs/graphlib/lib/alg/find-cycles.js
   var require_find_cycles = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/find-cycles.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/find-cycles.js"(exports, module) {
       var tarjan = require_tarjan();
       module.exports = findCycles;
       function findCycles(g) {
@@ -995,9 +995,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/floyd-warshall.js
+  // node_modules/@dagrejs/graphlib/lib/alg/floyd-warshall.js
   var require_floyd_warshall = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/floyd-warshall.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/floyd-warshall.js"(exports, module) {
       module.exports = floydWarshall;
       var DEFAULT_WEIGHT_FUNC = () => 1;
       function floydWarshall(g, weightFn, edgeFn) {
@@ -1047,9 +1047,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/topsort.js
+  // node_modules/@dagrejs/graphlib/lib/alg/topsort.js
   var require_topsort = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/topsort.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/topsort.js"(exports, module) {
       function topsort(g) {
         var visited = {};
         var stack = {};
@@ -1082,9 +1082,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/is-acyclic.js
+  // node_modules/@dagrejs/graphlib/lib/alg/is-acyclic.js
   var require_is_acyclic = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/is-acyclic.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/is-acyclic.js"(exports, module) {
       var topsort = require_topsort();
       module.exports = isAcyclic;
       function isAcyclic(g) {
@@ -1101,9 +1101,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/dfs.js
+  // node_modules/@dagrejs/graphlib/lib/alg/dfs.js
   var require_dfs = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/dfs.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/dfs.js"(exports, module) {
       module.exports = dfs;
       function dfs(g, vs, order) {
         if (!Array.isArray(vs)) {
@@ -1157,9 +1157,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/postorder.js
+  // node_modules/@dagrejs/graphlib/lib/alg/postorder.js
   var require_postorder = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/postorder.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/postorder.js"(exports, module) {
       var dfs = require_dfs();
       module.exports = postorder;
       function postorder(g, vs) {
@@ -1168,9 +1168,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/preorder.js
+  // node_modules/@dagrejs/graphlib/lib/alg/preorder.js
   var require_preorder = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/preorder.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/preorder.js"(exports, module) {
       var dfs = require_dfs();
       module.exports = preorder;
       function preorder(g, vs) {
@@ -1179,9 +1179,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/prim.js
+  // node_modules/@dagrejs/graphlib/lib/alg/prim.js
   var require_prim = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/prim.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/prim.js"(exports, module) {
       var Graph = require_graph();
       var PriorityQueue = require_priority_queue();
       module.exports = prim;
@@ -1226,9 +1226,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/lib/alg/index.js
+  // node_modules/@dagrejs/graphlib/lib/alg/index.js
   var require_alg = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/lib/alg/index.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/lib/alg/index.js"(exports, module) {
       module.exports = {
         components: require_components(),
         dijkstra: require_dijkstra(),
@@ -1245,9 +1245,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/graphlib/index.js
+  // node_modules/@dagrejs/graphlib/index.js
   var require_graphlib = __commonJS({
-    "core/node_modules/@dagrejs/graphlib/index.js"(exports, module) {
+    "node_modules/@dagrejs/graphlib/index.js"(exports, module) {
       var lib = require_lib();
       module.exports = {
         Graph: lib.Graph,
@@ -1258,9 +1258,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/data/list.js
+  // node_modules/@dagrejs/dagre/lib/data/list.js
   var require_list = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/data/list.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/data/list.js"(exports, module) {
       var List = class {
         constructor() {
           let sentinel = {};
@@ -1311,9 +1311,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/greedy-fas.js
+  // node_modules/@dagrejs/dagre/lib/greedy-fas.js
   var require_greedy_fas = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/greedy-fas.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/greedy-fas.js"(exports, module) {
       var Graph = require_graphlib().Graph;
       var List = require_list();
       module.exports = greedyFAS;
@@ -1412,9 +1412,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/util.js
+  // node_modules/@dagrejs/dagre/lib/util.js
   var require_util = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/util.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/util.js"(exports, module) {
       "use strict";
       var Graph = require_graphlib().Graph;
       module.exports = {
@@ -1676,9 +1676,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/acyclic.js
+  // node_modules/@dagrejs/dagre/lib/acyclic.js
   var require_acyclic = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/acyclic.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/acyclic.js"(exports, module) {
       "use strict";
       var greedyFAS = require_greedy_fas();
       var uniqueId = require_util().uniqueId;
@@ -1738,9 +1738,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/normalize.js
+  // node_modules/@dagrejs/dagre/lib/normalize.js
   var require_normalize = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/normalize.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/normalize.js"(exports, module) {
       "use strict";
       var util = require_util();
       module.exports = {
@@ -1810,9 +1810,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/rank/util.js
+  // node_modules/@dagrejs/dagre/lib/rank/util.js
   var require_util2 = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/rank/util.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/rank/util.js"(exports, module) {
       "use strict";
       var { applyWithChunking } = require_util();
       module.exports = {
@@ -1847,9 +1847,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/rank/feasible-tree.js
+  // node_modules/@dagrejs/dagre/lib/rank/feasible-tree.js
   var require_feasible_tree = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/rank/feasible-tree.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/rank/feasible-tree.js"(exports, module) {
       "use strict";
       var Graph = require_graphlib().Graph;
       var slack = require_util2().slack;
@@ -1900,9 +1900,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/rank/network-simplex.js
+  // node_modules/@dagrejs/dagre/lib/rank/network-simplex.js
   var require_network_simplex = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/rank/network-simplex.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/rank/network-simplex.js"(exports, module) {
       "use strict";
       var feasibleTree = require_feasible_tree();
       var slack = require_util2().slack;
@@ -2046,9 +2046,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/rank/index.js
+  // node_modules/@dagrejs/dagre/lib/rank/index.js
   var require_rank = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/rank/index.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/rank/index.js"(exports, module) {
       "use strict";
       var rankUtil = require_util2();
       var longestPath = rankUtil.longestPath;
@@ -2087,9 +2087,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/parent-dummy-chains.js
+  // node_modules/@dagrejs/dagre/lib/parent-dummy-chains.js
   var require_parent_dummy_chains = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/parent-dummy-chains.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/parent-dummy-chains.js"(exports, module) {
       module.exports = parentDummyChains;
       function parentDummyChains(g) {
         let postorderNums = postorder(g);
@@ -2156,9 +2156,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/nesting-graph.js
+  // node_modules/@dagrejs/dagre/lib/nesting-graph.js
   var require_nesting_graph = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/nesting-graph.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/nesting-graph.js"(exports, module) {
       var util = require_util();
       module.exports = {
         run,
@@ -2242,9 +2242,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/add-border-segments.js
+  // node_modules/@dagrejs/dagre/lib/add-border-segments.js
   var require_add_border_segments = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/add-border-segments.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/add-border-segments.js"(exports, module) {
       var util = require_util();
       module.exports = addBorderSegments;
       function addBorderSegments(g) {
@@ -2278,9 +2278,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/coordinate-system.js
+  // node_modules/@dagrejs/dagre/lib/coordinate-system.js
   var require_coordinate_system = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/coordinate-system.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/coordinate-system.js"(exports, module) {
       "use strict";
       module.exports = {
         adjust,
@@ -2342,9 +2342,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/init-order.js
+  // node_modules/@dagrejs/dagre/lib/order/init-order.js
   var require_init_order = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/init-order.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/init-order.js"(exports, module) {
       "use strict";
       var util = require_util();
       module.exports = initOrder;
@@ -2368,9 +2368,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/cross-count.js
+  // node_modules/@dagrejs/dagre/lib/order/cross-count.js
   var require_cross_count = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/cross-count.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/cross-count.js"(exports, module) {
       "use strict";
       var zipObject = require_util().zipObject;
       module.exports = crossCount;
@@ -2412,9 +2412,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/barycenter.js
+  // node_modules/@dagrejs/dagre/lib/order/barycenter.js
   var require_barycenter = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/barycenter.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/barycenter.js"(exports, module) {
       module.exports = barycenter;
       function barycenter(g, movable = []) {
         return movable.map((v) => {
@@ -2440,9 +2440,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/resolve-conflicts.js
+  // node_modules/@dagrejs/dagre/lib/order/resolve-conflicts.js
   var require_resolve_conflicts = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/resolve-conflicts.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/resolve-conflicts.js"(exports, module) {
       "use strict";
       var util = require_util();
       module.exports = resolveConflicts;
@@ -2522,9 +2522,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/sort.js
+  // node_modules/@dagrejs/dagre/lib/order/sort.js
   var require_sort = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/sort.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/sort.js"(exports, module) {
       var util = require_util();
       module.exports = sort;
       function sort(entries, biasRight) {
@@ -2570,9 +2570,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/sort-subgraph.js
+  // node_modules/@dagrejs/dagre/lib/order/sort-subgraph.js
   var require_sort_subgraph = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/sort-subgraph.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/sort-subgraph.js"(exports, module) {
       var barycenter = require_barycenter();
       var resolveConflicts = require_resolve_conflicts();
       var sort = require_sort();
@@ -2635,9 +2635,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/build-layer-graph.js
+  // node_modules/@dagrejs/dagre/lib/order/build-layer-graph.js
   var require_build_layer_graph = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/build-layer-graph.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/build-layer-graph.js"(exports, module) {
       var Graph = require_graphlib().Graph;
       var util = require_util();
       module.exports = buildLayerGraph;
@@ -2673,9 +2673,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/add-subgraph-constraints.js
+  // node_modules/@dagrejs/dagre/lib/order/add-subgraph-constraints.js
   var require_add_subgraph_constraints = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/add-subgraph-constraints.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/add-subgraph-constraints.js"(exports, module) {
       module.exports = addSubgraphConstraints;
       function addSubgraphConstraints(g, cg, vs) {
         let prev = {}, rootPrev;
@@ -2701,9 +2701,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/order/index.js
+  // node_modules/@dagrejs/dagre/lib/order/index.js
   var require_order = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/order/index.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/order/index.js"(exports, module) {
       "use strict";
       var initOrder = require_init_order();
       var crossCount = require_cross_count();
@@ -2777,9 +2777,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/position/bk.js
+  // node_modules/@dagrejs/dagre/lib/position/bk.js
   var require_bk = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/position/bk.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/position/bk.js"(exports, module) {
       "use strict";
       var Graph = require_graphlib().Graph;
       var util = require_util();
@@ -3085,9 +3085,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/position/index.js
+  // node_modules/@dagrejs/dagre/lib/position/index.js
   var require_position = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/position/index.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/position/index.js"(exports, module) {
       "use strict";
       var util = require_util();
       var positionX = require_bk().positionX;
@@ -3117,9 +3117,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/layout.js
+  // node_modules/@dagrejs/dagre/lib/layout.js
   var require_layout = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/layout.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/layout.js"(exports, module) {
       "use strict";
       var acyclic = require_acyclic();
       var normalize2 = require_normalize();
@@ -3477,9 +3477,9 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/debug.js
+  // node_modules/@dagrejs/dagre/lib/debug.js
   var require_debug = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/debug.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/debug.js"(exports, module) {
       var util = require_util();
       var Graph = require_graphlib().Graph;
       module.exports = {
@@ -3506,16 +3506,16 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/lib/version.js
+  // node_modules/@dagrejs/dagre/lib/version.js
   var require_version2 = __commonJS({
-    "core/node_modules/@dagrejs/dagre/lib/version.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/lib/version.js"(exports, module) {
       module.exports = "1.1.8";
     }
   });
 
-  // core/node_modules/@dagrejs/dagre/index.js
+  // node_modules/@dagrejs/dagre/index.js
   var require_dagre = __commonJS({
-    "core/node_modules/@dagrejs/dagre/index.js"(exports, module) {
+    "node_modules/@dagrejs/dagre/index.js"(exports, module) {
       module.exports = {
         graphlib: require_graphlib(),
         layout: require_layout(),
@@ -3536,6 +3536,266 @@ var GTL = (() => {
     init: () => init,
     snapshot: () => snapshot
   });
+
+  // core/engine/fastSimplex.ts
+  var DEFAULT_PRECISION = 1e-8;
+  var DEFAULT_MAX_PIVOTS = 8192;
+  function pivot(tableau, row, col) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const rOff = row * w;
+    const quotient = mat[rOff + col];
+    const invQ = 1 / quotient;
+    const leaving = tableau.variableAtPosition[w + row];
+    const entering = tableau.variableAtPosition[col];
+    tableau.variableAtPosition[w + row] = entering;
+    tableau.variableAtPosition[col] = leaving;
+    tableau.positionOfVariable[leaving] = col;
+    tableau.positionOfVariable[entering] = w + row;
+    const nz = tableau.nzCols;
+    let nzCount = 0;
+    for (let c = 0; c < w; c++) {
+      const val = mat[rOff + c];
+      if (val > 1e-16 || val < -1e-16) {
+        mat[rOff + c] = val / quotient;
+        nz[nzCount++] = c;
+      } else {
+        mat[rOff + c] = 0;
+      }
+    }
+    mat[rOff + col] = invQ;
+    for (let r = 0, off = 0; r < h; r++, off += w) {
+      if (r === row) continue;
+      const coef = mat[off + col];
+      if (coef > 1e-16 || coef < -1e-16) {
+        for (let i = 0; i < nzCount; i++) {
+          const c = nz[i];
+          mat[off + c] -= coef * mat[rOff + c];
+        }
+        mat[off + col] = -coef * invQ;
+      }
+    }
+  }
+  function hasCycle(history, tableau, row, col) {
+    history.push(tableau.variableAtPosition[tableau.width + row], tableau.variableAtPosition[col]);
+    const pairs = history.length >> 1;
+    const maxLen = pairs >> 1;
+    for (let length = 6; length <= maxLen; length++) {
+      let cycle = true;
+      const stride = length << 1;
+      for (let i = 0; i < length; i++) {
+        const idx = pairs - 1 - i << 1;
+        if (history[idx] !== history[idx - stride] || history[idx + 1] !== history[idx - stride + 1]) {
+          cycle = false;
+          break;
+        }
+      }
+      if (cycle) return true;
+    }
+    return false;
+  }
+  function roundToPrecision(num, precision) {
+    const rounding = Math.round(1 / precision);
+    return Math.round((num + Number.EPSILON) * rounding) / rounding;
+  }
+  function phase2(tableau, precision, maxPivots, checkCycles) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const history = [];
+    for (let iter = 0; iter < maxPivots; iter++) {
+      let col = 0;
+      let bestRc = precision;
+      for (let c = 1; c < w; c++) {
+        const rc = mat[c];
+        if (rc > bestRc) {
+          bestRc = rc;
+          col = c;
+        }
+      }
+      if (col === 0) return ["optimal", mat[0]];
+      let row = 0;
+      let minRatio = Infinity;
+      for (let r = 1, off = w; r < h; r++, off += w) {
+        const val = mat[off + col];
+        if (val <= precision) continue;
+        const ratio = mat[off] / val;
+        if (ratio < minRatio) {
+          row = r;
+          minRatio = ratio;
+          if (ratio <= precision) break;
+        }
+      }
+      if (row === 0) return ["unbounded", col];
+      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
+      pivot(tableau, row, col);
+    }
+    return ["cycled", NaN];
+  }
+  function phase1(tableau, precision, maxPivots, checkCycles) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const history = [];
+    for (let iter = 0; iter < maxPivots; iter++) {
+      let row = 0;
+      let minRhs = -precision;
+      for (let r = 1, off = w; r < h; r++, off += w) {
+        const val = mat[off];
+        if (val < minRhs) {
+          minRhs = val;
+          row = r;
+        }
+      }
+      if (row === 0) return phase2(tableau, precision, maxPivots, checkCycles);
+      const rOff = row * w;
+      let col = 0;
+      let maxRatio = -Infinity;
+      for (let c = 1; c < w; c++) {
+        const coef = mat[rOff + c];
+        if (coef < -precision) {
+          const ratio = -mat[c] / coef;
+          if (ratio > maxRatio) {
+            maxRatio = ratio;
+            col = c;
+          }
+        }
+      }
+      if (col === 0) return ["infeasible", NaN];
+      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
+      pivot(tableau, row, col);
+    }
+    return ["cycled", NaN];
+  }
+  var kernel;
+  function installKernel(fn) {
+    kernel = typeof fn === "function" ? fn : void 0;
+  }
+  function solve(model, options) {
+    const sign = model.direction === "maximize" ? 1 : -1;
+    const precision = options?.precision ?? DEFAULT_PRECISION;
+    const maxPivots = options?.maxPivots ?? DEFAULT_MAX_PIVOTS;
+    const checkCycles = options?.checkCycles ?? false;
+    const includeZero = options?.includeZeroVariables ?? false;
+    const varNames = [];
+    const varCols = [];
+    for (const [name, col] of model.variables) {
+      varNames.push(name);
+      varCols.push(col);
+    }
+    const boundsMap = /* @__PURE__ */ new Map();
+    let numConstraints = 1;
+    for (const [key2, c] of model.constraints) {
+      let b = boundsMap.get(key2);
+      if (!b) {
+        b = { row: 0, lower: -Infinity, upper: Infinity };
+        boundsMap.set(key2, b);
+      }
+      const lo = c.equal ?? c.min ?? -Infinity;
+      const hi = c.equal ?? c.max ?? Infinity;
+      if (lo > b.lower) b.lower = lo;
+      if (hi < b.upper) b.upper = hi;
+    }
+    for (const b of boundsMap.values()) {
+      b.row = numConstraints;
+      numConstraints += (Number.isFinite(b.lower) ? 1 : 0) + (Number.isFinite(b.upper) ? 1 : 0);
+    }
+    const width = varNames.length + 1;
+    const height = numConstraints;
+    const useKernel = kernel && !checkCycles && width > 1 && height > 1 && width * height >= 4096 && width * height <= 16e6 && maxPivots <= DEFAULT_MAX_PIVOTS;
+    const sparse = [width, height, precision, maxPivots];
+    const mat = new Float64Array(useKernel ? 0 : width * height);
+    const put = (index, value) => {
+      if (useKernel) sparse.push(index, value);
+      else mat[index] = value;
+    };
+    const obj = model.objective;
+    for (let c = 1; c < width; c++) {
+      for (const [cKey, coef] of varCols[c - 1]) {
+        if (cKey === obj) put(c, sign * coef);
+        const b = boundsMap.get(cKey);
+        if (b !== void 0) {
+          if (Number.isFinite(b.upper)) {
+            put(b.row * width + c, coef);
+            if (Number.isFinite(b.lower)) put((b.row + 1) * width + c, -coef);
+          } else if (Number.isFinite(b.lower)) {
+            put(b.row * width + c, -coef);
+          }
+        }
+      }
+    }
+    for (const b of boundsMap.values()) {
+      if (Number.isFinite(b.upper)) {
+        put(b.row * width, b.upper);
+        if (Number.isFinite(b.lower)) put((b.row + 1) * width, -b.lower);
+      } else if (Number.isFinite(b.lower)) {
+        put(b.row * width, -b.lower);
+      }
+    }
+    if (useKernel) {
+      try {
+        const raw = kernel(JSON.stringify(sparse));
+        if (raw === "cycled" || raw === "infeasible") return { status: raw, result: NaN, variables: [] };
+        if (raw.startsWith("unbounded:")) {
+          const vi = Number(raw.slice(10)) - 1;
+          return {
+            status: "unbounded",
+            result: sign * Infinity,
+            variables: vi >= 0 ? [[varNames[vi], Infinity]] : []
+          };
+        }
+        const data = JSON.parse(raw);
+        const values = new Float64Array(width);
+        for (let i = 1; i < data.length; i += 2) values[data[i]] = data[i + 1];
+        return optimal(data[0], (c) => values[c]);
+      } catch (error) {
+        kernel = void 0;
+        console.warn("[GTL Planner] simplex fallback", String(error));
+        return solve(model, options);
+      }
+    }
+    function optimal(raw, value) {
+      const variables = [];
+      for (let i = 0; i < varNames.length; i++) {
+        const val = value(i + 1);
+        if (val > precision) variables.push([varNames[i], roundToPrecision(val, precision)]);
+        else if (includeZero) variables.push([varNames[i], 0]);
+      }
+      return { status: "optimal", result: -sign * roundToPrecision(raw, precision), variables };
+    }
+    const numVars = width + height;
+    const posOfVar = new Int32Array(numVars);
+    const varAtPos = new Int32Array(numVars);
+    for (let i = 0; i < numVars; i++) {
+      posOfVar[i] = i;
+      varAtPos[i] = i;
+    }
+    const tableau = {
+      matrix: mat,
+      width,
+      height,
+      positionOfVariable: posOfVar,
+      variableAtPosition: varAtPos,
+      nzCols: new Int32Array(width)
+    };
+    const [status, result] = phase1(tableau, precision, maxPivots, checkCycles);
+    if (status === "optimal") {
+      return optimal(result, (c) => {
+        const r = posOfVar[c] - width;
+        return r >= 0 ? mat[r * width] : 0;
+      });
+    }
+    if (status === "unbounded") {
+      const vi = varAtPos[result] - 1;
+      return {
+        status: "unbounded",
+        result: sign * Infinity,
+        variables: vi >= 0 && vi < varNames.length ? [[varNames[vi], Infinity]] : []
+      };
+    }
+    return { status, result: NaN, variables: [] };
+  }
 
   // core/engine/materials.ts
   function indexIngredients(catalog, recipes) {
@@ -4813,232 +5073,6 @@ var GTL = (() => {
     return new GtlDataset(catalog, recipes);
   }
 
-  // core/engine/fastSimplex.ts
-  var DEFAULT_PRECISION = 1e-8;
-  var DEFAULT_MAX_PIVOTS = 8192;
-  function pivot(tableau, row, col) {
-    const mat = tableau.matrix;
-    const w = tableau.width;
-    const h = tableau.height;
-    const rOff = row * w;
-    const quotient = mat[rOff + col];
-    const invQ = 1 / quotient;
-    const leaving = tableau.variableAtPosition[w + row];
-    const entering = tableau.variableAtPosition[col];
-    tableau.variableAtPosition[w + row] = entering;
-    tableau.variableAtPosition[col] = leaving;
-    tableau.positionOfVariable[leaving] = col;
-    tableau.positionOfVariable[entering] = w + row;
-    const nz = tableau.nzCols;
-    let nzCount = 0;
-    for (let c = 0; c < w; c++) {
-      const val = mat[rOff + c];
-      if (val > 1e-16 || val < -1e-16) {
-        mat[rOff + c] = val / quotient;
-        nz[nzCount++] = c;
-      } else {
-        mat[rOff + c] = 0;
-      }
-    }
-    mat[rOff + col] = invQ;
-    for (let r = 0, off = 0; r < h; r++, off += w) {
-      if (r === row) continue;
-      const coef = mat[off + col];
-      if (coef > 1e-16 || coef < -1e-16) {
-        for (let i = 0; i < nzCount; i++) {
-          const c = nz[i];
-          mat[off + c] -= coef * mat[rOff + c];
-        }
-        mat[off + col] = -coef * invQ;
-      }
-    }
-  }
-  function hasCycle(history, tableau, row, col) {
-    history.push(tableau.variableAtPosition[tableau.width + row], tableau.variableAtPosition[col]);
-    const pairs = history.length >> 1;
-    const maxLen = pairs >> 1;
-    for (let length = 6; length <= maxLen; length++) {
-      let cycle = true;
-      const stride = length << 1;
-      for (let i = 0; i < length; i++) {
-        const idx = pairs - 1 - i << 1;
-        if (history[idx] !== history[idx - stride] || history[idx + 1] !== history[idx - stride + 1]) {
-          cycle = false;
-          break;
-        }
-      }
-      if (cycle) return true;
-    }
-    return false;
-  }
-  function roundToPrecision(num, precision) {
-    const rounding = Math.round(1 / precision);
-    return Math.round((num + Number.EPSILON) * rounding) / rounding;
-  }
-  function phase2(tableau, precision, maxPivots, checkCycles) {
-    const mat = tableau.matrix;
-    const w = tableau.width;
-    const h = tableau.height;
-    const history = [];
-    for (let iter = 0; iter < maxPivots; iter++) {
-      let col = 0;
-      let bestRc = precision;
-      for (let c = 1; c < w; c++) {
-        const rc = mat[c];
-        if (rc > bestRc) {
-          bestRc = rc;
-          col = c;
-        }
-      }
-      if (col === 0) return ["optimal", roundToPrecision(mat[0], precision)];
-      let row = 0;
-      let minRatio = Infinity;
-      for (let r = 1, off = w; r < h; r++, off += w) {
-        const val = mat[off + col];
-        if (val <= precision) continue;
-        const ratio = mat[off] / val;
-        if (ratio < minRatio) {
-          row = r;
-          minRatio = ratio;
-          if (ratio <= precision) break;
-        }
-      }
-      if (row === 0) return ["unbounded", col];
-      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
-      pivot(tableau, row, col);
-    }
-    return ["cycled", NaN];
-  }
-  function phase1(tableau, precision, maxPivots, checkCycles) {
-    const mat = tableau.matrix;
-    const w = tableau.width;
-    const h = tableau.height;
-    const history = [];
-    for (let iter = 0; iter < maxPivots; iter++) {
-      let row = 0;
-      let minRhs = -precision;
-      for (let r = 1, off = w; r < h; r++, off += w) {
-        const val = mat[off];
-        if (val < minRhs) {
-          minRhs = val;
-          row = r;
-        }
-      }
-      if (row === 0) return phase2(tableau, precision, maxPivots, checkCycles);
-      const rOff = row * w;
-      let col = 0;
-      let maxRatio = -Infinity;
-      for (let c = 1; c < w; c++) {
-        const coef = mat[rOff + c];
-        if (coef < -precision) {
-          const ratio = -mat[c] / coef;
-          if (ratio > maxRatio) {
-            maxRatio = ratio;
-            col = c;
-          }
-        }
-      }
-      if (col === 0) return ["infeasible", NaN];
-      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
-      pivot(tableau, row, col);
-    }
-    return ["cycled", NaN];
-  }
-  function solve(model, options) {
-    const sign = model.direction === "maximize" ? 1 : -1;
-    const precision = options?.precision ?? DEFAULT_PRECISION;
-    const maxPivots = options?.maxPivots ?? DEFAULT_MAX_PIVOTS;
-    const checkCycles = options?.checkCycles ?? false;
-    const includeZero = options?.includeZeroVariables ?? false;
-    const varNames = [];
-    const varCols = [];
-    for (const [name, col] of model.variables) {
-      varNames.push(name);
-      varCols.push(col);
-    }
-    const boundsMap = /* @__PURE__ */ new Map();
-    let numConstraints = 1;
-    for (const [key2, c] of model.constraints) {
-      let b = boundsMap.get(key2);
-      if (!b) {
-        b = { row: 0, lower: -Infinity, upper: Infinity };
-        boundsMap.set(key2, b);
-      }
-      const lo = c.equal ?? c.min ?? -Infinity;
-      const hi = c.equal ?? c.max ?? Infinity;
-      if (lo > b.lower) b.lower = lo;
-      if (hi < b.upper) b.upper = hi;
-    }
-    for (const b of boundsMap.values()) {
-      b.row = numConstraints;
-      numConstraints += (Number.isFinite(b.lower) ? 1 : 0) + (Number.isFinite(b.upper) ? 1 : 0);
-    }
-    const width = varNames.length + 1;
-    const height = numConstraints;
-    const numVars = width + height;
-    const mat = new Float64Array(width * height);
-    const posOfVar = new Int32Array(numVars);
-    const varAtPos = new Int32Array(numVars);
-    for (let i = 0; i < numVars; i++) {
-      posOfVar[i] = i;
-      varAtPos[i] = i;
-    }
-    const obj = model.objective;
-    for (let c = 1; c < width; c++) {
-      for (const [cKey, coef] of varCols[c - 1]) {
-        if (cKey === obj) mat[c] = sign * coef;
-        const b = boundsMap.get(cKey);
-        if (b !== void 0) {
-          if (Number.isFinite(b.upper)) {
-            mat[b.row * width + c] = coef;
-            if (Number.isFinite(b.lower)) mat[(b.row + 1) * width + c] = -coef;
-          } else if (Number.isFinite(b.lower)) {
-            mat[b.row * width + c] = -coef;
-          }
-        }
-      }
-    }
-    for (const b of boundsMap.values()) {
-      if (Number.isFinite(b.upper)) {
-        mat[b.row * width] = b.upper;
-        if (Number.isFinite(b.lower)) mat[(b.row + 1) * width] = -b.lower;
-      } else if (Number.isFinite(b.lower)) {
-        mat[b.row * width] = -b.lower;
-      }
-    }
-    const tableau = {
-      matrix: mat,
-      width,
-      height,
-      positionOfVariable: posOfVar,
-      variableAtPosition: varAtPos,
-      nzCols: new Int32Array(width)
-    };
-    const [status, result] = phase1(tableau, precision, maxPivots, checkCycles);
-    if (status === "optimal") {
-      const variables = [];
-      for (let i = 0; i < varNames.length; i++) {
-        const r = posOfVar[i + 1] - width;
-        const val = r >= 0 ? mat[r * width] : 0;
-        if (val > precision) {
-          variables.push([varNames[i], roundToPrecision(val, precision)]);
-        } else if (includeZero) {
-          variables.push([varNames[i], 0]);
-        }
-      }
-      return { status: "optimal", result: -sign * result, variables };
-    }
-    if (status === "unbounded") {
-      const vi = varAtPos[result] - 1;
-      return {
-        status: "unbounded",
-        result: sign * Infinity,
-        variables: vi >= 0 && vi < varNames.length ? [[varNames[vi], Infinity]] : []
-      };
-    }
-    return { status, result: NaN, variables: [] };
-  }
-
   // core/engine/lpSolver.ts
   function resourceKey(kind, id) {
     return `${kind}:${id}`;
@@ -6150,6 +6184,16 @@ var GTL = (() => {
           };
         }, true);
       },
+      // A whole-factory fill is one edit. Keep undo/redo and durable snapshots in sync.
+      applyHatches: (patches) => {
+        mutateActivePlan((plan) => ({
+          ...plan,
+          nodes: plan.nodes.map((n) => {
+            const patch = patches.get(n.id);
+            return patch && n.data.nodeType === "machine" ? { ...n, data: { ...n.data, ...patch } } : n;
+          })
+        }));
+      },
       updateMachineConfig: (nodeId, patch) => {
         const ds = get().dataset;
         if (!ds) return;
@@ -6691,7 +6735,8 @@ var GTL = (() => {
       }
     }
   };
-  function init(catalog, recipes, current, backup) {
+  function init(catalog, recipes, current, backup, kernel2) {
+    installKernel(kernel2);
     mem.clear();
     lastSnapStr = "";
     lastSnapPlans = null;
@@ -6914,21 +6959,7 @@ var GTL = (() => {
         const patch = suggestDefaultHatches(ds.catalog, m, n.data, liveCnt);
         if (Object.keys(patch).length) patches.set(n.id, patch);
       }
-      if (patches.size === 1) {
-        const [nid, patch] = [...patches.entries()][0];
-        s.updateMachineConfig(nid, patch);
-      } else if (patches.size > 1) {
-        const curState = usePlannerStore.getState();
-        const nextNodes = p.nodes.map((n) => {
-          const patch = patches.get(n.id);
-          return patch && n.data.nodeType === "machine" ? { ...n, data: { ...n.data, ...patch } } : n;
-        });
-        const nextPlan = { ...p, updatedAt: Date.now(), nodes: nextNodes };
-        const nextPlans = curState.plans.map((x) => x.id === curState.activePlanId ? nextPlan : x);
-        const serialized = JSON.stringify({ plans: nextPlans, activeId: curState.activePlanId });
-        globalThis.localStorage.setItem(key, serialized);
-        usePlannerStore.setState({ plans: nextPlans });
-      }
+      if (patches.size) s.applyHatches(patches);
     } else if (op === "add") {
       const r = ds.recipesById.get(a[0]);
       if (!r) throw Error("\u5F53\u524D GTL \u6570\u636E\u5E93\u672A\u6536\u5F55\u6B64\u914D\u65B9\uFF1A" + a[0]);

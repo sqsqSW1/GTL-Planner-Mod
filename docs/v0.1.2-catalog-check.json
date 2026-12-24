@@ -1,0 +1,30 @@
+{
+  "clientRecipeManager": 59857,
+  "offline": 59131,
+  "matched": 59130,
+  "clientOnlyTypes": {
+    "minecraft:stonecutting": 370,
+    "framedblocks:frame": 173,
+    "ae2:matter_cannon": 37,
+    "minecraft:smithing": 37,
+    "avaritia:extreme_craft_recipe": 29,
+    "minecraft:crafting": 27,
+    "ae2:inscriber": 15,
+    "ae2:entropy": 10,
+    "ae2:transform": 8,
+    "ad_astra:nasa_workbench": 6,
+    "ad_astra:space_station_recipe": 6,
+    "expatternprovider:circuit_cutter": 4,
+    "ae2:charger": 3,
+    "avaritia:compressor_recipe": 1,
+    "gtceu:extractor": 1
+  },
+  "offlineOnly": [
+    "echodustminecraft:macerator/echo_shard"
+  ],
+  "differentType": {
+    "minecraft:smelting -> minecraft:blasting": 283,
+    "minecraft:smelting -> minecraft:campfire_cooking": 9,
+    "minecraft:smelting -> minecraft:smoking": 9
+  }
+}

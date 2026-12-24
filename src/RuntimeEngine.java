@@ -58,7 +58,15 @@ public final class RuntimeEngine implements AutoCloseable {
             string=v.getMethod("asString");
             call=eval.invoke(context,"js","GTL.call");
             snapshot=eval.invoke(context,"js","GTL.snapshot");
-            invoke(eval.invoke(context,"js","GTL.init"),resource("data/gtl-catalog.json"),resource("data/gtl-recipes.json"),current,backup);
+            Object kernel=null;
+            if(!Boolean.getBoolean("gtlp.jsOnly")){
+                try{kernel=SimplexKernel.bridge(loader,v);}
+                catch(ReflectiveOperationException|RuntimeException|LinkageError ex){
+                    System.err.println("[GTL Planner] simplex unavailable, using JS: "+ex);
+                }
+            }
+            invoke(eval.invoke(context,"js","GTL.init"),resource("data/gtl-catalog.json"),resource("data/gtl-recipes.json"),current,backup,
+                    kernel);
             System.out.println("[GTL Planner] JVM engine ready in "+(System.nanoTime()-start)/1000000+" ms");
         }finally{Thread.currentThread().setContextClassLoader(old);}
     }

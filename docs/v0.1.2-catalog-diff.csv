@@ -1,0 +1,1030 @@
+﻿分类,配方 ID,客户端类型,客户端序列化器,离线类型,规划器处理
+仅客户端,ad_astra:kjs/5hcfkzdcz1wept8k78bjzjh2k,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:kjs/5ndq8egsiwgd7ly1eyhs86qg8,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:kjs/6klyn7mof1iqyl22f8dpqpm18,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:kjs/bnv49cn8s9g4dx7l3t7xyz567,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:kjs/dhzzlg1wx4l5h99m2twjqbn16,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:kjs/eor53df2ct1ru7jqwj5e0mt2h,ad_astra:nasa_workbench,ad_astra:nasa_workbench,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/earth_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/glacio_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/mars_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/mercury_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/moon_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:space_station/venus_orbit_space_station,ad_astra:space_station_recipe,ad_astra:space_station_recipe,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_glacio_stone_bricks_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_glacio_stone_bricks_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_glacio_stone_slab_from_chiseled_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_glacio_stone_stairs_from_chiseled_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mars_stone_bricks_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mars_stone_bricks_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mars_stone_slab_from_chiseled_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mars_stone_stairs_from_chiseled_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mercury_stone_bricks_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mercury_stone_bricks_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mercury_stone_slab_from_chiseled_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_mercury_stone_stairs_from_chiseled_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_moon_stone_bricks_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_moon_stone_bricks_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_moon_stone_slab_from_chiseled_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_moon_stone_stairs_from_chiseled_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_permafrost_brick_slab_from_chiseled_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_permafrost_brick_stairs_from_chiseled_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_permafrost_bricks_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_venus_stone_bricks_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_venus_stone_bricks_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_venus_stone_slab_from_chiseled_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/chiseled_venus_stone_stairs_from_chiseled_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_cobblestone_slab_from_glacio_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_cobblestone_stairs_from_glacio_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_pillar_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_pillar_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_slab_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_slab_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_stairs_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_stairs_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_wall_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_brick_wall_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_bricks_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_slab_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/glacio_stone_stairs_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_cobblestone_slab_from_mars_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_cobblestone_stairs_from_mars_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_pillar_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_pillar_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_slab_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_slab_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_stairs_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_stairs_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_wall_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_brick_wall_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_bricks_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_slab_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mars_stone_stairs_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_cobblestone_slab_from_mercury_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_cobblestone_stairs_from_mercury_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_pillar_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_pillar_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_slab_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_slab_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_stairs_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_stairs_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_wall_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_brick_wall_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_bricks_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_slab_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/mercury_stone_stairs_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_cobblestone_slab_from_moon_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_cobblestone_stairs_from_moon_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_pillar_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_pillar_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_slab_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_slab_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_stairs_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_stairs_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_wall_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_brick_wall_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_bricks_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_slab_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/moon_stone_stairs_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/permafrost_brick_slab_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/permafrost_brick_stairs_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/permafrost_brick_wall_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/permafrost_pillar_from_permafrost_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/permafrost_tiles_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_conglomerate_from_conglomerate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_from_glacio_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_slab_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_slab_from_polished_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_stairs_from_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_glacio_stone_stairs_from_polished_glacio_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_from_mars_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_slab_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_slab_from_polished_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_stairs_from_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mars_stone_stairs_from_polished_mars_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_from_mercury_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_slab_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_slab_from_polished_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_stairs_from_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_mercury_stone_stairs_from_polished_mercury_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_from_moon_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_slab_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_slab_from_polished_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_stairs_from_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_moon_stone_stairs_from_polished_moon_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_permafrost_from_permafrost_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_permafrost_slab_from_polished_permafrost_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_permafrost_stairs_from_polished_permafrost_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_slab_from_polished_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_slab_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_stairs_from_polished_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/polished_venus_stone_stairs_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_cobblestone_slab_from_venus_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_cobblestone_stairs_from_venus_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_pillar_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_pillar_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_sandstone_brick_slab_from_venus_sandstone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_sandstone_brick_stairs_from_venus_sandstone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_sandstone_bricks_from_venus_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_slab_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_slab_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_stairs_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_stairs_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_wall_from_venus_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_brick_wall_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_bricks_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_slab_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ad_astra:stonecutting/venus_stone_stairs_from_venus_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/chiseled_quartz_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/cut_quartz_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/fluix_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/quartz_brick_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/quartz_pillar_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/quartz_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/sky_stone_brick_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/sky_stone_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/sky_stone_small_brick_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/smooth_quartz_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/slabs/smooth_sky_stone_slab,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/chiseled_quartz_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/cut_quartz_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/fluix_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/quartz_brick_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/quartz_pillar_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/quartz_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/sky_stone_brick_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/sky_stone_small_brick_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/sky_stone_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/smooth_quartz_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/stairs/smooth_sky_stone_stairs,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/chiseled_quartz_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/cut_quartz_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/fluix_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/quartz_brick_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/quartz_pillar_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/quartz_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/sky_stone_brick_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/sky_stone_small_brick_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/sky_stone_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/smooth_quartz_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:block_cutter/walls/smooth_sky_stone_wall,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:charger/charged_certus_quartz_crystal,ae2:charger,ae2:charger,,离线未收录，不能直接加入
+仅客户端,ae2:charger/guide,ae2:charger,ae2:charger,,离线未收录，不能直接加入
+仅客户端,ae2:charger/meteorite_compass,ae2:charger,ae2:charger,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/certus_quartz_bricks_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/certus_quartz_pillar_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/chiseled_quartz_block_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/cut_quartz_block_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/sky_stone_brick_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:decorative/sky_stone_small_brick_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/flowing_water_snowball,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/grass_block_dirt,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/lava_obsidian,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/stone_bricks_cracked_stone_bricks,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/stone_cobblestone,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/cool/water_ice,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/heat/cobblestone_stone,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/heat/ice_water,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/heat/snow_water,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:entropy/heat/water_air,ae2:entropy,ae2:entropy,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/calculation_processor,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/calculation_processor_press,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/calculation_processor_print,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/certus_quartz_dust,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/ender_dust,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/engineering_processor,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/engineering_processor_press,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/engineering_processor_print,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/fluix_dust,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/logic_processor,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/logic_processor_press,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/logic_processor_print,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/silicon_press,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/silicon_print,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:inscriber/sky_stone_dust,ae2:inscriber,ae2:inscriber,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/matter_ball,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/antimony,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/beryllium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/bismuth,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/calcium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/carbon,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/cobalt,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/copper,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/electrum,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/gallium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/germanium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/gold,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/indium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/invar,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/iridium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/iron,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/lead,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/manganese,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/nickel,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/niobium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/osmium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/palladium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/platinum,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/plutonium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/rhodium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/ruthenium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/silicon,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/silver,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/tantalum,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/technetium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/tin,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/titanium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/tungsten,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/uranium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/vanadium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/yttrium,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:matter_cannon/nuggets/zinc,ae2:matter_cannon,ae2:matter_cannon,,离线未收录，不能直接加入
+仅客户端,ae2:special/facade,minecraft:crafting,ae2:facade,,离线未收录，不能直接加入
+仅客户端,ae2:tools/fluix_axe,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,ae2:tools/fluix_hoe,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,ae2:tools/fluix_pickaxe,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,ae2:tools/fluix_shovel,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,ae2:tools/fluix_sword,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/certus_quartz_crystals,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/chipped_budding_quartz,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/damaged_budding_quartz,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/entangled_singularity,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/entangled_singularity_from_pearl,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/flawed_budding_quartz,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/fluix_crystal,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,ae2:transform/fluix_crystals,ae2:transform,ae2:transform,,离线未收录，不能直接加入
+仅客户端,avaritia:ae2_creative_energy_cell,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:cosmic_meatballs,avaritia:extreme_craft_recipe,avaritia:shapeless_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:crystal_pickaxe,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:densest_neutron_collector,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:endest_pearl,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:eternal_singularity,avaritia:extreme_craft_recipe,avaritia:eternal_singularity_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_axe,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_boots,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_bow,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_catalyst,avaritia:extreme_craft_recipe,avaritia:infinity_catalyst_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_catalyst_eternal,avaritia:extreme_craft_recipe,avaritia:infinity_catalyst_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_chestplate,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_helmet,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_hoe,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_ingot,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_pants,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_pickaxe,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_shovel,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_sword,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:infinity_totem,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:kjs/dzk37bhw2aw7xdyo31j31d9aq,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:neutron_collector,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:neutron_compressor,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:skull_fire_sword,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,avaritia:spacetime_singularity,avaritia:compressor_recipe,avaritia:compressor,,离线未收录，不能直接加入
+仅客户端,constructionwand:dynamic/wand_upgrade,minecraft:crafting,constructionwand:wand_upgrade,,离线未收录，不能直接加入
+仅客户端,expatternprovider:cutter/calculation,expatternprovider:circuit_cutter,expatternprovider:circuit_cutter,,离线未收录，不能直接加入
+仅客户端,expatternprovider:cutter/engineering,expatternprovider:circuit_cutter,expatternprovider:circuit_cutter,,离线未收录，不能直接加入
+仅客户端,expatternprovider:cutter/logic,expatternprovider:circuit_cutter,expatternprovider:circuit_cutter,,离线未收录，不能直接加入
+仅客户端,expatternprovider:cutter/silicon,expatternprovider:circuit_cutter,expatternprovider:circuit_cutter,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_activator_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_adj_double_copycat_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_adj_double_copycat_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_adj_double_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_adj_double_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_bars,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_bookshelf,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_bouncy_cube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_button,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_centered_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_centered_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_checkered_cube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_checkered_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_checkered_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_chest,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_chiseled_bookshelf,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_collapsible_block,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_collapsible_copycat_block,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_compound_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_compound_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_corner_pillar,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_corner_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_corner_strip,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_cube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_detector_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_divided_panel_horizontal,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_divided_panel_vertical,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_divided_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_divided_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_divided_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_door,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_half_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_half_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_prism_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_sloped_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_threeway_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_double_threeway_corner_pillar,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_elevated_double_slope_edge,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_elevated_double_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_elevated_slope_edge,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_elevated_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_ext_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_ext_double_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_ext_inner_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_ext_inner_double_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_extended_double_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_extended_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_activator_rail,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_activator_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_detector_rail,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_detector_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_powered_rail,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_powered_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_rail,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fancy_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fence,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_fence_gate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_double_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_double_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_elev_double_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_elev_inner_double_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_elev_inner_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_elev_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_ext_double_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_ext_inner_double_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_ext_inner_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_ext_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_inner_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_inner_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_inv_double_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_inv_double_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_stacked_inner_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_stacked_inner_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_stacked_slope_panel_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flat_stacked_slope_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_floor_board,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_flower_pot,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_gate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_glowing_cube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_glowing_item_frame,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_gold_pressure_plate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_half_pillar,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_half_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_half_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_hanging_sign,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_horizontal_pane,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inner_corner_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inner_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inner_prism_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inner_sloped_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inner_threeway_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inv_double_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inv_double_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_inv_double_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_iron_door,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_iron_gate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_iron_pressure_plate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_iron_trapdoor,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_item_frame,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_ladder,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_large_button,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_large_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_large_double_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_large_inner_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_large_stone_button,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_lattice_block,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_lever,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_masonry_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_mini_cube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_obsidian_pressure_plate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_one_way_window,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_pane,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_pillar,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_post,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_powered_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_pressure_plate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_prism_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_pyramid,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_pyramid_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_rail_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_redstone_block,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_redstone_torch,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_secret_storage,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_sign,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slab_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slab_edge,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_sliced_stairs_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_sliced_stairs_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slope,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slope_edge,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_sloped_prism,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_sloped_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_small_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_small_double_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_small_inner_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_soul_torch,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stacked_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stacked_inner_corner_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stacked_slope_edge,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stacked_slope_panel,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stacked_slope_slab,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stone_button,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_stone_pressure_plate,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_target,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_thick_lattice,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_threeway_corner,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_threeway_corner_pillar,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_torch,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_trapdoor,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_tube,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_divided_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_double_half_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_double_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_half_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_sliced_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_sloped_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_vertical_stairs,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_wall,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,framedblocks:framing_saw/framed_wall_board,framedblocks:frame,framedblocks:frame,,离线未收录，不能直接加入
+仅客户端,gtceu:crafting/replace_tool_head,minecraft:crafting,gtceu:tool_head_replace_recipe_serializer,,离线未收录，不能直接加入
+仅客户端,gtceu:extractor/extract_glass_lens,gtceu:extractor,gtceu:gt_recipe_serializer,,离线未收录，不能直接加入
+仅客户端,gtladditions:classic_stargate_base_block,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,gtladditions:classic_stargate_chevron_block,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,gtladditions:classic_stargate_ring_block,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,gtladditions:pegasus_dhd,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,gtladditions:stargate_chevron_upgrade,avaritia:extreme_craft_recipe,avaritia:shaped_extreme_craft,,离线未收录，不能直接加入
+仅客户端,minecraft:andesite_slab_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:andesite_stairs_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:andesite_wall_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:armor_dye,minecraft:crafting,minecraft:crafting_special_armordye,,离线未收录，不能直接加入
+仅客户端,minecraft:banner_duplicate,minecraft:crafting,minecraft:crafting_special_bannerduplicate,,离线未收录，不能直接加入
+仅客户端,minecraft:blackstone_slab_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:blackstone_stairs_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:blackstone_wall_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:book_cloning,minecraft:crafting,minecraft:crafting_special_bookcloning,,离线未收录，不能直接加入
+仅客户端,minecraft:brick_slab_from_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:brick_stairs_from_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:brick_wall_from_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_deepslate_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_nether_bricks_from_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_polished_blackstone_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_polished_blackstone_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_quartz_block_from_quartz_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_red_sandstone_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_sandstone_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_stone_bricks_from_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:chiseled_stone_bricks_stone_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:coast_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:cobbled_deepslate_slab_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cobbled_deepslate_wall_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cobblestone_slab_from_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cobblestone_stairs_from_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cobblestone_wall_from_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_copper_from_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_copper_slab_from_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_copper_slab_from_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_copper_stairs_from_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_copper_stairs_from_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_red_sandstone_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_red_sandstone_slab_from_cut_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_red_sandstone_slab_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_sandstone_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_sandstone_slab_from_cut_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:cut_sandstone_slab_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:dark_prismarine_slab_from_dark_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:dark_prismarine_stairs_from_dark_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:decorated_pot,minecraft:crafting,minecraft:crafting_decorated_pot,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_slab_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_slab_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_slab_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_stairs_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_stairs_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_stairs_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_wall_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_wall_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_brick_wall_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_bricks_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_bricks_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_slab_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_slab_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_slab_from_deepslate_tiles_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_slab_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_stairs_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_stairs_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_stairs_from_deepslate_tiles_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_stairs_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_wall_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_wall_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_wall_from_deepslate_tiles_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tile_wall_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tiles_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tiles_from_deepslate_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:deepslate_tiles_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:diorite_slab_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:diorite_stairs_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:diorite_wall_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:dune_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_slab_from_end_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_slab_from_end_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_stairs_from_end_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_stairs_from_end_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_wall_from_end_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_brick_wall_from_end_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:end_stone_bricks_from_end_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:exposed_cut_copper_from_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:exposed_cut_copper_slab_from_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:exposed_cut_copper_stairs_from_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:eye_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:firework_rocket,minecraft:crafting,minecraft:crafting_special_firework_rocket,,离线未收录，不能直接加入
+仅客户端,minecraft:firework_star,minecraft:crafting,minecraft:crafting_special_firework_star,,离线未收录，不能直接加入
+仅客户端,minecraft:firework_star_fade,minecraft:crafting,minecraft:crafting_special_firework_star_fade,,离线未收录，不能直接加入
+仅客户端,minecraft:granite_slab_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:granite_stairs_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:granite_wall_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:host_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/create_hpca_component,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/gtceu_create_computation,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/space_fermium_boots,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/space_fermium_chestplate,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/space_fermium_helmet,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:kjs/space_fermium_leggings,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:map_cloning,minecraft:crafting,minecraft:crafting_special_mapcloning,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_cobblestone_slab_from_mossy_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_cobblestone_wall_from_mossy_cobblestone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_stone_brick_slab_from_mossy_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_stone_brick_stairs_from_mossy_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mossy_stone_brick_wall_from_mossy_stone_brick_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mud_brick_slab_from_mud_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mud_brick_stairs_from_mud_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:mud_brick_wall_from_mud_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:nether_brick_slab_from_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:nether_brick_stairs_from_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:nether_brick_wall_from_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_axe_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_boots_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_chestplate_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_helmet_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_hoe_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_leggings_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_pickaxe_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_shovel_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:netherite_sword_smithing,minecraft:smithing,minecraft:smithing_transform,,离线未收录，不能直接加入
+仅客户端,minecraft:oxidized_cut_copper_from_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:oxidized_cut_copper_slab_from_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_andesite_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_andesite_slab_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_andesite_slab_from_polished_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_andesite_stairs_from_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_andesite_stairs_from_polished_andesite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_basalt_from_basalt_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_slab_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_wall_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_brick_wall_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_bricks_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_bricks_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_slab_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_slab_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_stairs_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_stairs_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_wall_from_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_blackstone_wall_from_polished_blackstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_slab_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_stairs_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_wall_from_cobbled_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_deepslate_wall_from_polished_deepslate_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_diorite_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_diorite_slab_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_diorite_slab_from_polished_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_diorite_stairs_from_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_diorite_stairs_from_polished_diorite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_granite_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_granite_slab_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_granite_slab_from_polished_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_granite_stairs_from_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:polished_granite_stairs_from_polished_granite_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:prismarine_brick_slab_from_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:prismarine_brick_stairs_from_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:prismarine_slab_from_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:prismarine_stairs_from_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:prismarine_wall_from_prismarine_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:purpur_pillar_from_purpur_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:purpur_slab_from_purpur_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:purpur_stairs_from_purpur_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:quartz_bricks_from_quartz_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:quartz_pillar_from_quartz_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:quartz_slab_from_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:quartz_stairs_from_quartz_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:raiser_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:red_nether_brick_slab_from_red_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:red_nether_brick_wall_from_red_nether_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:red_sandstone_slab_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:red_sandstone_stairs_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:red_sandstone_wall_from_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:repair_item,minecraft:crafting,minecraft:crafting_special_repairitem,,离线未收录，不能直接加入
+仅客户端,minecraft:rib_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:sandstone_slab_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:sandstone_stairs_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:sandstone_wall_from_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:sentry_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:shaper_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:shield_decoration,minecraft:crafting,minecraft:crafting_special_shielddecoration,,离线未收录，不能直接加入
+仅客户端,minecraft:shulker_box_coloring,minecraft:crafting,minecraft:crafting_special_shulkerboxcoloring,,离线未收录，不能直接加入
+仅客户端,minecraft:silence_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_quartz_slab_from_smooth_quartz_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_quartz_stairs_from_smooth_quartz_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_sandstone_slab_from_smooth_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_sandstone_stairs_from_smooth_sandstone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:smooth_stone_slab_from_smooth_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:snout_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:spire_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_slab_from_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_slab_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_stairs_from_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_stairs_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_wall_from_stone_bricks_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_brick_walls_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_bricks_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_slab_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:stone_stairs_from_stone_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:suspicious_stew,minecraft:crafting,minecraft:crafting_special_suspiciousstew,,离线未收录，不能直接加入
+仅客户端,minecraft:tide_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:tipped_arrow,minecraft:crafting,minecraft:crafting_special_tippedarrow,,离线未收录，不能直接加入
+仅客户端,minecraft:vex_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:ward_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_cut_copper_from_waxed_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_cut_copper_slab_from_waxed_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_cut_copper_slab_from_waxed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_cut_copper_stairs_from_waxed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:wayfinder_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,minecraft:weathered_cut_copper_from_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting,minecraft:stonecutting,minecraft:stonecutting,,离线未收录，不能直接加入
+仅客户端,minecraft:wild_armor_trim_smithing_template_smithing_trim,minecraft:smithing,minecraft:smithing_trim,,离线未收录，不能直接加入
+仅客户端,pipez:clear_upgrade,minecraft:crafting,pipez:clear_nbt,,离线未收录，不能直接加入
+仅客户端,pipez:copy_upgrade_advanced,minecraft:crafting,pipez:copy_nbt,,离线未收录，不能直接加入
+仅客户端,pipez:copy_upgrade_basic,minecraft:crafting,pipez:copy_nbt,,离线未收录，不能直接加入
+仅客户端,pipez:copy_upgrade_improved,minecraft:crafting,pipez:copy_nbt,,离线未收录，不能直接加入
+仅客户端,pipez:copy_upgrade_infinity,minecraft:crafting,pipez:copy_nbt,,离线未收录，不能直接加入
+仅客户端,pipez:copy_upgrade_ultimate,minecraft:crafting,pipez:copy_nbt,,离线未收录，不能直接加入
+仅客户端,sophisticatedbackpacks:backpack_dye,minecraft:crafting,sophisticatedbackpacks:backpack_dye,,离线未收录，不能直接加入
+仅客户端,sophisticatedbackpacks:netherite_backpack,minecraft:smithing,sophisticatedbackpacks:smithing_backpack_upgrade,,离线未收录，不能直接加入
+仅客户端,sophisticatedcore:upgrade_clear,minecraft:crafting,sophisticatedcore:upgrade_clear,,离线未收录，不能直接加入
+仅客户端,sophisticatedstorage:barrel_material,minecraft:crafting,sophisticatedstorage:barrel_material,,离线未收录，不能直接加入
+仅客户端,sophisticatedstorage:flat_top_barrel_toggle,minecraft:crafting,sophisticatedstorage:flat_top_barrel_toggle,,离线未收录，不能直接加入
+仅客户端,sophisticatedstorage:storage_dye,minecraft:crafting,sophisticatedstorage:storage_dye,,离线未收录，不能直接加入
+仅离线,echodustminecraft:macerator/echo_shard,,,gtceu:macerator,当前客户端路线隐藏，旧方案保留并提示
+同 ID 异类型,ad_astra:blasting/cheese_from_blasting_moon_cheese_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/coal_from_blasting_glacio_coal_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/coal_from_blasting_venus_coal_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/copper_ingot_from_blasting_glacio_copper_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/diamond_from_blasting_mars_diamond_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/diamond_from_blasting_venus_diamond_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/gold_ingot_from_blasting_venus_gold_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/iron_ingot_from_blasting_glacio_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/iron_ingot_from_blasting_mars_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/iron_ingot_from_blasting_mercury_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/iron_ingot_from_blasting_moon_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ad_astra:blasting/lapis_lazuli_from_blasting_glacio_lapis_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,ae2:blasting/silicon_from_certus_quartz_dust,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_adamantine_compounds_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_alien_algae_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_almandine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_alunite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_amethyst_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_apatite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_asbestos_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_barite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_basaltic_mineral_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_bastnasite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_bauxite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_bentonite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_beryllium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_bloodstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_blue_topaz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_bornite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_calcite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_calorite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cassiterite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cassiterite_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_celestine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_certus_quartz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_chalcocite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_chalcopyrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_chromite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cinnabar_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_coal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cobalt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cobaltite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_cooperite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_copper_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_desh_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_diamond_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_diatomite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_earth_crystal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_electrotine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_emerald_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_force_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_fullers_earth_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_galena_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_garnet_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_garnierite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_glauconite_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_goethite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_gold_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_granitic_mineral_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_graphite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_green_sapphire_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_grossular_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_gypsum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_hematite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_ignis_crystal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_ilmenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_indium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_infused_gold_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_iron_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_jasper_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_kyanite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_lapis_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_lazurite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_lead_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_lepidolite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_lithium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_magnesite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_magnetite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_malachite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_mica_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_molybdenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_molybdenum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_monazite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_nether_quartz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_nickel_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_oilsands_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_olivine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_opal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_ostrum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pentlandite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pitchblende_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_platinum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_plutonium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pollucite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_powellite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pyrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pyrochlore_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pyrolusite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_pyrope_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_quartzite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_rare_earth_metal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_adamantine_compounds_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_alien_algae_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_almandine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_alunite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_amethyst_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_apatite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_asbestos_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_barite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_basaltic_mineral_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_bastnasite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_bauxite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_bentonite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_beryllium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_bloodstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_blue_topaz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_bornite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_calcite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_calorite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cassiterite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cassiterite_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_celestine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_certus_quartz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_chalcocite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_chalcopyrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_chromite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cinnabar_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_coal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cobalt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cobaltite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_cooperite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_desh_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_diamond_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_diatomite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_earth_crystal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_electrotine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_emerald_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_force_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_fullers_earth_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_galena_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_garnet_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_garnierite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_glauconite_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_goethite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_granitic_mineral_sand_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_graphite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_green_sapphire_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_grossular_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_gypsum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_hematite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_ignis_crystal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_ilmenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_indium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_infused_gold_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_jasper_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_kyanite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_lapis_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_lazurite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_lead_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_lepidolite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_lithium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_magnesite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_magnetite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_malachite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_mica_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_molybdenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_molybdenum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_monazite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_nether_quartz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_nickel_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_oilsands_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_olivine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_opal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_ostrum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pentlandite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pitchblende_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_platinum_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_plutonium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pollucite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_powellite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pyrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pyrochlore_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pyrolusite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_pyrope_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_quartzite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_rare_earth_metal_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_realgar_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_red_garnet_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_redstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_rock_salt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_rubidium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_ruby_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_salt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_saltpeter_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_sapphire_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_scheelite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_silver_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_soapstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_sodalite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_spessartine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_sphalerite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_spodumene_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_stibnite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_sulfur_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_talc_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tantalite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tartarite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tellurium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tetrahedrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_thorium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tin_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_topaz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tricalcium_phosphate_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_trinium_compound_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_trona_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_tungstate_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_uraninite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_vanadium_magnetite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_wulfenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_yellow_garnet_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_yellow_limonite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_zeolite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_raw_zircon_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_realgar_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_red_garnet_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_redstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_rock_salt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_rubidium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_ruby_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_salt_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_saltpeter_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_sapphire_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_scheelite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_silver_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_soapstone_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_sodalite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_spessartine_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_sphalerite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_spodumene_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_stibnite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_sulfur_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_talc_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tantalite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tartarite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tellurium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tetrahedrite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_thorium_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tin_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_topaz_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tricalcium_phosphate_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_trinium_compound_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_trona_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_tungstate_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_uraninite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_vanadium_magnetite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_wulfenite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_yellow_garnet_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_yellow_limonite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_zeolite_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,gtceu:blasting/smelt_zircon_ore_to_ingot,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:baked_potato_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:baked_potato_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:coal_from_blasting_coal_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:coal_from_blasting_deepslate_coal_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_beef_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_beef_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_chicken_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_chicken_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_cod_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_cod_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_mutton_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_mutton_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_porkchop_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_porkchop_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_rabbit_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_rabbit_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_salmon_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:cooked_salmon_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:copper_ingot_from_blasting_copper_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:copper_ingot_from_blasting_deepslate_copper_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:copper_ingot_from_blasting_raw_copper,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:diamond_from_blasting_deepslate_diamond_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:diamond_from_blasting_diamond_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:dried_kelp_from_campfire_cooking,minecraft:campfire_cooking,minecraft:campfire_cooking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:dried_kelp_from_smoking,minecraft:smoking,minecraft:smoking,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:emerald_from_blasting_deepslate_emerald_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:emerald_from_blasting_emerald_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:gold_ingot_from_blasting_deepslate_gold_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:gold_ingot_from_blasting_gold_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:gold_ingot_from_blasting_nether_gold_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:gold_ingot_from_blasting_raw_gold,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:gold_nugget_from_blasting,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:iron_ingot_from_blasting_deepslate_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:iron_ingot_from_blasting_iron_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:iron_ingot_from_blasting_raw_iron,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:iron_nugget_from_blasting,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:lapis_lazuli_from_blasting_deepslate_lapis_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:lapis_lazuli_from_blasting_lapis_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:quartz_from_blasting,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:redstone_from_blasting_deepslate_redstone_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对
+同 ID 异类型,minecraft:redstone_from_blasting_redstone_ore,minecraft:blasting,minecraft:blasting,minecraft:smelting,按离线类型计算，机型与耗时待核对

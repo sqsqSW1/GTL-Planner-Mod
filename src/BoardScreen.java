@@ -200,7 +200,7 @@ public final class BoardScreen extends Screen {
             if(Set.of("add","addStickyNote","addUtilityNode").contains(op)&&newest!=null)focus(newest);
             if(pendingOpenBom){pendingOpenBom=false;bom();}
             if(v.has("notice"))notice(s(v,"notice"));
-            for(Box n:boxes.values())if(n.d.has("recipeId")&&absent(s(n.d,"recipeId"))){
+            if(!v.has("notice"))for(Box n:boxes.values())if(n.d.has("recipeId")&&absent(s(n.d,"recipeId"))){
                 notice("方案含客户端未加载的配方，请查看诊断。");break;
             }
         },args);
@@ -265,9 +265,15 @@ public final class BoardScreen extends Screen {
         button(zeroFlowLabels[zeroFlowMode],582,25,54,"切换零流量连线显示模式（仅影响显示，不删除连线）",()->zeroFlowMode=(zeroFlowMode+1)%3);
         if(w>712)text("GTL 1.4.5.5",w-74,29,MUTED);
         fill(0,bottom(),w,h,SURFACE);fill(0,bottom(),w,bottom()+1,BORDER);
-        String status=pending>0?"正在计算与保存…":state==null?"初始化":s(solve,"status").equals("optimal")?"配平完成 · 已自动保存":s(solve,"status")+" · 已自动保存";
+        boolean unsaved=state!=null&&!yes(state,"diskSaved");
+        String status=pending>0?"正在计算与保存…":state==null?"初始化":unsaved?"当前方案未写入主文件 · Ctrl + S 保存":
+            (s(solve,"status").equals("optimal")?"配平完成":s(solve,"status"))+" · 已保存";
         String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     左拖移动   中键平移   滚轮缩放   右键设置   R / U 查 JEI";
-        text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
+        text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
+    }
+    // Match lpSolver.ts. Roundoff on a satisfied target must not show up as a red shortage.
+    static boolean hasDeficit(JsonObject row){
+        return num(row,"deficit")>Math.max(1e-8,num(row,"targetRate")*1e-7);
     }
     void overview(){
         fill(0,TOP,LEFT,bottom(),SURFACE);fill(LEFT-1,TOP,LEFT,bottom(),BORDER);
@@ -290,7 +296,7 @@ public final class BoardScreen extends Screen {
             double scaled=k.equals("power")?net:net*multipliers[unit];
             String numStr=Math.abs(scaled)>=10000?compact(scaled):fmt(scaled);
             String value=(scaled>0?"+":"")+numStr+(k.startsWith("fluid:")?"L":"");
-            int c=num(row,"deficit")>0?RED:net>0?TEAL:net<0?GOLD:MUTED;
+            int c=hasDeficit(row)?RED:net>0?TEAL:net<0?GOLD:MUTED;
             String full=name(k)+"  "+rate(k,net)+"\n生产 "+rate(k,num(row,"producedPerSec"))+"    消耗 "+rate(k,num(row,"consumedPerSec"))+"\n点击设定目标 / 供料策略";
             if(hit(3,y-2,LEFT-6,14,full,()->resource(k,null,false),()->recipes(k,false,null),k,null,false).contains(mx,my))fill(4,y-2,LEFT-4,y+12,CARD);
             icon(k,7,y);text(cut(name(k),73),20,y+1,c);text(cut(value,48),95,y+1,c);
@@ -1117,13 +1123,13 @@ public final class BoardScreen extends Screen {
         menu("求解状态   /   "+s(solve,"status"));info(s(solve,"message"));
         for(Box b:boxes.values())if(b.d.has("recipeId")&&absent(s(b.d,"recipeId")))row("未加载，仅按离线数据计算   "+s(b.d,"recipeId"),RED,"点击定位",()->focus(b.id),null);
         for(var t:arr(solve,"warnings"))info(t.getAsString());
-        for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(num(r,"deficit")>0)info(name(s(r,"key"))+" 缺口 "+rate(s(r,"key"),num(r,"deficit")));}
+        for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(hasDeficit(r))info(name(s(r,"key"))+" 缺口 "+rate(s(r,"key"),num(r,"deficit")));}
         for(Box b:boxes.values())if(b.z.has("statusMessage")||o(b.z,"physics").has("error"))row(s(b.info,"name")+"  "+s(b.z,"statusMessage")+" "+s(o(b.z,"physics"),"error"),()->focus(b.id));
         if(rows.size()==1)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.1.1   /   快捷操作");
-        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","机器卡片自动显示单方块 3D 图或完整的真 3D 成型多方块实机画面。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径。","工具栏「零流」按钮可切换零流量连线显示 / 淡化 / 隐藏（不删除连线）。","拖动输出到同种输入来连线，右键连线断开（折线全段均可拾取）。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。","B 打开建造与仓室清单。速率单位 /s /m /h /t 全局一致，流体标 L，电力始终 EU/t。"))info(line);
+        menu("GTL Planner  0.1.2   /   快捷操作");
+        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","机器卡片自动显示单方块 3D 图或完整的真 3D 成型多方块实机画面。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径。","工具栏「零流」按钮可切换零流量连线显示 / 淡化 / 隐藏（不删除连线）。","拖动输出到同种输入来连线，右键连线断开（折线全段均可拾取）。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。Ctrl + S 保存或重试。","B 打开建造与仓室清单。速率单位 /s /m /h /t 全局一致，流体标 L，电力始终 EU/t。"))info(line);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -1211,6 +1217,7 @@ public final class BoardScreen extends Screen {
             case GLFW_KEY_HOME->fit();
             case GLFW_KEY_B->bom();
             case GLFW_KEY_F->{if(m_96637_())find();else search("");}
+            case GLFW_KEY_S->{if(m_96637_())action("save");}
             case GLFW_KEY_Z->{if(m_96637_())action("undo");}
             case GLFW_KEY_Y->{if(m_96637_())action("redo");}
             case GLFW_KEY_DELETE->{if(!selected.isEmpty())action("removeNodes",List.copyOf(selected));}

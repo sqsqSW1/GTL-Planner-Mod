@@ -29,3 +29,7 @@ def cp():
  return os.pathsep.join(map(str,jars))
 if __name__=='__main__':P('work/cp').write_text(cp(),encoding='utf8')
 
+
+version=json.loads(P('package.json').read_text(encoding='utf8'))['version']
+if not re.fullmatch(r'\d+\.\d+\.\d+',version): raise ValueError('Expected x.y.z')
+jar=P('dist')/f'GTL-Planner-{version}-forge-1.20.1.jar'

@@ -1,3 +1,4 @@
+import { installKernel } from './engine/fastSimplex';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
@@ -13,7 +14,8 @@ globalThis.localStorage={
     if(k===key){lastSnapStr=v;lastSnapPlans=null;lastSnapActive=null;}
   }
 };
-export function init(catalog,recipes,current,backup){
+export function init(catalog,recipes,current,backup,kernel?){
+  installKernel(kernel);
   mem.clear();lastSnapStr='';lastSnapPlans=null;lastSnapActive=null;
   if(current)mem.set(key,current);
   if(backup)mem.set(key+'_previous',backup);
@@ -202,22 +204,7 @@ function dispatch(op,a){
      const patch=suggestDefaultHatches(ds.catalog,m,n.data,liveCnt);
      if(Object.keys(patch).length)patches.set(n.id,patch);
    }
-   if(patches.size===1){
-     const [nid,patch]=[...patches.entries()][0];
-     s.updateMachineConfig(nid,patch);
-   }else if(patches.size>1){
-     // Batch-apply all hatch defaults in one store update + persist (no 65x repeated LP solves!)
-     const curState=store.getState();
-     const nextNodes=p.nodes.map(n=>{
-       const patch=patches.get(n.id);
-       return patch&&n.data.nodeType==='machine'?{...n,data:{...n.data,...patch}}:n;
-     });
-     const nextPlan={...p,updatedAt:Date.now(),nodes:nextNodes};
-     const nextPlans=curState.plans.map(x=>x.id===curState.activePlanId?nextPlan:x);
-     const serialized=JSON.stringify({plans:nextPlans,activeId:curState.activePlanId});
-     globalThis.localStorage.setItem(key,serialized);
-     store.setState({plans:nextPlans});
-   }
+   if(patches.size)s.applyHatches(patches);
  }else if(op==='add'){
    const r=ds.recipesById.get(a[0]);if(!r)throw Error('当前 GTL 数据库未收录此配方：'+a[0]);
    s.addRecipeNode(r,a[1]||{});
