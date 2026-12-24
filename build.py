@@ -21,11 +21,11 @@ def build(test=False):
   gson=next((lib/'com/google/code/gson/gson').rglob('gson-*.jar'))
   subprocess.run(['java','-Xmx1600m','-Dfile.encoding=UTF-8','-cp',os.pathsep.join([str(out),'resources',str(gson)]),'gtl.planner.EngineTest'],check=True)
   return
- target=P('dist/GTL-Planner-0.1.0-forge-1.20.1.jar') if '--harness' not in sys.argv else P('work/gtlplanner-test.jar')
+ target=P('dist/GTL-Planner-0.1.1-forge-1.20.1.jar') if '--harness' not in sys.argv else P('work/gtlplanner-test.jar')
  with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
   for base in [out,P('resources')]:
    for f in base.rglob('*'):
-    if f.is_file() and not f.name.startswith('EngineTest') and ('--harness' in sys.argv or 'Harness' not in f.name):
+    if f.is_file() and not f.name.startswith(('EngineTest','UiLogicTest')) and ('--harness' in sys.argv or 'Harness' not in f.name):
      z.write(f,f.relative_to(base).as_posix(),compress_type=zipfile.ZIP_STORED if f.suffix=='.bin' else zipfile.ZIP_DEFLATED)
  print(target,target.stat().st_size)
 if __name__=='__main__':build('--test' in sys.argv)

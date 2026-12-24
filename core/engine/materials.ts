@@ -68,42 +68,79 @@ export function indexIngredients(catalog: GtlCatalog, recipes: CatalogRecipe[]) 
     hot_ingots: 'hot_@_ingot',
     small_springs: 'small_@_spring',
   };
+  const PLANKS = new Set([
+    'minecraft:oak_planks',
+    'minecraft:spruce_planks',
+    'minecraft:birch_planks',
+    'minecraft:jungle_planks',
+    'minecraft:acacia_planks',
+    'minecraft:dark_oak_planks',
+    'minecraft:cherry_planks',
+    'minecraft:mangrove_planks',
+    'minecraft:bamboo_planks',
+    'minecraft:crimson_planks',
+    'minecraft:warped_planks',
+  ]);
   for (const id of Object.keys(catalog.items)) {
-    if (/^kubejs:.*_vein_essence$/.test(id)) add('kubjes:vein_essence', id);
-    if (/^gtceu:.*_crowbar$/.test(id)) add('forge:tools/crowbars', id);
-    if (/^gtceu:tiny_.*_dust$/.test(id)) add('forge:tiny_dusts', id);
-    if (/^gtceu:small_.*_dust$/.test(id)) add('forge:small_dusts', id);
-    if (/^gtceu:.*_nugget$/.test(id)) add('forge:nuggets', id);
-    if (/^gtceu:(?!dense_|double_).*_plate$/.test(id)) add('forge:plates', id);
-    if (
-      /^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|cherry|mangrove|bamboo|crimson|warped)_planks$/.test(
-        id,
-      )
-    )
-      add('minecraft:planks', id);
-    if (/^minecraft:.*_stained_glass$/.test(id)) add('forge:stained_glass', id);
-    if (/^minecraft:.*_stained_glass_pane$/.test(id)) add('forge:stained_glass_panes', id);
-    if (/^minecraft:.*_concrete$/.test(id)) add('forge:storage_blocks/concrete', id);
+    if (id.startsWith('gtceu:')) {
+      if (id.endsWith('_plate')) {
+        if (!id.startsWith('gtceu:dense_') && !id.startsWith('gtceu:double_')) add('forge:plates', id);
+      } else if (id.endsWith('_dust')) {
+        if (id.startsWith('gtceu:tiny_')) add('forge:tiny_dusts', id);
+        else if (id.startsWith('gtceu:small_')) add('forge:small_dusts', id);
+      } else if (id.endsWith('_nugget')) {
+        add('forge:nuggets', id);
+      } else if (id.endsWith('_crowbar')) {
+        add('forge:tools/crowbars', id);
+      }
+    } else if (id.startsWith('minecraft:')) {
+      if (PLANKS.has(id)) add('minecraft:planks', id);
+      else if (id.endsWith('_stained_glass')) add('forge:stained_glass', id);
+      else if (id.endsWith('_stained_glass_pane')) add('forge:stained_glass_panes', id);
+      else if (id.endsWith('_concrete')) add('forge:storage_blocks/concrete', id);
+    } else if (id.startsWith('kubejs:') && id.endsWith('_vein_essence')) {
+      add('kubjes:vein_essence', id);
+    }
   }
-  for (const r of recipes)
-    for (const i of r.ii ?? []) {
-      const tag = i.tag ?? (i.id.startsWith('#') ? i.id.slice(1) : '');
+  const tagChoicesCache = new Map<string, string[]>();
+  const getChoices = (tag: string) => {
+    let arr = tagChoicesCache.get(tag);
+    if (!arr) {
+      const set = tags.get(tag);
+      arr = set ? Array.from(set) : [];
+      tagChoicesCache.set(tag, arr);
+    }
+    return arr;
+  };
+  for (const r of recipes) {
+    const ii = r.ii;
+    if (!ii) continue;
+    for (let idx = 0; idx < ii.length; idx++) {
+      const i = ii[idx];
+      const tag = i.tag ?? (i.id.charCodeAt(0) === 35 ? i.id.slice(1) : '');
       if (!tag) continue;
-      if (i.id.startsWith('#') && tag.startsWith('forge:')) {
+      if (i.id.charCodeAt(0) === 35 && tag.startsWith('forge:')) {
         const p = tag.lastIndexOf('/');
         const form = forms[tag.slice(6, p)];
-        if (form)
-          for (const mod of ['gtceu', 'gtladditions', 'avaritia', 'kubejs'])
-            add(tag, mod + ':' + form.replace('@', tag.slice(p + 1)));
+        if (form) {
+          const suffix = form.replace('@', tag.slice(p + 1));
+          const prevSize = tags.get(tag)?.size ?? 0;
+          add(tag, 'gtceu:' + suffix);
+          add(tag, 'gtladditions:' + suffix);
+          add(tag, 'avaritia:' + suffix);
+          add(tag, 'kubejs:' + suffix);
+          if ((tags.get(tag)?.size ?? 0) !== prevSize) tagChoicesCache.delete(tag);
+        }
       }
-      const choices = [...(tags.get(tag) ?? [])];
-      if (i.id.startsWith('#') && choices.length) {
+      const choices = getChoices(tag);
+      if (i.id.charCodeAt(0) === 35 && choices.length) {
         i.tag = tag;
         i.id = choices[0];
         i.inferred = true;
       }
       if (choices.length > 1) i.alts = choices;
     }
+  }
 }
 
 export function resolveInputs(recipe: CatalogRecipe | undefined, cfg: MachineNodeConfig) {

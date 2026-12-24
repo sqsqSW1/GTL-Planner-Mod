@@ -124,12 +124,19 @@ export interface MachineNodeConfig {
   voltageTier: number; // 0 (ULV) .. 14 (MAX)
   amps: number; // 1, 2, 4, 16, 64, 256, 1024, 4096...
   parallelLimit: number; // Hatch parallel limit (1, 4, 16, 64, 256, 1024, ...)
-  coilIndex: number; // 0..15 index into GTL_COILS
+  coilIndex: number; // 0..16 index into GTL_COILS
+  coilCount?: number; // Number of coil blocks per machine for BOM / AE2 ordering (0 = omit from BOM)
   ocModeOverride?: 'auto' | 'standard' | 'perfect' | 'none';
   subtickEnabled: boolean;
   pinnedCount?: number | null; // If set, fixes machine count to this exact value
   inputChoices?: Record<number, string>;
   hatchCount?: number;
+  energyHatchId?: string | null;
+  energyHatchCount?: number;
+  laserHatchId?: string | null;
+  laserHatchCount?: number;
+  maintenanceHatchId?: string | null;
+  maintenanceHatchCount?: number;
   fusionHatches?: number;
   availableCwu?: number;
   oxygenBoost?: boolean;

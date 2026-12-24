@@ -50,6 +50,68 @@ const open=async (current='',backup='')=>{
  assert.equal(reload.call("view").plan.id,plan.id);
  const restored=await open('{',saved);
  assert.equal(restored.call("view").plan.id,plan.id);
- console.log("Native workflow, invalid input rollback, v3 reload and backup recovery PASS");
+ // 0.1.1 persistence regression: duplicate two plans, alternate target edits & switch 20 times, reload
+ const pA=reload.call('loadPresetPlan','ptfe').plan.id;
+ const pB=reload.call('duplicatePlan',pA).plan.id;
+ for(let i=1;i<=20;i++){
+   const targetPlan=(i%2===1)?pA:pB;
+   reload.call('switchPlan',targetPlan);
+   reload.call('setTargetRate','fluid','gtceu:polytetrafluoroethylene',144+i*10,'output');
+ }
+ const finalSaved=reload.save();
+ const afterRestart=await open(finalSaved);
+ const vB=afterRestart.call('view');
+ assert.equal(vB.plan.id,pB);
+ assert(Math.abs(vB.solve.resources.find(x=>x.key===k).netPerSec-344)<1e-6);
+ const vA=afterRestart.call('switchPlan',pA);
+ assert.equal(vA.plan.id,pA);
+ assert(Math.abs(vA.solve.resources.find(x=>x.key===k).netPerSec-334)<1e-6);
+ // Hatch selection (energy 0..2, laser 0..1, maintenance 0..1) + autoFillHatches + structured bomItems persistence
+ assert(afterRestart.call('hatches','energy',4).rows.length>0);
+ assert(afterRestart.call('hatches','laser',5).rows.length>0);
+ assert(afterRestart.call('hatches','maintenance',null).rows.length>=10);
+ const multiNode=vA.plan.nodes.find(n=>n.data.nodeType==='machine'&&vA.detail[n.id]?.multi);
+ assert(multiNode,'PTFE should contain at least one multiblock');
+ let hv=afterRestart.call('setHatch',multiNode.id,'energy','gtceu:ev_energy_input_hatch_4a',2,true);
+ hv=afterRestart.call('setHatch',multiNode.id,'laser','gtceu:iv_256a_laser_target_hatch',1,false);
+ hv=afterRestart.call('setHatch',multiNode.id,'maintenance','gtceu:auto_maintenance_hatch',1,false);
+ const multiCnt=hv.solve.nodes[multiNode.id].ceilMachineCount;
+ assert(multiCnt>0);
+ assert(hv.bomItems.find(x=>x.category==='energy'&&x.id==='gtceu:ev_energy_input_hatch_4a'&&x.count===multiCnt*2));
+ assert(hv.bomItems.find(x=>x.category==='laser'&&x.id==='gtceu:iv_256a_laser_target_hatch'&&x.count===multiCnt));
+ assert(hv.bomItems.find(x=>x.category==='maintenance'&&x.id==='gtceu:auto_maintenance_hatch'&&x.count===multiCnt));
+ const filled=afterRestart.call('autoFillHatches',null);
+ assert(filled.bomItems.some(x=>x.category==='machine'));
+ assert(filled.bomItems.some(x=>x.category==='energy'));
+ assert(filled.bomItems.some(x=>x.category==='maintenance'));
+ const hatchSaved=afterRestart.save();
+ const hatchReloaded=await open(hatchSaved);
+ const hv2=hatchReloaded.call('view');
+ const reloadedNode=hv2.plan.nodes.find(n=>n.id===multiNode.id);
+ assert.equal(reloadedNode.data.energyHatchId,'gtceu:ev_energy_input_hatch_4a');
+ assert.equal(reloadedNode.data.energyHatchCount,2);
+ assert.equal(reloadedNode.data.laserHatchId,'gtceu:iv_256a_laser_target_hatch');
+ assert.equal(reloadedNode.data.laserHatchCount,1);
+ assert.equal(reloadedNode.data.maintenanceHatchId,'gtceu:auto_maintenance_hatch');
+ assert.equal(reloadedNode.data.maintenanceHatchCount,1);
+ // Coil efficiency preview, selection, BOM inclusion, and persistence on EBF (Platinum line)
+ const platFull=hatchReloaded.call('import',full);
+ const ebfNode=platFull.plan.nodes.find(n=>n.data.nodeType==='machine'&&n.data.machineId==='gtceu:electric_blast_furnace');
+ assert(ebfNode,'Full platinum should include an EBF');
+ const coilRows=hatchReloaded.call('coils',ebfNode.id).rows;
+ assert.equal(coilRows.length,17);
+ const tritanium=coilRows.find(c=>c.itemId==='gtceu:tritanium_coil_block');
+ assert(tritanium&&tritanium.valid,'Tritanium coil should be valid on EBF');
+ const coilUpdated=hatchReloaded.call('setCoil',ebfNode.id,tritanium.index,16);
+ const ebfCnt=coilUpdated.solve.nodes[ebfNode.id].ceilMachineCount;
+ assert(ebfCnt>0);
+ assert(coilUpdated.bomItems.find(x=>x.category==='coil'&&x.id==='gtceu:tritanium_coil_block'&&x.count===ebfCnt*16));
+ const autoCoils=hatchReloaded.call('autoFillHatches',null,{'gtceu:electric_blast_furnace':16,'gtceu:cracker':16});
+ assert(autoCoils.bomItems.some(x=>x.category==='coil'));
+ const coilReloaded=await open(hatchReloaded.save());
+ const ebfAfter=coilReloaded.call('view').plan.nodes.find(n=>n.id===ebfNode.id);
+ assert.equal(ebfAfter.data.coilIndex,tritanium.index);
+ assert.equal(ebfAfter.data.coilCount,16);
+ console.log("Native workflow, invalid input rollback, 20x switch/edit persistence, hatches+coils & BOM persistence, v3 reload and backup recovery PASS");
 })().catch(e=>{console.error(e);process.exit(1)});
 

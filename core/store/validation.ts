@@ -34,7 +34,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
   );
   const ids = new Set<string>(),
     ports = new Set<string>();
-  const port = (id: string, side: string, k: string) => ports.add(JSON.stringify([id, side, k]));
+  const port = (id: string, side: string, k: string) => ports.add(id + '\0' + side + '\0' + k);
   for (const n of p.nodes) {
     const d = n?.data;
     check(
@@ -71,10 +71,17 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
       check(
         int(d.voltageTier, 0, 14) &&
           int(d.coilIndex, 0, GTL_COILS.length - 1) &&
+          int(d.coilCount ?? 0, 0, 65536) &&
           int(d.amps, 1, MAX_VALID_AMPS) &&
           int(d.parallelLimit, 1, 2147483647) &&
           (d.pinnedCount == null || rate(d.pinnedCount)) &&
           int(d.hatchCount ?? 1, 1, 2) &&
+          (d.energyHatchId == null || typeof d.energyHatchId === 'string') &&
+          int(d.energyHatchCount ?? 0, 0, 2) &&
+          (d.laserHatchId == null || typeof d.laserHatchId === 'string') &&
+          int(d.laserHatchCount ?? 0, 0, 1) &&
+          (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === 'string') &&
+          int(d.maintenanceHatchCount ?? 0, 0, 1) &&
           int(d.fusionHatches ?? 16, 1, 16) &&
           int(d.labUpgrade ?? 0, 0, 3) &&
           (d.pcbSwarm == null || ['gold', 'vibranium'].includes(d.pcbSwarm)) &&
@@ -145,7 +152,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
       [e.target, 'in', e.targetHandle],
     ] as const)
       check(
-        ports.has(JSON.stringify([id, side, k])) && (!h || h === side + ':' + k),
+        ports.has(id + '\0' + side + '\0' + k) && (!h || h === side + ':' + k),
         '连线端口或物料不匹配 ' + k,
       );
     e.sourceHandle = 'out:' + k;

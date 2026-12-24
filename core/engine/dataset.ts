@@ -11,7 +11,12 @@ import {
   nanoTier,
   retired,
 } from './gtlPhysics';
-const normalize = (s: string) => s.normalize('NFKC').toLowerCase();
+const normalize = (s: string) => {
+  for (let i = 0; i < s.length; i++) {
+    if (s.charCodeAt(i) > 127) return s.normalize('NFKC').toLowerCase();
+  }
+  return s.toLowerCase();
+};
 import type {
   CatalogFluid,
   CatalogItem,
@@ -44,7 +49,7 @@ export class GtlDataset {
   public readonly recipesByOutput: Map<string, CatalogRecipe[]>;
   public readonly recipesByInput: Map<string, CatalogRecipe[]>;
   public readonly recipesByType: Map<string, CatalogRecipe[]>;
-  public readonly searchableEntries: SearchableEntry[];
+  private _searchableEntries: SearchableEntry[] | null = null;
 
   constructor(catalog: GtlCatalog, recipes: CatalogRecipe[]) {
     this.catalog = catalog;
@@ -58,9 +63,13 @@ export class GtlDataset {
     this.recipesByType = new Map();
 
     // Index machines
-    for (const m of catalog.machines.map(machineRules)) {
+    const rawMachines = catalog.machines;
+    for (let i = 0; i < rawMachines.length; i++) {
+      const m = machineRules(rawMachines[i]);
       this.machinesById.set(m.id, m);
-      for (const rt of m.types) {
+      const types = m.types;
+      for (let j = 0; j < types.length; j++) {
+        const rt = types[j];
         let list = this.machinesByRecipeType.get(rt);
         if (!list) {
           list = [];
@@ -75,109 +84,112 @@ export class GtlDataset {
       list.sort((a, b) => {
         if (a.multi !== b.multi) return a.multi ? -1 : 1;
         if (a.tier !== b.tier) return a.tier - b.tier;
-        return a.n.localeCompare(b.n, 'zh-CN');
+        return a.n < b.n ? -1 : a.n > b.n ? 1 : 0;
       });
     }
 
-    // Index recipes
-    const pushMap = (map: Map<string, CatalogRecipe[]>, key: string, r: CatalogRecipe) => {
+    // Index recipes without per-recipe Set allocations: since recipes are unique and visited
+    // sequentially, checking the tail entry deduplicates keys within the same recipe in O(1).
+    const pushUnique = (map: Map<string, CatalogRecipe[]>, key: string, r: CatalogRecipe) => {
       let arr = map.get(key);
       if (!arr) {
-        arr = [];
-        map.set(key, arr);
+        map.set(key, [r]);
+      } else if (arr[arr.length - 1] !== r) {
+        arr.push(r);
       }
-      arr.push(r);
     };
 
-    for (const r of recipes) {
+    for (let idx = 0; idx < recipes.length; idx++) {
+      const r = recipes[idx];
       this.recipesById.set(r.id, r);
-      pushMap(this.recipesByType, r.t, r);
-
-      const seenOut = new Set<string>();
-      for (const o of r.io ?? []) {
-        const k = `item:${o.id}`;
-        if (!seenOut.has(k)) {
-          seenOut.add(k);
-          pushMap(this.recipesByOutput, k, r);
-        }
-      }
-      for (const o of r.fo ?? []) {
-        const k = `fluid:${o.id}`;
-        if (!seenOut.has(k)) {
-          seenOut.add(k);
-          pushMap(this.recipesByOutput, k, r);
-        }
+      let typeArr = this.recipesByType.get(r.t);
+      if (!typeArr) {
+        this.recipesByType.set(r.t, [r]);
+      } else {
+        typeArr.push(r);
       }
 
-      const seenIn = new Set<string>();
-      for (const inp of r.ii ?? []) {
-        const k = `item:${inp.id}`;
-        if (!seenIn.has(k)) {
-          seenIn.add(k);
-          pushMap(this.recipesByInput, k, r);
-        }
-        if (inp.alts) {
-          for (const alt of inp.alts) {
-            const ak = `item:${alt}`;
-            if (!seenIn.has(ak)) {
-              seenIn.add(ak);
-              pushMap(this.recipesByInput, ak, r);
-            }
+      const io = r.io;
+      if (io) {
+        for (let j = 0; j < io.length; j++) pushUnique(this.recipesByOutput, 'item:' + io[j].id, r);
+      }
+      const fo = r.fo;
+      if (fo) {
+        for (let j = 0; j < fo.length; j++) pushUnique(this.recipesByOutput, 'fluid:' + fo[j].id, r);
+      }
+      const ii = r.ii;
+      if (ii) {
+        for (let j = 0; j < ii.length; j++) {
+          const inp = ii[j];
+          pushUnique(this.recipesByInput, 'item:' + inp.id, r);
+          const alts = inp.alts;
+          if (alts) {
+            for (let k = 0; k < alts.length; k++) pushUnique(this.recipesByInput, 'item:' + alts[k], r);
           }
         }
       }
-      for (const inp of r.fi ?? []) {
-        const k = `fluid:${inp.id}`;
-        if (!seenIn.has(k)) {
-          seenIn.add(k);
-          pushMap(this.recipesByInput, k, r);
-        }
+      const fi = r.fi;
+      if (fi) {
+        for (let j = 0; j < fi.length; j++) pushUnique(this.recipesByInput, 'fluid:' + fi[j].id, r);
       }
     }
+  }
 
-    // Build searchable entries (only items/fluids that appear in at least one recipe, or GT items, sorted by relevance)
+  get searchableEntries(): SearchableEntry[] {
+    if (this._searchableEntries) return this._searchableEntries;
     const entries: SearchableEntry[] = [];
-    for (const [id, item] of Object.entries(catalog.items)) {
-      const k = `item:${id}`;
+    const items = this.catalog.items;
+    for (const id in items) {
+      const item = items[id];
+      const k = 'item:' + id;
       const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
       const uCnt = this.recipesByInput.get(k)?.length ?? 0;
       if (rCnt === 0 && uCnt === 0) continue;
       const name = item.n || id;
+      const normName = normalize(name);
+      const colon = id.indexOf(':');
+      const formula = item.f;
       entries.push({
         kind: 'item',
         id,
-        mod: id.split(':')[0] || '',
+        mod: colon > 0 ? id.slice(0, colon) : '',
         name,
-        normName: normalize(name),
-        formula: item.f,
+        normName,
+        formula,
         color: item.c,
-        searchBlob: normalize(`${name} ${id} ${item.f ?? ''}`),
+        searchBlob: formula ? normName + ' ' + id.toLowerCase() + ' ' + normalize(formula) : normName + ' ' + id.toLowerCase(),
         recipeCount: rCnt,
         usageCount: uCnt,
       });
     }
-    for (const [id, fl] of Object.entries(catalog.fluids)) {
-      const k = `fluid:${id}`;
+    const fluids = this.catalog.fluids;
+    for (const id in fluids) {
+      const fl = fluids[id];
+      const k = 'fluid:' + id;
       const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
       const uCnt = this.recipesByInput.get(k)?.length ?? 0;
       if (rCnt === 0 && uCnt === 0) continue;
       const name = fl.n || id;
+      const normName = normalize(name);
+      const colon = id.indexOf(':');
+      const formula = fl.f;
       entries.push({
         kind: 'fluid',
         id,
-        mod: id.split(':')[0] || '',
+        mod: colon > 0 ? id.slice(0, colon) : '',
         name,
-        normName: normalize(name),
-        formula: fl.f,
+        normName,
+        formula,
         color: fl.c,
-        searchBlob: normalize(`${name} ${id} ${fl.f ?? ''}`),
+        searchBlob: formula ? normName + ' ' + id.toLowerCase() + ' ' + normalize(formula) : normName + ' ' + id.toLowerCase(),
         recipeCount: rCnt,
         usageCount: uCnt,
       });
     }
 
     entries.sort((a, b) => b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount));
-    this.searchableEntries = entries;
+    this._searchableEntries = entries;
+    return entries;
   }
 
   getItem(id: string): CatalogItem | undefined {

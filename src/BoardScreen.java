@@ -22,18 +22,41 @@ public final class BoardScreen extends Screen {
     static final int TOP=47,FOOT=19,LEFT=148;
     static final String[] units={"s","m","h","t"};
     static final double[] multipliers={1,60,3600,.05};
+    static final String[] zeroFlowLabels={"零流:显示","零流:淡化","零流:隐藏"};
     static BoardScreen instance;
     static void open(String recipe){
         if(instance==null)instance=new BoardScreen();
         BoardScreen b=instance;
+        b.returnScreen=null;
+        b.pendingOpenBom=false;
         b.closePanel();
         Minecraft.m_91087_().m_91152_(b);
         if(b.state==null)b.action("view");
         if(recipe!=null)b.action("add",recipe);
     }
+    static void openOrderFromTerminal(Screen terminal){
+        if(instance==null)instance=new BoardScreen();
+        BoardScreen b=instance;
+        b.returnScreen=terminal;
+        b.closePanel();
+        Minecraft.m_91087_().m_91152_(b);
+        if(b.state==null){
+            b.pendingOpenBom=true;
+            b.action("view");
+        }else{
+            b.bom();
+        }
+    }
     private BoardScreen(){super(Component.m_237113_("GTL 产线规划器"));}
     public boolean m_7043_(){return false;}
-    public void m_7379_(){closePanel();f_96541_.m_91152_(null);}
+    public void m_7379_(){
+        closePanel();
+        Session.flushAsync();
+        Screen next=returnScreen;
+        returnScreen=null;
+        pendingOpenBom=false;
+        f_96541_.m_91152_(next);
+    }
     public void m_7861_(){pan.stopPan();drag=null;link=null;}
     protected void m_7856_(){
         int scale=12;
@@ -41,7 +64,7 @@ public final class BoardScreen extends Screen {
         viewport=new BoardViewportTransform(12,scale,f_96543_*12,f_96544_*12);
         w=viewport.getVirtualWidth();h=viewport.getVirtualHeight();
         if(input!=null)closePanel();
-        if(state!=null)fit();
+        if(state!=null&&!hasViewport)fit();
     }
     BoardViewportTransform viewport;
     final CanvasPanZoomHandler pan=new CanvasPanZoomHandler();
@@ -50,6 +73,9 @@ public final class BoardScreen extends Screen {
     final List<Hit> hits=new ArrayList<>();
     final LinkedHashMap<String,Box> boxes=new LinkedHashMap<>();
     final Set<String> selected=new LinkedHashSet<>();
+    final Set<String> upstreamNodes=new HashSet<>();
+    final Set<String> downstreamNodes=new HashSet<>();
+    final Map<String,Set<String>> materialNodes=new HashMap<>();
     final List<Row> rows=new ArrayList<>();
     record Hit(int x,int y,int w,int h,String tip,Runnable left,Runnable right,String key,String node,boolean output){
         boolean contains(double a,double b){return a>=x&&a<x+w&&b>=y&&b<y+h;}
@@ -62,24 +88,29 @@ public final class BoardScreen extends Screen {
         Box(JsonObject node,JsonObject state){
             n=node;id=s(n,"id");d=o(n,"data");info=o(o(state,"detail"),id);z=o(o(o(state,"solve"),"nodes"),id);
             x=(int)Math.round(num(o(n,"position"),"x")*.5); y=(int)Math.round(num(o(n,"position"),"y")*.5);
-            height=s(d,"nodeType").equals("note")?63:yes(d,"collapsed")?34:44+Math.max(arr(info,"input").size(),arr(info,"output").size())*14;
+            boolean machine=s(d,"nodeType").equals("machine");
+            int base=machine?67:44;
+            height=s(d,"nodeType").equals("note")?63:yes(d,"collapsed")?34:base+Math.max(arr(info,"input").size(),arr(info,"output").size())*14;
         }
+        int portTop(){return s(d,"nodeType").equals("machine")?58:35;}
         int portY(boolean output,String key){
             int i=0;
             for(var k:arr(info,output?"output":"input")){if(k.getAsString().equals(key))break;i++;}
-            return y+(yes(d,"collapsed")?22:41+14*i);
+            return y+(yes(d,"collapsed")?22:portTop()+6+14*i);
         }
     }
     GuiGraphics g;
-    int w,h,mx,my,unit,overviewScroll,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
+    int w,h,mx,my,unit,zeroFlowMode=1,overviewScroll,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
     long until,revision;
     double px,py,zoom=1,dx,dy;
     JsonObject state,plan,solve;
-    String message="",title,drag,hoverKey="",hoverWire="",filter="",tip="";
+    String message="",title,drag,hoverKey="",lastHoverKey="",hoverWire="",filter="",tip="";
+    WireSpatialIndex.IndexedWire hoverWireObj;
     Hit link;
     EditBox input;
     Consumer<String> submit;
-    boolean showLeft=true,moved;
+    Screen returnScreen;
+    boolean showLeft=true,moved,wiresDirty=true,adjacencyDirty=true,hasViewport,pendingOpenBom;
     static JsonObject o(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonObject b?b:new JsonObject();}
     static JsonArray arr(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonArray b?b:new JsonArray();}
     static String s(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonPrimitive b?b.getAsString():"";}
@@ -94,12 +125,35 @@ public final class BoardScreen extends Screen {
         if(Math.abs(n)>=1e7||Math.abs(n)<.001)return String.format(Locale.ROOT,"%.3g",n);
         return java.math.BigDecimal.valueOf(n).setScale(3,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
-    String compact(double n){
+    static String compact(double n){
+        boolean neg=n<0;double v=Math.abs(n);
         String[] suffix={"","k","M","G","T","P","E"};int i=0;
-        while(n>=1000&&i<6){n/=1000;i++;}
-        return fmt(Math.round(n*(n>=100?1:10))/(n>=100?1.:10.))+suffix[i];
+        while(v>=1000&&i<6){v/=1000;i++;}
+        return (neg?"-":"")+fmt(Math.round(v*(v>=100?1:10))/(v>=100?1.:10.))+suffix[i];
     }
-    String rate(String k,double v){return k.equals("power")?fmt(v)+" EU/t":fmt(v*multipliers[unit])+(k.startsWith("fluid:")?" L":"")+"/"+units[unit];}
+    static String formatRate(String k,double v,int unitIdx){
+        int u=Math.max(0,Math.min(3,unitIdx));
+        if("power".equals(k))return fmt(v)+" EU/t";
+        boolean fluid="fluid".equals(k)||k.startsWith("fluid:");
+        return fmt(v*multipliers[u])+(fluid?" L":"")+"/"+units[u];
+    }
+    static String formatWireLabel(String k,double v,int unitIdx){
+        int u=Math.max(0,Math.min(3,unitIdx));
+        if("power".equals(k))return (Math.abs(v)>=10000?compact(v):fmt(v))+" EU/t";
+        boolean fluid="fluid".equals(k)||k.startsWith("fluid:");
+        double scaled=v*multipliers[u];
+        String numText=Math.abs(scaled)>=10000?compact(scaled):fmt(scaled);
+        return numText+(fluid?" L":"")+"/"+units[u];
+    }
+    static int blendBg(int fg,float alpha){
+        int br=(BG>>16)&0xff,bg=(BG>>8)&0xff,bb=BG&0xff;
+        int fr=(fg>>16)&0xff,fgc=(fg>>8)&0xff,fb=fg&0xff;
+        int r=Math.round(br+(fr-br)*alpha);
+        int gr=Math.round(bg+(fgc-bg)*alpha);
+        int b=Math.round(bb+(fb-bb)*alpha);
+        return 0xff000000|(r<<16)|(gr<<8)|b;
+    }
+    String rate(String k,double v){return formatRate(k,v,unit);}
     String tier(int n){return arr(state,"tiers").get(Math.max(0,Math.min(14,n))).getAsString();}
     int left(){return showLeft?LEFT:0;}
     int bottom(){return h-FOOT;}
@@ -115,6 +169,7 @@ public final class BoardScreen extends Screen {
     int sy(double y){return (int)Math.round(y*zoom+py);}
     Map<String,Object> center(){return Map.of("x",2*toCanvasX((w+left())/2)-145,"y",2*toCanvasY((bottom()+TOP)/2)-68);}
     void fit(){
+        hasViewport=true;
         if(boxes.isEmpty()){zoom=1;px=left()+15;py=TOP+20;return;}
         int x=1000000,y=x,r=-x,b=-x;
         for(Box n:boxes.values()){x=Math.min(x,n.x);y=Math.min(y,n.y);r=Math.max(r,n.x+n.width);b=Math.max(b,n.y+n.height);}
@@ -123,7 +178,8 @@ public final class BoardScreen extends Screen {
     }
     void focus(String id){
         Box n=boxes.get(id);if(n==null)return;
-        selected.clear();selected.add(id);zoom=1.15;
+        hasViewport=true;
+        selected.clear();selected.add(id);adjacencyDirty=true;zoom=1.15;
         px=(w+left()-(n.x*2+n.width)*zoom)/2;py=(bottom()+TOP-(n.y*2+n.height)*zoom)/2;
         closePanel();
     }
@@ -139,8 +195,10 @@ public final class BoardScreen extends Screen {
             String newest=null;
             for(var n:arr(plan,"nodes")){Box box=new Box(n.getAsJsonObject(),state);boxes.put(box.id,box);newest=box.id;}
             selected.retainAll(boxes.keySet());
+            wiresDirty=true;adjacencyDirty=true;
             if(reset){fit();overviewScroll=0;}
             if(Set.of("add","addStickyNote","addUtilityNode").contains(op)&&newest!=null)focus(newest);
+            if(pendingOpenBom){pendingOpenBom=false;bom();}
             if(v.has("notice"))notice(s(v,"notice"));
             for(Box n:boxes.values())if(n.d.has("recipeId")&&absent(s(n.d,"recipeId"))){
                 notice("方案含客户端未加载的配方，请查看诊断。");break;
@@ -198,15 +256,16 @@ public final class BoardScreen extends Screen {
         button("全图",216,25,34,"适应画布  ·  Home",this::fit);
         button("定位",253,25,34,"查找节点  ·  Ctrl + F",this::find);
         boolean strict=yes(plan,"strictEdges");
-        button(strict?"按连线供料":"AE 全局共享",292,25,79,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
-        button("上限 "+tier(plan.has("maxTier")?(int)num(plan,"maxTier"):14),374,25,70,"选择科技上限",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
-        button("/"+units[unit],447,25,28,"切换速率单位",()->unit=(unit+1)%4);
-        button("诊断 "+arr(solve,"warnings").size(),478,25,52,"求解状态与警告",this::diagnostics);
+        button(strict?"按连线供料":"AE 全局共享",290,25,78,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
+        button("上限 "+tier(plan.has("maxTier")?(int)num(plan,"maxTier"):14),371,25,69,"选择科技上限",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
+        button("/"+units[unit],443,25,27,"切换速率单位 (s / m / h / t)",()->unit=(unit+1)%4);
+        button("诊断 "+arr(solve,"warnings").size(),473,25,51,"求解状态与警告",this::diagnostics);
         boolean collapsed=boxes.values().stream().anyMatch(b->yes(b.d,"collapsed"));
-        button(collapsed?"展开全部":"折叠全部",533,25,53,"切换所有机器卡片",()->action("setAllMachinesCollapsed",!collapsed));
-        if(w>682)text("GTL 1.4.5.5",w-78,29,MUTED);
+        button(collapsed?"展开全部":"折叠全部",527,25,52,"切换所有机器卡片",()->action("setAllMachinesCollapsed",!collapsed));
+        button(zeroFlowLabels[zeroFlowMode],582,25,54,"切换零流量连线显示模式（仅影响显示，不删除连线）",()->zeroFlowMode=(zeroFlowMode+1)%3);
+        if(w>712)text("GTL 1.4.5.5",w-74,29,MUTED);
         fill(0,bottom(),w,h,SURFACE);fill(0,bottom(),w,bottom()+1,BORDER);
-        String status=pending>0?"正在计算…":state==null?"初始化":s(solve,"status").equals("optimal")?"配平完成":s(solve,"status");
+        String status=pending>0?"正在计算与保存…":state==null?"初始化":s(solve,"status").equals("optimal")?"配平完成 · 已自动保存":s(solve,"status")+" · 已自动保存";
         String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     左拖移动   中键平移   滚轮缩放   右键设置   R / U 查 JEI";
         text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
     }
@@ -224,36 +283,178 @@ public final class BoardScreen extends Screen {
         }
         int cap=(bottom()-y-16)/15;
         overviewScroll=Math.min(Math.max(0,lines.size()-cap),Math.max(0,overviewScroll));
-        text("物流  ·  净产出 / 净输入",8,y,MUTED);y+=15;
+        text("物流  ·  净产出 / 净输入 (/"+units[unit]+")",8,y,MUTED);y+=15;
         for(int i=overviewScroll;i<Math.min(lines.size(),overviewScroll+cap);i++,y+=15){
             var row=lines.get(i);String k=s(row,"key");double net=num(row,"netPerSec");
             if(Math.abs(net)<1e-7)net=0;
-            String value=(net>0?"+":"")+fmt(net*multipliers[unit]);
+            double scaled=k.equals("power")?net:net*multipliers[unit];
+            String numStr=Math.abs(scaled)>=10000?compact(scaled):fmt(scaled);
+            String value=(scaled>0?"+":"")+numStr+(k.startsWith("fluid:")?"L":"");
             int c=num(row,"deficit")>0?RED:net>0?TEAL:net<0?GOLD:MUTED;
             String full=name(k)+"  "+rate(k,net)+"\n生产 "+rate(k,num(row,"producedPerSec"))+"    消耗 "+rate(k,num(row,"consumedPerSec"))+"\n点击设定目标 / 供料策略";
             if(hit(3,y-2,LEFT-6,14,full,()->resource(k,null,false),()->recipes(k,false,null),k,null,false).contains(mx,my))fill(4,y-2,LEFT-4,y+12,CARD);
             icon(k,7,y);text(cut(name(k),73),20,y+1,c);text(cut(value,48),95,y+1,c);
         }
     }
-    void segment(int x,int y,int a,int b,int c){
-        if(x==a||y==b){fill(Math.min(x,a),Math.min(y,b),Math.max(x,a)+1,Math.max(y,b)+1,c);return;}
+    void segment(int x,int y,int a,int b,int c,int thickness){
+        int half=thickness/2;
+        if(x==a||y==b){
+            fill(Math.min(x,a)-half,Math.min(y,b)-half,Math.max(x,a)+thickness-half,Math.max(y,b)+thickness-half,c);
+            return;
+        }
         var pose=g.m_280168_();pose.m_85836_();pose.m_85837_(x+.5,y+.5,0);
         pose.m_252781_(new org.joml.Quaternionf().rotationZ((float)Math.atan2(b-y,a-x)));
-        pose.m_85837_(0,-.5,0);fill(0,0,(int)Math.ceil(Math.hypot(b-y,a-x))+1,1,c);pose.m_85849_();
+        pose.m_85837_(0,-thickness*.5,0);fill(0,0,(int)Math.ceil(Math.hypot(b-y,a-x))+1,thickness,c);pose.m_85849_();
     }
-    void curve(float x,float y,float a,float b,int c,boolean cycle){
+    void curve(float x,float y,float a,float b,int c,boolean cycle,int thickness){
         float[] cp=new float[4];ConnectionRenderer.computeControlPoints(x,y,a,b,1,-1,cp);
-        int steps=Math.min(90,Math.max(16,(int)Math.hypot(a-x,b-y)/4));
+        int steps=Math.min(80,Math.max(14,(int)Math.hypot(a-x,b-y)/5));
         int lastx=(int)x,lasty=(int)y;
         for(int i=1;i<=steps;i++){
             float t=i/(float)steps,q=1-t;
             int xx=Math.round(q*q*q*x+3*q*q*t*cp[0]+3*q*t*t*cp[2]+t*t*t*a);
             int yy=Math.round(q*q*q*y+3*q*q*t*y+3*q*t*t*b+t*t*t*b);
             if(!cycle||i%5<4){
-                segment(lastx,lasty,xx,yy,c);
+                segment(lastx,lasty,xx,yy,c,thickness);
             }
             lastx=xx;lasty=yy;
         }
+    }
+    void drawArrow(int x,int y,int dxDir,int c){
+        int s=dxDir>=0?1:-1;
+        fill(x-s*3,y-2,x-s*2,y+3,c);
+        fill(x-s*2,y-1,x-s,y+2,c);
+        fill(x-s,y,x+1,y+1,c);
+    }
+    static float[] computeReverseRoute(Box a,Box b,float x1,float y1,float x2,float y2,int slot){
+        float stub=12f+(slot%4)*5f;
+        float ex=x1+stub,eu=x2-stub;
+        float lane;
+        if(b.y+b.height+24<=a.y){
+            float gap=a.y-(b.y+b.height);
+            lane=gap>=22?b.y+b.height+8f+Math.min(gap-16f,(slot%4)*4f):Math.min(a.y,b.y)-12f-(slot%6)*5f;
+        }else if(a.y+a.height+24<=b.y){
+            float gap=b.y-(a.y+a.height);
+            lane=gap>=22?a.y+a.height+8f+Math.min(gap-16f,(slot%4)*4f):Math.max(a.y+a.height,b.y+b.height)+12f+(slot%6)*5f;
+        }else if((slot&1)==1&&y1<a.y+a.height*.45f&&y2<b.y+b.height*.45f){
+            lane=Math.min(a.y,b.y)-12f-(slot%6)*5f;
+        }else{
+            lane=Math.max(a.y+a.height,b.y+b.height)+12f+(slot%8)*5f;
+        }
+        return new float[]{x1,y1,ex,y1,ex,lane,eu,lane,eu,y2,x2,y2};
+    }
+    void rebuildWires(){
+        wires.clear();
+        materialNodes.clear();
+        for(Box b:boxes.values()){
+            for(String side:new String[]{"input","output"}){
+                for(var el:arr(b.info,side)){
+                    String mk=el.getAsString();
+                    materialNodes.computeIfAbsent(mk,ignored->new HashSet<>()).add(b.id);
+                }
+            }
+        }
+        JsonObject solvedEdges=o(solve,"edges");
+        int revIndex=0;
+        for(var entry:arr(plan,"edges")){
+            JsonObject e=entry.getAsJsonObject(),d=o(e,"data");
+            String src=s(e,"source"),tgt=s(e,"target");
+            Box a=boxes.get(src),b=boxes.get(tgt);if(a==null||b==null)continue;
+            String id=s(e,"id"),k=s(d,"resourceKind").equals("power")?"power":s(d,"resourceKind")+":"+s(d,"resourceId");
+            float x1=a.x+a.width,y1=a.portY(true,k),x2=b.x,y2=b.portY(false,k);
+            JsonObject res=o(solvedEdges,id);
+            double flow=num(res,"flowPerSec");
+            boolean cycle=yes(d,"isCycle"),bottleneck=yes(res,"isBottleneck");
+            if(x2<x1+8f){
+                int slot=Math.abs(k.hashCode()^revIndex++);
+                float[] pts=computeReverseRoute(a,b,x1,y1,x2,y2,slot);
+                wires.insertPolyline(id,k,src,tgt,flow,cycle,bottleneck,pts);
+            }else{
+                wires.insertBezier(id,k,src,tgt,flow,cycle,bottleneck,x1,y1,x2,y2,1f,-1f);
+            }
+        }
+        wiresDirty=false;
+        adjacencyDirty=true;
+    }
+    void refreshAdjacency(){
+        upstreamNodes.clear();downstreamNodes.clear();
+        if(!selected.isEmpty()){
+            for(var w:wires.allWires()){
+                if(selected.contains(w.target())&&!selected.contains(w.source()))upstreamNodes.add(w.source());
+                if(selected.contains(w.source())&&!selected.contains(w.target()))downstreamNodes.add(w.target());
+            }
+        }
+        adjacencyDirty=false;
+    }
+    boolean isWireVisible(WireSpatialIndex.IndexedWire w){
+        return !(zeroFlowMode==2&&w.flow()<=1e-9);
+    }
+    String nodeTitle(String id){
+        Box b=boxes.get(id);return b==null?id:s(b.info,"name");
+    }
+    String edgeTip(WireSpatialIndex.IndexedWire w){
+        StringBuilder sb=new StringBuilder();
+        sb.append(name(w.key())).append("  ").append(rate(w.key(),w.flow()));
+        if(w.bottleneck())sb.append("  [瓶颈]");
+        if(w.cycle())sb.append("  [回流]");
+        if(w.flow()<=1e-9)sb.append("  [零流量]");
+        sb.append("\n").append(nodeTitle(w.source())).append(" → ").append(nodeTitle(w.target())).append("  ·  右键断开");
+        return sb.toString();
+    }
+    void drawWire(WireSpatialIndex.IndexedWire wire,int c,int thickness,boolean showArrow,int l){
+        if(wire.polyline()){
+            float[] pts=wire.pts();
+            for(int i=0;i+3<pts.length;i+=2){
+                int ax=sx(pts[i]),ay=sy(pts[i+1]),bx=sx(pts[i+2]),by=sy(pts[i+3]);
+                if(Math.max(ax,bx)<l-20||Math.min(ax,bx)>w+20||Math.max(ay,by)<TOP-20||Math.min(ay,by)>bottom()+20)continue;
+                if(i==4&&wire.cycle()){
+                    int lo=Math.max(l-12,Math.min(ax,bx)),hi=Math.min(w+12,Math.max(ax,bx));
+                    int half=thickness/2;
+                    for(int ix=lo;ix<hi;ix+=9)fill(ix,ay-half,Math.min(hi,ix+6),ay+thickness-half,c);
+                }else{
+                    segment(ax,ay,bx,by,c,thickness);
+                }
+            }
+            if(showArrow){
+                int tx=sx(pts[pts.length-2]),ty=sy(pts[pts.length-1]);
+                drawArrow(tx-2,ty,1,c);
+            }
+        }else{
+            int x=sx(wire.x1()),y=sy(wire.y1()),u=sx(wire.x2()),v=sy(wire.y2());
+            if(Math.max(x,u)<l-80||Math.min(x,u)>w+80||Math.max(y,v)<TOP-40||Math.min(y,v)>bottom()+40)return;
+            curve(x,y,u,v,c,wire.cycle(),thickness);
+            if(showArrow)drawArrow(u-3,v,1,c);
+        }
+    }
+    void drawWireLabel(WireSpatialIndex.IndexedWire wire,int c,boolean emphasized){
+        String t=formatWireLabel(wire.key(),wire.flow(),unit);
+        int tw=width(t);
+        int mid,ly;
+        if(wire.polyline()){
+            float[] pts=wire.pts();
+            int x1=sx(pts[4]),x2=sx(pts[6]);
+            if(!emphasized&&Math.abs(x1-x2)<48)return;
+            mid=(x1+x2-tw)/2;
+            ly=sy(pts[5]);
+        }else{
+            int x=sx(wire.x1()),y=sy(wire.y1()),u=sx(wire.x2()),v=sy(wire.y2());
+            if(!emphasized&&Math.abs(u-x)<56)return;
+            mid=(x+u-tw)/2;
+            ly=(y+v)/2;
+        }
+        if(mid+tw<left()||mid>w||ly<TOP||ly>bottom())return;
+        if(emphasized){
+            box(mid-3,ly-6,tw+6,12,c,0xff071019);
+        }else{
+            fill(mid-2,ly-6,mid+tw+2,ly+5,BG);
+        }
+        text(t,mid,ly-4,wire.bottleneck()?RED:c);
+    }
+    boolean isOverBox(double cx,double cy){
+        for(Box b:boxes.values()){
+            if(cx>=b.x&&cx<=b.x+b.width&&cy>=b.y&&cy<=b.y+b.height)return true;
+        }
+        return false;
     }
     void canvas(){
         int l=left();fill(0,0,w,h,BG);
@@ -261,46 +462,74 @@ public final class BoardScreen extends Screen {
         for(int i=(int)(px%gap);i<w;i+=gap)for(int j=(int)(py%gap);j<bottom();j+=gap)fill(i,j,i+1,j+1,0xff243949);
         var pose=g.m_280168_();
         g.m_280588_((int)viewport.toRawX(l),(int)viewport.toRawY(TOP),(int)viewport.toRawX(w),(int)viewport.toRawY(bottom()));
-        wires.clear();hoverWire="";
-        for(var entry:arr(plan,"edges")){
-            JsonObject e=entry.getAsJsonObject(),d=o(e,"data");
-            Box a=boxes.get(s(e,"source")),b=boxes.get(s(e,"target"));if(a==null||b==null)continue;
-            String id=s(e,"id"),k=s(d,"resourceKind").equals("power")?"power":s(d,"resourceKind")+":"+s(d,"resourceId");
-            int x=sx(a.x+a.width),y=sy(a.portY(true,k)),u=sx(b.x),v=sy(b.portY(false,k));
-            if(Math.max(x,u)<l-80||Math.min(x,u)>w+80||Math.max(y,v)<TOP||Math.min(y,v)>bottom())continue;
-            if(u>=x||zoom<=.4)wires.insert(id,x,y,u,v,1,-1);int c=color(k);
-            if(u<x&&zoom>.4){
-                int lane=Math.max(sy(a.y+a.height),sy(b.y+b.height))+9+Math.abs(k.hashCode()%4)*5;
-                if(lane>bottom()-10)lane=Math.min(sy(a.y),sy(b.y))-10;
-                int ex=x+9,eu=u-9;
-                fill(x,y,ex+1,y+1,c);fill(eu,v,u,v+1,c);
-                fill(ex,Math.min(y,lane),ex+1,Math.max(y,lane)+1,c);
-                fill(eu,Math.min(v,lane),eu+1,Math.max(v,lane)+1,c);
-                for(int ix=Math.max(-12,eu);ix<Math.min(w+8,ex);ix+=9)fill(ix,lane,Math.min(ex,ix+6),lane+1,c);
-                if(mx>=eu&&mx<=ex&&Math.abs(my-lane)<4){hoverWire=id;tip=name(k)+"  "+rate(k,num(o(o(solve,"edges"),id),"flowPerSec"))+"  右键断开";}
-                y=v=lane;
-            }else curve(x,y,u,v,c,yes(d,"isCycle"));
-            if(zoom>.72&&Math.abs(u-x)>56){
-                var result=o(o(solve,"edges"),id);
-                String t=fmt(num(result,"flowPerSec")*(k.equals("power")?1:multipliers[unit]));
-                int mid=(x+u-width(t))/2;
-                int ly=(y+v)/2;
-                if(u<x)mid=(int)(u+(x-u)*.25)-width(t)/2;
-                fill(mid-2,ly-6,mid+width(t)+2,ly+5,BG);text(t,mid,ly-4,yes(result,"isBottleneck")?RED:c);
+        if(wiresDirty)rebuildWires();
+        if(adjacencyDirty)refreshAdjacency();
+
+        boolean hasSelection=!selected.isEmpty();
+        final String queryMat=!lastHoverKey.isEmpty()&&!"power".equals(lastHoverKey)?lastHoverKey:"";
+        String activeMat=queryMat;
+
+        hoverWire="";hoverWireObj=null;
+        double cmx=toCanvasX(mx),cmy=toCanvasY(my);
+        if(title==null&&drag==null&&link==null&&!pan.isPanning()&&mx>=l&&my>=TOP&&my<bottom()&&!isOverBox(cmx,cmy)){
+            double pickRadius=Math.min(24.0,Math.max(4.5/zoom,3.0));
+            hoverWireObj=wires.findNearest(
+                cmx,cmy,pickRadius,
+                this::isWireVisible,
+                wire->(hasSelection&&(selected.contains(wire.source())||selected.contains(wire.target())))
+                    ||(!queryMat.isEmpty()&&queryMat.equals(wire.key()))
+            );
+            if(hoverWireObj!=null){
+                hoverWire=hoverWireObj.edge();
+                tip=edgeTip(hoverWireObj);
+                if(activeMat.isEmpty()&&!"power".equals(hoverWireObj.key()))activeMat=hoverWireObj.key();
             }
         }
-        for(var wire:wires.queryCandidates(mx,my,5)){
-            if(ConnectionRenderer.isPointNearBezier(wire.x1(),wire.y1(),wire.x2(),wire.y2(),mx,my,4)){
-                hoverWire=wire.edge();tip="流量 "+fmt(num(o(o(solve,"edges"),hoverWire),"flowPerSec"))+" /s  ·  右键断开";break;
+        boolean anyFocus=hasSelection||!activeMat.isEmpty()||hoverWireObj!=null;
+        List<WireSpatialIndex.IndexedWire> foreground=new ArrayList<>();
+        List<WireSpatialIndex.IndexedWire> labeledBg=new ArrayList<>();
+
+        for(var wire:wires.allWires()){
+            if(!isWireVisible(wire))continue;
+            boolean isHovered=hoverWireObj!=null&&hoverWireObj.edge().equals(wire.edge());
+            boolean isSelEdge=hasSelection&&(selected.contains(wire.source())||selected.contains(wire.target()));
+            boolean isMatEdge=!activeMat.isEmpty()&&activeMat.equals(wire.key());
+            if(isHovered||isSelEdge||isMatEdge){
+                foreground.add(wire);
+                continue;
             }
+            boolean isZero=wire.flow()<=1e-9;
+            int baseColor=wire.bottleneck()?RED:color(wire.key());
+            int drawColor;
+            if(anyFocus)drawColor=blendBg(baseColor,isZero?.13f:.24f);
+            else if(isZero&&zeroFlowMode==1)drawColor=blendBg(baseColor,.20f);
+            else drawColor=baseColor;
+            drawWire(wire,drawColor,1,false,l);
+            if(zoom>.72&&!anyFocus&&(!isZero||zeroFlowMode==0))labeledBg.add(wire);
         }
+        for(var wire:labeledBg)drawWireLabel(wire,color(wire.key()),false);
+
+        for(var wire:foreground){
+            if(hoverWireObj!=null&&hoverWireObj.edge().equals(wire.edge()))continue;
+            boolean isSelEdge=hasSelection&&(selected.contains(wire.source())||selected.contains(wire.target()));
+            int c=wire.bottleneck()?RED:color(wire.key());
+            int thick=(zoom<.35&&!isSelEdge)?1:2;
+            drawWire(wire,c,thick,isSelEdge||zoom>.3,l);
+            if(zoom>.45)drawWireLabel(wire,c,false);
+        }
+        if(hoverWireObj!=null){
+            drawWire(hoverWireObj,color(hoverWireObj.key()),zoom<.35?2:3,true,l);
+            drawWire(hoverWireObj,WHITE,1,false,l);
+            if(zoom>.35)drawWireLabel(hoverWireObj,WHITE,true);
+        }
+
         for(Box b:boxes.values()){
             int x=sx(b.x),y=sy(b.y),a=sx(b.x+b.width)-x,height=sy(b.y+b.height)-y;
             if(x>w||x+a<l||y>bottom()||y+height<TOP)continue;
             pose.m_85836_();pose.m_85837_(x,y,0);pose.m_85841_((float)zoom,(float)zoom,1);
-            drawBox(b,x,y,a,height);pose.m_85849_();
+            drawBox(b,x,y,a,height,activeMat,anyFocus);pose.m_85849_();
         }
-        if(link!=null)curve(link.x+link.w,link.y+link.h/2,mx,my,color(link.key),false);
+        if(link!=null)curve(link.x+link.w,link.y+link.h/2,mx,my,color(link.key),false,2);
         if(boxes.isEmpty()){
             int x=(w+l)/2,y=(bottom()+TOP)/2;
             String line=state==null?(pending>0?"正在建立 59,131 条 GTL 配方索引…":"加载失败，请查看底部信息"):"按 F 搜索物品，或在 JEI 配方页点击加入规划";
@@ -311,24 +540,58 @@ public final class BoardScreen extends Screen {
         g.m_280618_();
     }
     void poseMini(String id,int height){
-        var p=g.m_280168_();p.m_85836_();p.m_85837_(64,Math.max(16,height/2-16),0);p.m_85841_(3.4f,3.4f,1);icon(id,0,0);p.m_85849_();
+        MultiblockThumb.renderThumbnail(g,id,53,Math.max(15,height/2-34),64);
     }
-    void drawBox(Box b,int x,int y,int a,int height){
+    void drawBox(Box b,int x,int y,int a,int height,String activeMat,boolean anyFocus){
         JsonObject d=b.d,z=b.z,info=b.info,ph=o(z,"physics");
         boolean machine=s(d,"nodeType").equals("machine"),note=s(d,"nodeType").equals("note");
         int accent=note?switch(s(d,"color")){case "cyan"->BLUE;case "rose"->RED;case "emerald"->TEAL;case "violet"->0xffc3a5ff;default->GOLD;}:machine&&!yes(ph,"valid")?RED:TEAL;
-        box(0,0,b.width,b.height,selected.contains(b.id)?WHITE:BORDER,CARD);
+        boolean isSel=selected.contains(b.id);
+        boolean isUp=upstreamNodes.contains(b.id);
+        boolean isDown=downstreamNodes.contains(b.id);
+        boolean isMatNode=!activeMat.isEmpty()&&materialNodes.getOrDefault(activeMat,Set.of()).contains(b.id);
+        int borderColor=isSel?WHITE:isUp?GOLD:isDown?TEAL:isMatNode?color(activeMat):anyFocus?0xff213646:BORDER;
+        box(0,0,b.width,b.height,borderColor,CARD);
+        if(isSel||isUp||isDown){
+            fill(0,0,b.width,2,borderColor);fill(0,b.height-2,b.width,b.height,borderColor);
+            fill(0,0,2,b.height,borderColor);fill(b.width-2,0,b.width,b.height,borderColor);
+        }
         fill(1,1,b.width-1,18,0xff214054);fill(1,1,3,18,accent);
         String title=s(info,"name"),summary=machine?"×"+fmt(num(z,"ceilMachineCount")):"";
-        String help=title+(note?"\n"+s(d,"body"):"")+(machine?"\n"+s(d,"recipeId")+"\n"+s(z,"statusMessage")+" "+s(ph,"error"):"")+"\n右键设置  ·  拖动卡片";
+        String hatchTip="";
+        if(machine&&yes(info,"multi")){
+            StringBuilder ht=new StringBuilder();
+            int ec=(int)num(d,"energyHatchCount"),lc=(int)num(d,"laserHatchCount"),mc=(int)num(d,"maintenanceHatchCount"),cc=(int)num(d,"coilCount");
+            if(ec>0&&!s(d,"energyHatchId").isEmpty())ht.append("\n能源仓: ").append(s(info,"energyHatchName")).append(" ×").append(ec);
+            if(lc>0&&!s(d,"laserHatchId").isEmpty())ht.append("\n激光仓: ").append(s(info,"laserHatchName")).append(" ×").append(lc);
+            if(mc>0&&!s(d,"maintenanceHatchId").isEmpty())ht.append("\n维护仓: ").append(s(info,"maintenanceHatchName")).append(" ×").append(mc);
+            if(yes(info,"supportsCoil")&&!s(info,"coilName").isEmpty()){
+                ht.append("\n线圈: ").append(s(info,"coilName")).append(" ").append((int)num(info,"coilTemp")).append("K");
+                if(cc>0)ht.append(" ×").append(cc);
+            }
+            String dims=MultiblockThumb.sizeSummary(s(d,"machineId"));
+            if(!dims.isEmpty())ht.append("\n多方块尺寸: ").append(dims);
+            hatchTip=ht.toString();
+        }
+        String help=title+(note?"\n"+s(d,"body"):"")+(machine?"\n"+s(d,"recipeId")+hatchTip+"\n"+s(z,"statusMessage")+" "+s(ph,"error"):"")+"\n右键设置 / 配仓  ·  拖动卡片";
         Hit card=hit(x,y,a,height,help,null,()->configure(b),null,b.id,false);
         if(zoom<.35){
-            fill(5,6,b.width-6,12,accent);
+            fill(5,5,b.width-5,13,accent);
             if(machine){
                 poseMini(s(d,"machineId"),b.height);
-                for(boolean out:new boolean[]{true,false}){int yi=26;for(var key:arr(info,out?"output":"input")){
+                for(boolean out:new boolean[]{true,false}){int yi=22;for(var key:arr(info,out?"output":"input")){
                     int xx=out?143:6;fill(xx,yi,xx+20,yi+6,color(key.getAsString()));yi+=12;
                 }}
+                double cnt=num(z,"ceilMachineCount");
+                String badge="×"+fmt(cnt);
+                int bc=cnt>0?TEAL:MUTED;
+                var p=g.m_280168_();p.m_85836_();
+                float s2=2.1f;
+                int bw=width(badge);
+                p.m_85837_((b.width-bw*s2)*.5,b.height-22,0);p.m_85841_(s2,s2,1);
+                fill(-2,-1,bw+2,9,0xff0b141f);
+                text(badge,0,0,bc);
+                p.m_85849_();
             }return;
         }
         if(machine)icon(s(d,"machineId"),6,4);
@@ -342,21 +605,60 @@ public final class BoardScreen extends Screen {
         }
         if(machine){
             text(cut(summary,39),130,5,accent);
-            String spec=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A  ×"+fmt(num(ph,"totalParallel"))+"   "+fmt(num(ph,"actualDuration"))+"t  "+fmt(num(ph,"actualEUt"))+" EU/t";
-            text(cut(yes(ph,"valid")?spec:s(ph,"error"),159),6,22,yes(ph,"valid")?MUTED:RED);
+            if(yes(d,"collapsed")){
+                String spec=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A  ×"+fmt(num(ph,"totalParallel"))+"   "+fmt(num(ph,"actualDuration"))+"t  "+fmt(num(ph,"actualEUt"))+" EU/t";
+                text(cut(yes(ph,"valid")?spec:s(ph,"error"),159),6,22,yes(ph,"valid")?MUTED:RED);
+                return;
+            }
+            // Expanded machine card: 36x36 visual preview (singleblock 3D icon or multiblock local formed 3x3x3 cluster)
+            box(5,20,36,36,BORDER,0xff0d1b28);
+            MultiblockThumb.renderThumbnail(g,s(d,"machineId"),6,21,34);
+            String line1=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A   并行 ×"+fmt(num(ph,"totalParallel"));
+            String line2=yes(ph,"valid")?fmt(num(ph,"actualDuration"))+"t   "+fmt(num(ph,"actualEUt"))+" EU/t":s(ph,"error");
+            text(cut(line1,121),45,21,WHITE);
+            text(cut(line2,121),45,32,yes(ph,"valid")?MUTED:RED);
+            if(yes(info,"multi")){
+                int hx=45;
+                int ec=(int)num(d,"energyHatchCount"),lc=(int)num(d,"laserHatchCount"),mc=(int)num(d,"maintenanceHatchCount"),cc=(int)num(d,"coilCount");
+                boolean anyHatch=false;
+                if(ec>0&&!s(d,"energyHatchId").isEmpty()){
+                    icon(s(d,"energyHatchId"),hx,43);text("×"+ec,hx+11,44,GOLD);hx+=27;anyHatch=true;
+                }
+                if(lc>0&&!s(d,"laserHatchId").isEmpty()){
+                    icon(s(d,"laserHatchId"),hx,43);text("×"+lc,hx+11,44,BLUE);hx+=27;anyHatch=true;
+                }
+                if(mc>0&&!s(d,"maintenanceHatchId").isEmpty()){
+                    icon(s(d,"maintenanceHatchId"),hx,43);text("×"+mc,hx+11,44,TEAL);hx+=27;anyHatch=true;
+                }
+                if(yes(info,"supportsCoil")&&!s(info,"coilItemId").isEmpty()&&hx<142){
+                    icon(s(info,"coilItemId"),hx,43);
+                    String ctag=cc>0?"×"+cc:((int)num(info,"coilTemp")+"K");
+                    text(cut(ctag,166-hx-11),hx+11,44,0xffff9e5e);
+                    anyHatch=true;
+                }
+                if(!anyHatch){
+                    String dims=MultiblockThumb.sizeSummary(s(d,"machineId"));
+                    text(cut("多方块"+(dims.isEmpty()?"":" "+dims)+" · 右键配仓",121),45,44,MUTED);
+                }
+            }else{
+                text("单方块机器",45,44,MUTED);
+            }
         }else text(cut(rate(s(d,"resourceKind"),num(d,"ratePerSec")),156),7,22,TEAL);
         if(yes(d,"collapsed"))return;
-        fill(85,35,86,b.height-4,BORDER);
+        int pTop=b.portTop();
+        fill(85,pTop,86,b.height-4,BORDER);
         for(boolean out:new boolean[]{false,true}){
             int row=0;
             for(var item:arr(info,out?"output":"input")){
-                String k=item.getAsString();int yy=35+14*row++,xx=out?89:4;
+                String k=item.getAsString();int yy=pTop+14*row++,xx=out?89:4;
                 double value=machine?(k.equals("power")?num(z,out?"totalGeneratedEUt":"totalEUt"):num(o(z,out?"outputRates":"inputRates"),k)):num(d,"ratePerSec");
                 double displayed=value*(k.equals("power")?1:multipliers[unit]);
                 String valueText=fmt(displayed);
                 if(width(valueText)>29&&displayed>1)valueText=compact(displayed);
                 String label=name(k);
                 int col=color(k);
+                boolean portHot=!activeMat.isEmpty()&&activeMat.equals(k);
+                if(portHot)fill(xx,yy,xx+80,yy+13,0xff224659);
                 fill(out?168:0,yy+3,out?171:3,yy+10,col);
                 icon(k,xx+1,yy+1);text(cut(label,36),xx+13,yy+2,WHITE);text(cut(valueText,29),xx+50,yy+2,col);
                 String detail=label+"  "+rate(k,value)+"\n"+k+"\n左键展开工艺   右键设定目标   R / U 查 JEI"+(out?"\n拖至同物料输入端口建立连线":"");
@@ -366,6 +668,7 @@ public final class BoardScreen extends Screen {
         }
     }
     public void m_88315_(GuiGraphics graphics,int mouseX,int mouseY,float frame){
+        MultiblockThumb.processPendingBakes();
         g=graphics;hits.clear();tip="";hoverKey="";
         mx=(int)viewport.toVirtualX(mouseX);my=(int)viewport.toVirtualY(mouseY);
         var pose=g.m_280168_();pose.m_85836_();float scale=viewport.getRenderScale();pose.m_85841_(scale,scale,1);
@@ -375,7 +678,8 @@ public final class BoardScreen extends Screen {
         else {text("GTL    /    产线规划器",12,12,TEAL);text(cut(message,w-24),12,h-18,GOLD);button("×",w-30,6,22,"返回",this::m_7379_);}
         if(title!=null){hits.clear();tip="";panel(frame);}
         Hit t=at(mx,my);
-        if(t!=null){tip=t.tip;hoverKey=t.key==null?"":t.key;}
+        if(t!=null){tip=t.tip;hoverKey=t.key==null?"":t.key;hoverWire="";hoverWireObj=null;}
+        lastHoverKey=hoverKey;
         if(!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&input==null){
             List<String> lines=new ArrayList<>();int max=Math.min(340,w-22);
             for(String line:tip.split("\n")){
@@ -541,12 +845,27 @@ public final class BoardScreen extends Screen {
                 row("返回设置",()->configure(b));
             },null);
             row("更换机型    "+s(d,"machineId"),()->machines(s(d,"recipeId"),b,null,false));
+            if(yes(b.info,"multi")){
+                int ec=(int)num(d,"energyHatchCount"),lc=(int)num(d,"laserHatchCount"),mc=(int)num(d,"maintenanceHatchCount");
+                String eLabel=ec>0&&!s(d,"energyHatchId").isEmpty()?s(b.info,"energyHatchName")+" ×"+ec:"未配置";
+                String lLabel=lc>0&&!s(d,"laserHatchId").isEmpty()?s(b.info,"laserHatchName")+" ×"+lc:"未配置";
+                String mLabel=mc>0&&!s(d,"maintenanceHatchId").isEmpty()?s(b.info,"maintenanceHatchName")+" ×"+mc:"未配置";
+                row("能源仓 (0~2)    "+eLabel,GOLD,"选择能源仓型号与数量（最多 2 个），计入清单与一键下单",()->hatchPicker(b,"energy",2,true),ec>0?s(d,"energyHatchId"):null);
+                row("激光仓 (0~1)    "+lLabel,BLUE,"选择激光靶仓型号与数量（最多 1 个），计入清单与一键下单",()->hatchPicker(b,"laser",1,true),lc>0?s(d,"laserHatchId"):null);
+                row("维护仓 (0~1)    "+mLabel,TEAL,"选择维护仓型号（最多 1 个），计入清单与一键下单",()->hatchPicker(b,"maintenance",1,false),mc>0?s(d,"maintenanceHatchId"):null);
+                if(yes(b.info,"supportsCoil")){
+                    int cc=(int)num(d,"coilCount");
+                    String cLabel=s(b.info,"coilName")+" "+(int)num(b.info,"coilTemp")+"K"+(cc>0?"  ×"+cc:"（未计入清单）");
+                    row("线圈    "+cLabel,0xffff9e5e,"选择线圈等级（影响效率、耗电、并行与炉温）及单机线圈块数",()->coilPicker(b),s(b.info,"coilItemId"));
+                }
+                row("一键按当前电压自动配齐仓室与线圈",TEAL,"按当前电压与结构自动填入默认能源/激光仓、维护仓与线圈块数",()->action("autoFillHatches",b.id,MultiblockThumb.knownCoilCounts()),null);
+            }
             if(!yes(b.info,"fixed")){
                 row("电压等级    "+tier((int)num(d,"voltageTier")),()->choose("电压等级",arr(state,"tiers"),true,v->patch(b,"voltageTier",v)));
                 row("输入安培    "+s(d,"amps")+" A",()->choose("能源 / 激光仓安培",arr(state,"amps"),false,v->patch(b,"amps",v)));
                 row("并行上限    "+s(d,"parallelLimit"),()->choose("并行上限",arr(state,"parallel"),false,v->patch(b,"parallelLimit",v)));
             }
-            row("线圈    "+arr(state,"coils").get((int)num(d,"coilIndex")).getAsString(),()->choose("选择线圈",arr(state,"coils"),true,v->patch(b,"coilIndex",v)));
+            if(!yes(b.info,"multi")&&yes(b.info,"supportsCoil"))row("线圈    "+arr(state,"coils").get((int)num(d,"coilIndex")).getAsString(),()->coilPicker(b));
             row("锁定台数    "+(s(d,"pinnedCount").isEmpty()?"自动":s(d,"pinnedCount")),()->number("锁定机器台数  (0 解锁)",num(d,"pinnedCount"),n->patch(b,"pinnedCount",n==0?null:n)));
             row("超频模式    "+s(d,"ocModeOverride"),()->choose("超频模式",new String[]{"auto","standard","perfect","none"},v->patch(b,"ocModeOverride",v)));
             row("Subtick    "+(yes(d,"subtickEnabled")?"开":"关"),()->patch(b,"subtickEnabled",!yes(d,"subtickEnabled")));
@@ -564,10 +883,115 @@ public final class BoardScreen extends Screen {
             row("内容    "+s(d,"body"),()->ask("便签内容",s(d,"body"),v->patch(b,"body",v)));
             row("颜色",()->choose("便签颜色",new String[]{"amber","cyan","emerald","rose","violet"},v->patch(b,"color",v)));
         }else{
-            row("速率 /s 或功率 EU/t    "+s(d,"ratePerSec"),()->number("速率 /s 或功率 EU/t",num(d,"ratePerSec"),v->patch(b,"ratePerSec",v)));
+            String rk=s(d,"resourceKind");
+            if("power".equals(rk)){
+                row("功率    "+rate("power",num(d,"ratePerSec")),()->number("功率 EU/t",num(d,"ratePerSec"),v->patch(b,"ratePerSec",v)));
+            }else{
+                double cur=num(d,"ratePerSec")*multipliers[unit];
+                row("速率    "+rate(rk,num(d,"ratePerSec")),()->number("速率 "+(rk.equals("fluid")?"L/":"/")+units[unit],cur,v->patch(b,"ratePerSec",v/multipliers[unit])));
+            }
             row("名称",()->ask("名称",s(d,"label"),v->patch(b,"label",v)));
         }
         row("删除节点",RED,"可用 Ctrl + Z 撤销",()->action("deleteNode",b.id),null);
+    }
+    void hatchPicker(Box b,String cat,int maxCount,boolean filterByTier){
+        int curTier=(int)num(b.d,"voltageTier");
+        Object tierArg=(filterByTier&&!"maintenance".equals(cat))?Integer.valueOf(curTier):null;
+        String catName="energy".equals(cat)?"能源仓":"laser".equals(cat)?"激光仓":"维护仓";
+        query(v->{
+            menu("选择"+catName+" (最多 "+maxCount+" 个)   /   "+s(b.info,"name"));
+            String curId=s(b.d,cat+"HatchId");
+            int curCnt=(int)num(b.d,cat+"HatchCount");
+            if(curCnt>0){
+                row("清除已选"+catName+"（设为 0 个）",RED,"从清单中移除此机器的"+catName,()->action("setHatch",b.id,cat,null,0,false),null);
+                if(maxCount==2&&!curId.isEmpty()){
+                    int altCnt=curCnt==2?1:2;
+                    row("保持当前型号，数量改为 ×"+altCnt,TEAL,"",()->action("setHatch",b.id,cat,curId,altCnt,false),curId);
+                }
+            }
+            if(!"maintenance".equals(cat)){
+                if(filterByTier)row("显示全部电压等级的"+catName+"（当前仅显示 "+tier(curTier)+"）",GOLD,"",()->hatchPicker(b,cat,maxCount,false),null);
+                else row("仅显示当前电压等级 "+tier(curTier)+" 的"+catName,GOLD,"",()->hatchPicker(b,cat,maxCount,true),null);
+            }
+            for(var entry:arr(v,"rows")){
+                JsonObject h=entry.getAsJsonObject();
+                String hid=s(h,"id"),hname=s(h,"name");
+                boolean wireless=yes(h,"wireless");
+                String tag=wireless?"[无线] ":"";
+                String label=tag+hname+"    "+hid;
+                Runnable pick=()->{
+                    if(maxCount==2){
+                        menu(hname+"   /   选择数量");
+                        row("安装 1 个（同步电压/安培并计入清单）",TEAL,"",()->action("setHatch",b.id,cat,hid,1,true),hid);
+                        row("安装 2 个（同步电压/安培并计入清单）",TEAL,"",()->action("setHatch",b.id,cat,hid,2,true),hid);
+                        row("安装 1 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,1,false),hid);
+                        row("安装 2 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,2,false),hid);
+                        row("返回"+catName+"列表",()->hatchPicker(b,cat,maxCount,filterByTier));
+                    }else if("laser".equals(cat)){
+                        menu(hname+"   /   应用方式");
+                        row("安装 1 个（同步激光电压/安培并计入清单）",BLUE,"",()->action("setHatch",b.id,cat,hid,1,true),hid);
+                        row("安装 1 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,1,false),hid);
+                        row("返回激光仓列表",()->hatchPicker(b,cat,maxCount,filterByTier));
+                    }else{
+                        action("setHatch",b.id,cat,hid,1,false);
+                    }
+                };
+                row(label,hid.equals(curId)?TEAL:WHITE,hid,pick,hid);
+            }
+            row("返回节点设置",()->configure(b));
+        },"hatches",cat,tierArg);
+    }
+    void coilPicker(Box b){
+        query(v->{
+            int curIdx=(int)num(b.d,"coilIndex");
+            int curCnt=(int)num(b.d,"coilCount");
+            int liveCnt=MultiblockThumb.coilBlockCount(s(b.d,"machineId"));
+            int suggested=liveCnt>0?liveCnt:(int)num(v,"defaultCoilCount");
+            if(suggested<=0)suggested=16;
+            final int recCnt=suggested;
+            menu("选择线圈与效率对比   /   "+s(b.info,"name"));
+            if(curCnt>0){
+                row("当前已计入清单 ×"+curCnt+" 块（点击修改单机线圈块数，0 取消）",GOLD,"",
+                    ()->number("单机线圈块数（建议 "+recCnt+"，0 不计入清单）",curCnt,n->action("setCoil",b.id,curIdx,(int)Math.round(n))),s(b.info,"coilItemId"));
+            }else{
+                row("将当前线圈计入清单（推荐结构数 ×"+recCnt+" 块）",TEAL,"",
+                    ()->action("setCoil",b.id,curIdx,recCnt),s(b.info,"coilItemId"));
+            }
+            for(var entry:arr(v,"rows")){
+                JsonObject c=entry.getAsJsonObject();
+                int idx=(int)num(c,"index");
+                String itemId=s(c,"itemId"),cname=s(c,"name");
+                int temp=(int)num(c,"temperature");
+                boolean valid=yes(c,"valid"),isCur=yes(c,"current");
+                String eff;
+                if(!valid){
+                    eff=s(c,"error").isEmpty()?"不可用":s(c,"error");
+                }else{
+                    int sp=(int)num(c,"speedPct"),ep=(int)num(c,"euPct");
+                    StringBuilder sb=new StringBuilder();
+                    sb.append(fmt(num(c,"actualDuration"))).append("t · ").append(fmt(num(c,"actualEUt"))).append(" EU/t");
+                    if(num(c,"totalParallel")>1)sb.append(" · ×").append(fmt(num(c,"totalParallel")));
+                    if(sp!=0)sb.append(" · 效率 ").append(sp>0?"+":"").append(sp).append("%");
+                    if(ep!=0)sb.append(" · 耗电 ").append(ep>0?"+":"").append(ep).append("%");
+                    eff=sb.toString();
+                }
+                String label=(isCur?"● ":"  ")+cname+" "+temp+"K    "+eff;
+                int col=!valid?RED:isCur?TEAL:WHITE;
+                String tipText=cname+" ("+temp+"K)\n"+itemId+"\n"+eff+"\n点击选择此线圈并设置单机块数";
+                Runnable pick=()->{
+                    int targetCnt=curCnt>0?curCnt:recCnt;
+                    menu(cname+" "+temp+"K   /   应用方式");
+                    info(eff);
+                    row("应用并计入清单 ×"+targetCnt+" 块（推荐 "+recCnt+" 块）",TEAL,"同步更新计算效率、建造清单与 AE2 下单",()->action("setCoil",b.id,idx,targetCnt),itemId);
+                    if(targetCnt!=recCnt)row("应用并按结构数量计入 ×"+recCnt+" 块",GOLD,"",()->action("setCoil",b.id,idx,recCnt),itemId);
+                    row("应用并自定义单机线圈块数…",WHITE,"",()->number("单机线圈块数",targetCnt,n->action("setCoil",b.id,idx,(int)Math.round(n))),itemId);
+                    row("仅切换线圈计算效率（不计入清单，0 块）",MUTED,"",()->action("setCoil",b.id,idx,0),itemId);
+                    row("返回线圈列表",()->coilPicker(b));
+                };
+                row(label,col,tipText,pick,itemId);
+            }
+            row("返回节点设置",()->configure(b));
+        },"coils",b.id);
     }
     void special(Box b){
         menu("专用参数   /   仅对应机型生效");
@@ -635,12 +1059,57 @@ public final class BoardScreen extends Screen {
         }
     }
     void bom(){
-        menu("建造清单   /   实际台数 "+fmt(num(solve,"totalMachineCount")));
+        JsonArray bomItems=arr(state,"bomItems");
+        List<Ae2OrderBridge.OrderEntry> orderEntries=Ae2OrderBridge.collectOrderEntries(bomItems);
+        int maxSlots=Ae2OrderBridge.maxInputSlots();
+        int totalPages=Math.max(1,(orderEntries.size()+maxSlots-1)/maxSlots);
+        menu("建造与仓室清单   /   机器 "+fmt(num(solve,"totalMachineCount"))+" 台 · 共 "+orderEntries.size()+" 种物品");
         StringBuilder list=new StringBuilder("# "+s(plan,"name")+"\n");
-        row("复制建造与物料清单",TEAL,"",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");},null);
-        for(var entry:o(state,"bom").entrySet()){String t=entry.getValue()+" × "+entry.getKey();info(t);list.append("- ").append(t).append("\n");}
+        boolean termOpen=Ae2OrderBridge.hasOpenPatternTerminal();
+        if(termOpen&&!orderEntries.isEmpty()){
+            for(int p=0;p<totalPages;p++){
+                final int pageIdx=p;
+                String pageTag=totalPages>1?"（第 "+(p+1)+"/"+totalPages+" 页）":"";
+                row("★ 写入 AE2 假合成书样板（填入终端）"+pageTag,TEAL,
+                    "将所有机器、能源仓、激光仓、维护仓填入处理样板输入，输出为命名订单书",
+                    ()->{
+                        var res=Ae2OrderBridge.fillPatternTerminal(s(plan,"name"),bomItems,pageIdx,false);
+                        notice(res.message());
+                        if(res.ok()&&returnScreen!=null)m_7379_();
+                    },"minecraft:written_book");
+                row("★ 一键填入并直接编码 AE2 订单样板"+pageTag,GOLD,
+                    "填入处理样板后立即触发编码（需在终端放入空白样板）",
+                    ()->{
+                        var res=Ae2OrderBridge.fillPatternTerminal(s(plan,"name"),bomItems,pageIdx,true);
+                        notice(res.message());
+                        if(res.ok()&&returnScreen!=null)m_7379_();
+                    },"minecraft:written_book");
+            }
+        }else{
+            info("AE2 一键下单：打开 ME 样板编码终端后点击左侧「GTL订单」即可写入假合成书样板");
+        }
+        row("一键为所有未配仓多方块自动补全默认仓室与线圈",BLUE,"按各多方块电压/结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->{pendingOpenBom=true;action("autoFillHatches",null,MultiblockThumb.knownCoilCounts());},null);
+        row("复制完整建造与仓室清单",TEAL,"",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");},null);
+
+        String[][] cats={{"machine","机器本体"},{"energy","能源仓"},{"laser","激光仓"},{"maintenance","维护仓"},{"coil","线圈"}};
+        for(String[] cat:cats){
+            List<JsonObject> group=new ArrayList<>();
+            for(var el:bomItems){
+                JsonObject it=el.getAsJsonObject();
+                if(cat[0].equals(s(it,"category")))group.add(it);
+            }
+            if(group.isEmpty())continue;
+            info("【"+cat[1]+"】");
+            list.append("\n## ").append(cat[1]).append("\n");
+            int col="energy".equals(cat[0])?GOLD:"laser".equals(cat[0])?BLUE:"maintenance".equals(cat[0])?TEAL:"coil".equals(cat[0])?0xffff9e5e:WHITE;
+            for(JsonObject it:group){
+                String iid=s(it,"id"),t=it.get("count").getAsLong()+" × "+s(it,"name");
+                row(t,col,iid,null,iid);
+                list.append("- ").append(t).append(" (`").append(iid).append("`)\n");
+            }
+        }
         for(String side:List.of("netInputs","netOutputs")){
-            String label=side.equals("netInputs")?"净输入":"净输出";info(label);list.append("\n## ").append(label).append("\n");
+            String label=side.equals("netInputs")?"净输入":"净输出";info("【"+label+"】");list.append("\n## ").append(label).append("\n");
             for(var line:arr(solve,side)){var e=line.getAsJsonObject();String k=s(e,"key"),t=name(k)+"   "+rate(k,Math.abs(num(e,"netPerSec")));row(t,color(k),k,()->resource(k,null,false),k);list.append("- ").append(t).append("\n");}
         }
     }
@@ -653,8 +1122,8 @@ public final class BoardScreen extends Screen {
         if(rows.size()==1)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.1.0   /   快捷操作");
-        for(String line:List.of("Ctrl + P 打开规划器。按键可在游戏设置中修改。","JEI 配方右侧的青色按钮将当前工艺加入画布。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","右键物料设目标或外供，右键卡片调整机器和查看计算过程。","拖动输出到同种输入来连线，右键连线断开。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。","B 打开清单。规划库可导入 JSON 文件，或直接拖入游戏窗口。","默认按每秒计速，流体单位 L，电力单位 EU/t。","数据基于 GTL 1.4.5.5 快照。AE 全局共享是计算假设，不读取库存。"))info(line);
+        menu("GTL Planner  0.1.1   /   快捷操作");
+        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","机器卡片自动显示单方块 3D 图或完整的真 3D 成型多方块实机画面。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。","左键输入 / 输出可展开工艺。悬停按 R 或 U 可跳转 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径。","工具栏「零流」按钮可切换零流量连线显示 / 淡化 / 隐藏（不删除连线）。","拖动输出到同种输入来连线，右键连线断开（折线全段均可拾取）。","中键平移，滚轮缩放，Home 查看全图，Ctrl + F 定位节点。","按 Shift 点选多个节点后拖动。Delete 删除，Ctrl + Z / Y 撤销重做。","B 打开建造与仓室清单。速率单位 /s /m /h /t 全局一致，流体标 L，电力始终 EU/t。"))info(line);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -677,15 +1146,16 @@ public final class BoardScreen extends Screen {
                     else if(t.left!=null)t.left.run();
                     return true;
                 }
-                if(m_96638_()&&selected.contains(t.node)){selected.remove(t.node);return true;}
+                if(m_96638_()&&selected.contains(t.node)){selected.remove(t.node);adjacencyDirty=true;return true;}
                 if(!selected.contains(t.node)&&!m_96638_())selected.clear();
-                selected.add(t.node);drag=t.node;moved=false;dx=x;dy=y;return true;
+                selected.add(t.node);adjacencyDirty=true;drag=t.node;moved=false;dx=x;dy=y;return true;
             }
             if(button==0&&t.left!=null){t.left.run();return true;}
         }
         if(x>=left()&&y>=TOP&&y<bottom()){
             if(button==1&&!hoverWire.isEmpty()){action("deleteEdge",hoverWire);return true;}
-            selected.clear();pan.startPan(x,y);
+            if(!selected.isEmpty()){selected.clear();adjacencyDirty=true;}
+            pan.startPan(x,y);
         }
         return true;
     }
@@ -695,7 +1165,10 @@ public final class BoardScreen extends Screen {
         if(drag!=null){
             int vx=(int)Math.round((x-dx)/zoom),vy=(int)Math.round((y-dy)/zoom);
             dx+=vx*zoom;dy+=vy*zoom;moved|=vx!=0||vy!=0;
-            for(String id:selected){Box n=boxes.get(id);if(n!=null){n.x+=vx;n.y+=vy;}}
+            if(vx!=0||vy!=0){
+                for(String id:selected){Box n=boxes.get(id);if(n!=null){n.x+=vx;n.y+=vy;}}
+                wiresDirty=true;
+            }
         }
         return true;
     }

@@ -766,9 +766,9 @@ var GTL = (() => {
          * @param {Object} key
          */
         priority(key2) {
-          var index2 = this._keyIndices[key2];
-          if (index2 !== void 0) {
-            return this._arr[index2].priority;
+          var index = this._keyIndices[key2];
+          if (index !== void 0) {
+            return this._arr[index].priority;
           }
         }
         /**
@@ -794,10 +794,10 @@ var GTL = (() => {
           key2 = String(key2);
           if (!Object.hasOwn(keyIndices, key2)) {
             var arr = this._arr;
-            var index2 = arr.length;
-            keyIndices[key2] = index2;
+            var index = arr.length;
+            keyIndices[key2] = index;
             arr.push({ key: key2, priority });
-            this._decrease(index2);
+            this._decrease(index);
             return true;
           }
           return false;
@@ -820,12 +820,12 @@ var GTL = (() => {
          * @param {Number} priority the new priority for the key
          */
         decrease(key2, priority) {
-          var index2 = this._keyIndices[key2];
-          if (priority > this._arr[index2].priority) {
-            throw new Error("New priority is greater than current priority. Key: " + key2 + " Old: " + this._arr[index2].priority + " New: " + priority);
+          var index = this._keyIndices[key2];
+          if (priority > this._arr[index].priority) {
+            throw new Error("New priority is greater than current priority. Key: " + key2 + " Old: " + this._arr[index].priority + " New: " + priority);
           }
-          this._arr[index2].priority = priority;
-          this._decrease(index2);
+          this._arr[index].priority = priority;
+          this._decrease(index);
         }
         _heapify(i) {
           var arr = this._arr;
@@ -843,17 +843,17 @@ var GTL = (() => {
             }
           }
         }
-        _decrease(index2) {
+        _decrease(index) {
           var arr = this._arr;
-          var priority = arr[index2].priority;
+          var priority = arr[index].priority;
           var parent;
-          while (index2 !== 0) {
-            parent = index2 >> 1;
+          while (index !== 0) {
+            parent = index >> 1;
             if (arr[parent].priority < priority) {
               break;
             }
-            this._swap(index2, parent);
-            index2 = parent;
+            this._swap(index, parent);
+            index = parent;
           }
         }
         _swap(i, j) {
@@ -942,15 +942,15 @@ var GTL = (() => {
     "core/node_modules/@dagrejs/graphlib/lib/alg/tarjan.js"(exports, module) {
       module.exports = tarjan;
       function tarjan(g) {
-        var index2 = 0;
+        var index = 0;
         var stack = [];
         var visited = {};
         var results = [];
         function dfs(v) {
           var entry = visited[v] = {
             onStack: true,
-            lowlink: index2,
-            index: index2++
+            lowlink: index,
+            index: index++
           };
           stack.push(v);
           g.successors(v).forEach(function(w2) {
@@ -2395,15 +2395,15 @@ var GTL = (() => {
         let tree = new Array(treeSize).fill(0);
         let cc = 0;
         southEntries.forEach((entry) => {
-          let index2 = entry.pos + firstIndex;
-          tree[index2] += entry.weight;
+          let index = entry.pos + firstIndex;
+          tree[index] += entry.weight;
           let weightSum = 0;
-          while (index2 > 0) {
-            if (index2 % 2) {
-              weightSum += tree[index2 + 1];
+          while (index > 0) {
+            if (index % 2) {
+              weightSum += tree[index + 1];
             }
-            index2 = index2 - 1 >> 1;
-            tree[index2] += entry.weight;
+            index = index - 1 >> 1;
+            tree[index] += entry.weight;
           }
           cc += entry.weight * weightSum;
         });
@@ -2548,14 +2548,14 @@ var GTL = (() => {
         }
         return result;
       }
-      function consumeUnsortable(vs, unsortable, index2) {
+      function consumeUnsortable(vs, unsortable, index) {
         let last;
-        while (unsortable.length && (last = unsortable[unsortable.length - 1]).i <= index2) {
+        while (unsortable.length && (last = unsortable[unsortable.length - 1]).i <= index) {
           unsortable.pop();
           vs.push(last.vs);
-          index2++;
+          index++;
         }
-        return index2;
+        return index;
       }
       function compareWithBias(bias) {
         return (entryV, entryW) => {
@@ -3529,288 +3529,6 @@ var GTL = (() => {
     }
   });
 
-  // core/node_modules/heap/lib/heap.js
-  var require_heap = __commonJS({
-    "core/node_modules/heap/lib/heap.js"(exports, module) {
-      (function() {
-        var Heap, defaultCmp, floor, heapify, heappop, heappush, heappushpop, heapreplace, insort, min, nlargest, nsmallest, updateItem, _siftdown, _siftup;
-        floor = Math.floor, min = Math.min;
-        defaultCmp = function(x, y) {
-          if (x < y) {
-            return -1;
-          }
-          if (x > y) {
-            return 1;
-          }
-          return 0;
-        };
-        insort = function(a, x, lo, hi, cmp) {
-          var mid;
-          if (lo == null) {
-            lo = 0;
-          }
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          if (lo < 0) {
-            throw new Error("lo must be non-negative");
-          }
-          if (hi == null) {
-            hi = a.length;
-          }
-          while (lo < hi) {
-            mid = floor((lo + hi) / 2);
-            if (cmp(x, a[mid]) < 0) {
-              hi = mid;
-            } else {
-              lo = mid + 1;
-            }
-          }
-          return [].splice.apply(a, [lo, lo - lo].concat(x)), x;
-        };
-        heappush = function(array, item, cmp) {
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          array.push(item);
-          return _siftdown(array, 0, array.length - 1, cmp);
-        };
-        heappop = function(array, cmp) {
-          var lastelt, returnitem;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          lastelt = array.pop();
-          if (array.length) {
-            returnitem = array[0];
-            array[0] = lastelt;
-            _siftup(array, 0, cmp);
-          } else {
-            returnitem = lastelt;
-          }
-          return returnitem;
-        };
-        heapreplace = function(array, item, cmp) {
-          var returnitem;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          returnitem = array[0];
-          array[0] = item;
-          _siftup(array, 0, cmp);
-          return returnitem;
-        };
-        heappushpop = function(array, item, cmp) {
-          var _ref;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          if (array.length && cmp(array[0], item) < 0) {
-            _ref = [array[0], item], item = _ref[0], array[0] = _ref[1];
-            _siftup(array, 0, cmp);
-          }
-          return item;
-        };
-        heapify = function(array, cmp) {
-          var i, _i, _j, _len, _ref, _ref1, _results, _results1;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          _ref1 = (function() {
-            _results1 = [];
-            for (var _j2 = 0, _ref2 = floor(array.length / 2); 0 <= _ref2 ? _j2 < _ref2 : _j2 > _ref2; 0 <= _ref2 ? _j2++ : _j2--) {
-              _results1.push(_j2);
-            }
-            return _results1;
-          }).apply(this).reverse();
-          _results = [];
-          for (_i = 0, _len = _ref1.length; _i < _len; _i++) {
-            i = _ref1[_i];
-            _results.push(_siftup(array, i, cmp));
-          }
-          return _results;
-        };
-        updateItem = function(array, item, cmp) {
-          var pos;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          pos = array.indexOf(item);
-          if (pos === -1) {
-            return;
-          }
-          _siftdown(array, 0, pos, cmp);
-          return _siftup(array, pos, cmp);
-        };
-        nlargest = function(array, n, cmp) {
-          var elem, result, _i, _len, _ref;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          result = array.slice(0, n);
-          if (!result.length) {
-            return result;
-          }
-          heapify(result, cmp);
-          _ref = array.slice(n);
-          for (_i = 0, _len = _ref.length; _i < _len; _i++) {
-            elem = _ref[_i];
-            heappushpop(result, elem, cmp);
-          }
-          return result.sort(cmp).reverse();
-        };
-        nsmallest = function(array, n, cmp) {
-          var elem, i, los, result, _i, _j, _len, _ref, _ref1, _results;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          if (n * 10 <= array.length) {
-            result = array.slice(0, n).sort(cmp);
-            if (!result.length) {
-              return result;
-            }
-            los = result[result.length - 1];
-            _ref = array.slice(n);
-            for (_i = 0, _len = _ref.length; _i < _len; _i++) {
-              elem = _ref[_i];
-              if (cmp(elem, los) < 0) {
-                insort(result, elem, 0, null, cmp);
-                result.pop();
-                los = result[result.length - 1];
-              }
-            }
-            return result;
-          }
-          heapify(array, cmp);
-          _results = [];
-          for (i = _j = 0, _ref1 = min(n, array.length); 0 <= _ref1 ? _j < _ref1 : _j > _ref1; i = 0 <= _ref1 ? ++_j : --_j) {
-            _results.push(heappop(array, cmp));
-          }
-          return _results;
-        };
-        _siftdown = function(array, startpos, pos, cmp) {
-          var newitem, parent, parentpos;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          newitem = array[pos];
-          while (pos > startpos) {
-            parentpos = pos - 1 >> 1;
-            parent = array[parentpos];
-            if (cmp(newitem, parent) < 0) {
-              array[pos] = parent;
-              pos = parentpos;
-              continue;
-            }
-            break;
-          }
-          return array[pos] = newitem;
-        };
-        _siftup = function(array, pos, cmp) {
-          var childpos, endpos, newitem, rightpos, startpos;
-          if (cmp == null) {
-            cmp = defaultCmp;
-          }
-          endpos = array.length;
-          startpos = pos;
-          newitem = array[pos];
-          childpos = 2 * pos + 1;
-          while (childpos < endpos) {
-            rightpos = childpos + 1;
-            if (rightpos < endpos && !(cmp(array[childpos], array[rightpos]) < 0)) {
-              childpos = rightpos;
-            }
-            array[pos] = array[childpos];
-            pos = childpos;
-            childpos = 2 * pos + 1;
-          }
-          array[pos] = newitem;
-          return _siftdown(array, startpos, pos, cmp);
-        };
-        Heap = (function() {
-          Heap2.push = heappush;
-          Heap2.pop = heappop;
-          Heap2.replace = heapreplace;
-          Heap2.pushpop = heappushpop;
-          Heap2.heapify = heapify;
-          Heap2.updateItem = updateItem;
-          Heap2.nlargest = nlargest;
-          Heap2.nsmallest = nsmallest;
-          function Heap2(cmp) {
-            this.cmp = cmp != null ? cmp : defaultCmp;
-            this.nodes = [];
-          }
-          Heap2.prototype.push = function(x) {
-            return heappush(this.nodes, x, this.cmp);
-          };
-          Heap2.prototype.pop = function() {
-            return heappop(this.nodes, this.cmp);
-          };
-          Heap2.prototype.peek = function() {
-            return this.nodes[0];
-          };
-          Heap2.prototype.contains = function(x) {
-            return this.nodes.indexOf(x) !== -1;
-          };
-          Heap2.prototype.replace = function(x) {
-            return heapreplace(this.nodes, x, this.cmp);
-          };
-          Heap2.prototype.pushpop = function(x) {
-            return heappushpop(this.nodes, x, this.cmp);
-          };
-          Heap2.prototype.heapify = function() {
-            return heapify(this.nodes, this.cmp);
-          };
-          Heap2.prototype.updateItem = function(x) {
-            return updateItem(this.nodes, x, this.cmp);
-          };
-          Heap2.prototype.clear = function() {
-            return this.nodes = [];
-          };
-          Heap2.prototype.empty = function() {
-            return this.nodes.length === 0;
-          };
-          Heap2.prototype.size = function() {
-            return this.nodes.length;
-          };
-          Heap2.prototype.clone = function() {
-            var heap2;
-            heap2 = new Heap2();
-            heap2.nodes = this.nodes.slice(0);
-            return heap2;
-          };
-          Heap2.prototype.toArray = function() {
-            return this.nodes.slice(0);
-          };
-          Heap2.prototype.insert = Heap2.prototype.push;
-          Heap2.prototype.top = Heap2.prototype.peek;
-          Heap2.prototype.front = Heap2.prototype.peek;
-          Heap2.prototype.has = Heap2.prototype.contains;
-          Heap2.prototype.copy = Heap2.prototype.clone;
-          return Heap2;
-        })();
-        (function(root, factory) {
-          if (typeof define === "function" && define.amd) {
-            return define([], factory);
-          } else if (typeof exports === "object") {
-            return module.exports = factory();
-          } else {
-            return root.Heap = factory();
-          }
-        })(this, function() {
-          return Heap;
-        });
-      }).call(exports);
-    }
-  });
-
-  // core/node_modules/heap/index.js
-  var require_heap2 = __commonJS({
-    "core/node_modules/heap/index.js"(exports, module) {
-      module.exports = require_heap();
-    }
-  });
-
   // core/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
@@ -3887,47 +3605,86 @@ var GTL = (() => {
       hot_ingots: "hot_@_ingot",
       small_springs: "small_@_spring"
     };
+    const PLANKS = /* @__PURE__ */ new Set([
+      "minecraft:oak_planks",
+      "minecraft:spruce_planks",
+      "minecraft:birch_planks",
+      "minecraft:jungle_planks",
+      "minecraft:acacia_planks",
+      "minecraft:dark_oak_planks",
+      "minecraft:cherry_planks",
+      "minecraft:mangrove_planks",
+      "minecraft:bamboo_planks",
+      "minecraft:crimson_planks",
+      "minecraft:warped_planks"
+    ]);
     for (const id of Object.keys(catalog.items)) {
-      if (/^kubejs:.*_vein_essence$/.test(id)) add("kubjes:vein_essence", id);
-      if (/^gtceu:.*_crowbar$/.test(id)) add("forge:tools/crowbars", id);
-      if (/^gtceu:tiny_.*_dust$/.test(id)) add("forge:tiny_dusts", id);
-      if (/^gtceu:small_.*_dust$/.test(id)) add("forge:small_dusts", id);
-      if (/^gtceu:.*_nugget$/.test(id)) add("forge:nuggets", id);
-      if (/^gtceu:(?!dense_|double_).*_plate$/.test(id)) add("forge:plates", id);
-      if (/^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|cherry|mangrove|bamboo|crimson|warped)_planks$/.test(
-        id
-      ))
-        add("minecraft:planks", id);
-      if (/^minecraft:.*_stained_glass$/.test(id)) add("forge:stained_glass", id);
-      if (/^minecraft:.*_stained_glass_pane$/.test(id)) add("forge:stained_glass_panes", id);
-      if (/^minecraft:.*_concrete$/.test(id)) add("forge:storage_blocks/concrete", id);
+      if (id.startsWith("gtceu:")) {
+        if (id.endsWith("_plate")) {
+          if (!id.startsWith("gtceu:dense_") && !id.startsWith("gtceu:double_")) add("forge:plates", id);
+        } else if (id.endsWith("_dust")) {
+          if (id.startsWith("gtceu:tiny_")) add("forge:tiny_dusts", id);
+          else if (id.startsWith("gtceu:small_")) add("forge:small_dusts", id);
+        } else if (id.endsWith("_nugget")) {
+          add("forge:nuggets", id);
+        } else if (id.endsWith("_crowbar")) {
+          add("forge:tools/crowbars", id);
+        }
+      } else if (id.startsWith("minecraft:")) {
+        if (PLANKS.has(id)) add("minecraft:planks", id);
+        else if (id.endsWith("_stained_glass")) add("forge:stained_glass", id);
+        else if (id.endsWith("_stained_glass_pane")) add("forge:stained_glass_panes", id);
+        else if (id.endsWith("_concrete")) add("forge:storage_blocks/concrete", id);
+      } else if (id.startsWith("kubejs:") && id.endsWith("_vein_essence")) {
+        add("kubjes:vein_essence", id);
+      }
     }
-    for (const r of recipes)
-      for (const i of r.ii ?? []) {
-        const tag = i.tag ?? (i.id.startsWith("#") ? i.id.slice(1) : "");
+    const tagChoicesCache = /* @__PURE__ */ new Map();
+    const getChoices = (tag) => {
+      let arr = tagChoicesCache.get(tag);
+      if (!arr) {
+        const set = tags.get(tag);
+        arr = set ? Array.from(set) : [];
+        tagChoicesCache.set(tag, arr);
+      }
+      return arr;
+    };
+    for (const r of recipes) {
+      const ii = r.ii;
+      if (!ii) continue;
+      for (let idx = 0; idx < ii.length; idx++) {
+        const i = ii[idx];
+        const tag = i.tag ?? (i.id.charCodeAt(0) === 35 ? i.id.slice(1) : "");
         if (!tag) continue;
-        if (i.id.startsWith("#") && tag.startsWith("forge:")) {
+        if (i.id.charCodeAt(0) === 35 && tag.startsWith("forge:")) {
           const p = tag.lastIndexOf("/");
           const form = forms[tag.slice(6, p)];
-          if (form)
-            for (const mod of ["gtceu", "gtladditions", "avaritia", "kubejs"])
-              add(tag, mod + ":" + form.replace("@", tag.slice(p + 1)));
+          if (form) {
+            const suffix = form.replace("@", tag.slice(p + 1));
+            const prevSize = tags.get(tag)?.size ?? 0;
+            add(tag, "gtceu:" + suffix);
+            add(tag, "gtladditions:" + suffix);
+            add(tag, "avaritia:" + suffix);
+            add(tag, "kubejs:" + suffix);
+            if ((tags.get(tag)?.size ?? 0) !== prevSize) tagChoicesCache.delete(tag);
+          }
         }
-        const choices = [...tags.get(tag) ?? []];
-        if (i.id.startsWith("#") && choices.length) {
+        const choices = getChoices(tag);
+        if (i.id.charCodeAt(0) === 35 && choices.length) {
           i.tag = tag;
           i.id = choices[0];
           i.inferred = true;
         }
         if (choices.length > 1) i.alts = choices;
       }
+    }
   }
   function resolveInputs(recipe, cfg) {
     if (!recipe || !cfg.inputChoices) return recipe;
     return {
       ...recipe,
-      ii: recipe.ii?.map((ing, index2) => {
-        const id = cfg.inputChoices?.[index2];
+      ii: recipe.ii?.map((ing, index) => {
+        const id = cfg.inputChoices?.[index];
         return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
       })
     };
@@ -4107,23 +3864,23 @@ var GTL = (() => {
     }
   ];
   var GTL_COILS = [
-    { index: 0, id: "cupronickel", name: "\u767D\u94DC\u7EBF\u5708", temperature: 1800, level: 1, tier: 0 },
-    { index: 1, id: "kanthal", name: "\u5EB7\u94DC\u7EBF\u5708", temperature: 2700, level: 2, tier: 1 },
-    { index: 2, id: "nichrome", name: "\u954D\u94EC\u7EBF\u5708", temperature: 3600, level: 2, tier: 2 },
-    { index: 3, id: "rtm_alloy", name: "RTM\u5408\u91D1\u7EBF\u5708", temperature: 4500, level: 4, tier: 3 },
-    { index: 4, id: "hssg", name: "\u9AD8\u901F\u94A2-G\u7EBF\u5708", temperature: 5400, level: 4, tier: 4 },
-    { index: 5, id: "naquadah", name: "\u7845\u5CA9\u7EBF\u5708", temperature: 7200, level: 8, tier: 5 },
-    { index: 6, id: "trinium", name: "\u51EF\u91D1\u7EBF\u5708", temperature: 9001, level: 8, tier: 6 },
-    { index: 7, id: "tritanium", name: "\u4E09\u949B\u7EBF\u5708", temperature: 10800, level: 16, tier: 7 },
-    { index: 8, id: "abyssalalloy", name: "\u6E0A\u5408\u91D1\u7EBF\u5708", temperature: 12600, level: 16, tier: 8 },
-    { index: 9, id: "titansteel", name: "\u6CF0\u5766\u94A2\u7EBF\u5708", temperature: 14400, level: 32, tier: 8 },
-    { index: 10, id: "adamantine", name: "\u7CBE\u91D1\u7EBF\u5708", temperature: 16200, level: 32, tier: 9 },
-    { index: 11, id: "naquadriatictaranium", name: "\u7845\u5CA9\u5854\u5170\u7EBF\u5708", temperature: 18900, level: 64, tier: 9 },
-    { index: 12, id: "starmetal", name: "\u661F\u4F53\u91D1\u5C5E\u7EBF\u5708", temperature: 21600, level: 64, tier: 9 },
-    { index: 13, id: "infinity", name: "\u65E0\u5C3D\u7EBF\u5708", temperature: 36e3, level: 128, tier: 9 },
-    { index: 14, id: "hypogen", name: "\u6D77\u73C0\u73CD\u7EBF\u5708", temperature: 62e3, level: 256, tier: 9 },
-    { index: 15, id: "eternity", name: "\u6C38\u6052\u7EBF\u5708", temperature: 96e3, level: 512, tier: 9 },
-    { index: 16, id: "uruium", name: "\u8D85\u7EA7\u70ED\u5BB9\u7EBF\u5708", temperature: 273, level: 1, tier: 1 }
+    { index: 0, id: "cupronickel", itemId: "gtceu:cupronickel_coil_block", name: "\u767D\u94DC\u7EBF\u5708", temperature: 1800, level: 1, tier: 0 },
+    { index: 1, id: "kanthal", itemId: "gtceu:kanthal_coil_block", name: "\u5EB7\u94DC\u7EBF\u5708", temperature: 2700, level: 2, tier: 1 },
+    { index: 2, id: "nichrome", itemId: "gtceu:nichrome_coil_block", name: "\u954D\u94EC\u7EBF\u5708", temperature: 3600, level: 2, tier: 2 },
+    { index: 3, id: "rtm_alloy", itemId: "gtceu:rtm_alloy_coil_block", name: "RTM\u5408\u91D1\u7EBF\u5708", temperature: 4500, level: 4, tier: 3 },
+    { index: 4, id: "hssg", itemId: "gtceu:hssg_coil_block", name: "\u9AD8\u901F\u94A2-G\u7EBF\u5708", temperature: 5400, level: 4, tier: 4 },
+    { index: 5, id: "naquadah", itemId: "gtceu:naquadah_coil_block", name: "\u7845\u5CA9\u7EBF\u5708", temperature: 7200, level: 8, tier: 5 },
+    { index: 6, id: "trinium", itemId: "gtceu:trinium_coil_block", name: "\u51EF\u91D1\u7EBF\u5708", temperature: 9001, level: 8, tier: 6 },
+    { index: 7, id: "tritanium", itemId: "gtceu:tritanium_coil_block", name: "\u4E09\u949B\u7EBF\u5708", temperature: 10800, level: 16, tier: 7 },
+    { index: 8, id: "abyssalalloy", itemId: "kubejs:abyssalalloy_coil_block", name: "\u6E0A\u5408\u91D1\u7EBF\u5708", temperature: 12600, level: 16, tier: 8 },
+    { index: 9, id: "titansteel", itemId: "kubejs:titansteel_coil_block", name: "\u6CF0\u5766\u94A2\u7EBF\u5708", temperature: 14400, level: 32, tier: 8 },
+    { index: 10, id: "adamantine", itemId: "kubejs:adamantine_coil_block", name: "\u7CBE\u91D1\u7EBF\u5708", temperature: 16200, level: 32, tier: 9 },
+    { index: 11, id: "naquadriatictaranium", itemId: "kubejs:naquadriatictaranium_coil_block", name: "\u7845\u5CA9\u5854\u5170\u7EBF\u5708", temperature: 18900, level: 64, tier: 9 },
+    { index: 12, id: "starmetal", itemId: "kubejs:starmetal_coil_block", name: "\u661F\u4F53\u91D1\u5C5E\u7EBF\u5708", temperature: 21600, level: 64, tier: 9 },
+    { index: 13, id: "infinity", itemId: "kubejs:infinity_coil_block", name: "\u65E0\u5C3D\u7EBF\u5708", temperature: 36e3, level: 128, tier: 9 },
+    { index: 14, id: "hypogen", itemId: "kubejs:hypogen_coil_block", name: "\u6D77\u73C0\u73CD\u7EBF\u5708", temperature: 62e3, level: 256, tier: 9 },
+    { index: 15, id: "eternity", itemId: "kubejs:eternity_coil_block", name: "\u6C38\u6052\u7EBF\u5708", temperature: 96e3, level: 512, tier: 9 },
+    { index: 16, id: "uruium", itemId: "kubejs:uruium_coil_block", name: "\u8D85\u7EA7\u70ED\u5BB9\u7EBF\u5708", temperature: 273, level: 1, tier: 1 }
   ];
   var AMP_PRESETS = [
     1,
@@ -4679,7 +4436,7 @@ var GTL = (() => {
       "\u4F9B\u6599\u6A21\u5F0F\u9519\u8BEF"
     );
     const ids2 = /* @__PURE__ */ new Set(), ports = /* @__PURE__ */ new Set();
-    const port = (id, side, k) => ports.add(JSON.stringify([id, side, k]));
+    const port = (id, side, k) => ports.add(id + "\0" + side + "\0" + k);
     for (const n of p.nodes) {
       const d = n?.data;
       check(
@@ -4708,13 +4465,13 @@ var GTL = (() => {
           d.subtickEnabled = true;
         }
         check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && int(d.hatchCount ?? 1, 1, 2) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
             (v) => v == null || typeof v === "boolean"
           ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
           "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
         );
-        for (const [index2, id] of Object.entries(d.inputChoices ?? {}))
-          check(r.ii?.[Number(index2)]?.alts?.includes(id), "\u65E0\u6548\u7684\u66FF\u4EE3\u6750\u6599");
+        for (const [index, id] of Object.entries(d.inputChoices ?? {}))
+          check(r.ii?.[Number(index)]?.alts?.includes(id), "\u65E0\u6548\u7684\u66FF\u4EE3\u6750\u6599");
         const actual = resolveInputs(r, d);
         for (const [side, kind, ings] of [
           ["in", "item", actual.ii],
@@ -4755,7 +4512,7 @@ var GTL = (() => {
         [e.target, "in", e.targetHandle]
       ])
         check(
-          ports.has(JSON.stringify([id, side, k])) && (!h || h === side + ":" + k),
+          ports.has(id + "\0" + side + "\0" + k) && (!h || h === side + ":" + k),
           "\u8FDE\u7EBF\u7AEF\u53E3\u6216\u7269\u6599\u4E0D\u5339\u914D " + k
         );
       e.sourceHandle = "out:" + k;
@@ -4793,7 +4550,12 @@ var GTL = (() => {
   var applyEdgeChanges = applyNodeChanges;
 
   // core/engine/dataset.ts
-  var normalize = (s) => s.normalize("NFKC").toLowerCase();
+  var normalize = (s) => {
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) > 127) return s.normalize("NFKC").toLowerCase();
+    }
+    return s.toLowerCase();
+  };
   var GtlDataset = class {
     catalog;
     recipes;
@@ -4803,7 +4565,7 @@ var GTL = (() => {
     recipesByOutput;
     recipesByInput;
     recipesByType;
-    searchableEntries;
+    _searchableEntries = null;
     constructor(catalog, recipes) {
       this.catalog = catalog;
       indexIngredients(catalog, recipes);
@@ -4814,9 +4576,13 @@ var GTL = (() => {
       this.recipesByOutput = /* @__PURE__ */ new Map();
       this.recipesByInput = /* @__PURE__ */ new Map();
       this.recipesByType = /* @__PURE__ */ new Map();
-      for (const m of catalog.machines.map(machineRules)) {
+      const rawMachines = catalog.machines;
+      for (let i = 0; i < rawMachines.length; i++) {
+        const m = machineRules(rawMachines[i]);
         this.machinesById.set(m.id, m);
-        for (const rt of m.types) {
+        const types = m.types;
+        for (let j = 0; j < types.length; j++) {
+          const rt = types[j];
           let list = this.machinesByRecipeType.get(rt);
           if (!list) {
             list = [];
@@ -4829,101 +4595,105 @@ var GTL = (() => {
         list.sort((a, b) => {
           if (a.multi !== b.multi) return a.multi ? -1 : 1;
           if (a.tier !== b.tier) return a.tier - b.tier;
-          return a.n.localeCompare(b.n, "zh-CN");
+          return a.n < b.n ? -1 : a.n > b.n ? 1 : 0;
         });
       }
-      const pushMap = (map, key2, r) => {
+      const pushUnique = (map, key2, r) => {
         let arr = map.get(key2);
         if (!arr) {
-          arr = [];
-          map.set(key2, arr);
+          map.set(key2, [r]);
+        } else if (arr[arr.length - 1] !== r) {
+          arr.push(r);
         }
-        arr.push(r);
       };
-      for (const r of recipes) {
+      for (let idx = 0; idx < recipes.length; idx++) {
+        const r = recipes[idx];
         this.recipesById.set(r.id, r);
-        pushMap(this.recipesByType, r.t, r);
-        const seenOut = /* @__PURE__ */ new Set();
-        for (const o of r.io ?? []) {
-          const k = `item:${o.id}`;
-          if (!seenOut.has(k)) {
-            seenOut.add(k);
-            pushMap(this.recipesByOutput, k, r);
-          }
+        let typeArr = this.recipesByType.get(r.t);
+        if (!typeArr) {
+          this.recipesByType.set(r.t, [r]);
+        } else {
+          typeArr.push(r);
         }
-        for (const o of r.fo ?? []) {
-          const k = `fluid:${o.id}`;
-          if (!seenOut.has(k)) {
-            seenOut.add(k);
-            pushMap(this.recipesByOutput, k, r);
-          }
+        const io = r.io;
+        if (io) {
+          for (let j = 0; j < io.length; j++) pushUnique(this.recipesByOutput, "item:" + io[j].id, r);
         }
-        const seenIn = /* @__PURE__ */ new Set();
-        for (const inp of r.ii ?? []) {
-          const k = `item:${inp.id}`;
-          if (!seenIn.has(k)) {
-            seenIn.add(k);
-            pushMap(this.recipesByInput, k, r);
-          }
-          if (inp.alts) {
-            for (const alt of inp.alts) {
-              const ak = `item:${alt}`;
-              if (!seenIn.has(ak)) {
-                seenIn.add(ak);
-                pushMap(this.recipesByInput, ak, r);
-              }
+        const fo = r.fo;
+        if (fo) {
+          for (let j = 0; j < fo.length; j++) pushUnique(this.recipesByOutput, "fluid:" + fo[j].id, r);
+        }
+        const ii = r.ii;
+        if (ii) {
+          for (let j = 0; j < ii.length; j++) {
+            const inp = ii[j];
+            pushUnique(this.recipesByInput, "item:" + inp.id, r);
+            const alts = inp.alts;
+            if (alts) {
+              for (let k = 0; k < alts.length; k++) pushUnique(this.recipesByInput, "item:" + alts[k], r);
             }
           }
         }
-        for (const inp of r.fi ?? []) {
-          const k = `fluid:${inp.id}`;
-          if (!seenIn.has(k)) {
-            seenIn.add(k);
-            pushMap(this.recipesByInput, k, r);
-          }
+        const fi = r.fi;
+        if (fi) {
+          for (let j = 0; j < fi.length; j++) pushUnique(this.recipesByInput, "fluid:" + fi[j].id, r);
         }
       }
+    }
+    get searchableEntries() {
+      if (this._searchableEntries) return this._searchableEntries;
       const entries = [];
-      for (const [id, item] of Object.entries(catalog.items)) {
-        const k = `item:${id}`;
+      const items = this.catalog.items;
+      for (const id in items) {
+        const item = items[id];
+        const k = "item:" + id;
         const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
         const uCnt = this.recipesByInput.get(k)?.length ?? 0;
         if (rCnt === 0 && uCnt === 0) continue;
         const name = item.n || id;
+        const normName = normalize(name);
+        const colon = id.indexOf(":");
+        const formula = item.f;
         entries.push({
           kind: "item",
           id,
-          mod: id.split(":")[0] || "",
+          mod: colon > 0 ? id.slice(0, colon) : "",
           name,
-          normName: normalize(name),
-          formula: item.f,
+          normName,
+          formula,
           color: item.c,
-          searchBlob: normalize(`${name} ${id} ${item.f ?? ""}`),
+          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
           recipeCount: rCnt,
           usageCount: uCnt
         });
       }
-      for (const [id, fl] of Object.entries(catalog.fluids)) {
-        const k = `fluid:${id}`;
+      const fluids = this.catalog.fluids;
+      for (const id in fluids) {
+        const fl = fluids[id];
+        const k = "fluid:" + id;
         const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
         const uCnt = this.recipesByInput.get(k)?.length ?? 0;
         if (rCnt === 0 && uCnt === 0) continue;
         const name = fl.n || id;
+        const normName = normalize(name);
+        const colon = id.indexOf(":");
+        const formula = fl.f;
         entries.push({
           kind: "fluid",
           id,
-          mod: id.split(":")[0] || "",
+          mod: colon > 0 ? id.slice(0, colon) : "",
           name,
-          normName: normalize(name),
-          formula: fl.f,
+          normName,
+          formula,
           color: fl.c,
-          searchBlob: normalize(`${name} ${id} ${fl.f ?? ""}`),
+          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
           recipeCount: rCnt,
           usageCount: uCnt
         });
       }
       entries.sort((a, b) => b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount));
-      this.searchableEntries = entries;
+      this._searchableEntries = entries;
+      return entries;
     }
     getItem(id) {
       return this.catalog.items[id];
@@ -5043,397 +4813,231 @@ var GTL = (() => {
     return new GtlDataset(catalog, recipes);
   }
 
-  // core/node_modules/yalps/dist/YALPS.js
-  var import_heap = __toESM(require_heap2(), 1);
-  var index = (tableau, row, col) => tableau.matrix[row * tableau.width + col];
-  var update = (tableau, row, col, value) => {
-    tableau.matrix[row * tableau.width + col] = value;
-  };
-  var convertToIterable = (seq) => typeof seq[Symbol.iterator] === "function" ? seq : Object.entries(seq);
-  var convertToSet = (set) => set === true ? true : set === false ? /* @__PURE__ */ new Set() : set instanceof Set ? set : new Set(set);
-  var tableauModel = (model) => {
-    const sign = model.direction === "maximize" || model.direction == null ? 1 : model.direction === "minimize" ? -1 : 0;
-    if (sign === 0)
-      throw `'${model.direction}' is not a valid optimization direction. Should be 'maximize', 'minimize', or left blank.`;
-    const constraintsIter = convertToIterable(model.constraints);
-    const variablesIter = convertToIterable(model.variables);
-    const variables = Array.isArray(variablesIter) ? variablesIter : Array.from(variablesIter);
-    const binaryConstraintCol = [];
-    const integers = [];
-    if (model.integers || model.binaries) {
-      const binaryVariables = convertToSet(model.binaries);
-      const integerVariables = binaryVariables === true ? true : convertToSet(model.integers);
-      for (let i = 1; i <= variables.length; i++) {
-        const [key2] = variables[i - 1];
-        if (binaryVariables === true || binaryVariables.has(key2)) {
-          binaryConstraintCol.push(i);
-          integers.push(i);
-        } else if (integerVariables === true || integerVariables.has(key2)) {
-          integers.push(i);
-        }
-      }
-    }
-    const constraints = /* @__PURE__ */ new Map();
-    for (const [key2, constraint] of constraintsIter) {
-      const bounds = constraints.get(key2) ?? { row: NaN, lower: -Infinity, upper: Infinity };
-      bounds.lower = Math.max(bounds.lower, constraint.equal ?? constraint.min ?? -Infinity);
-      bounds.upper = Math.min(bounds.upper, constraint.equal ?? constraint.max ?? Infinity);
-      if (!constraints.has(key2))
-        constraints.set(key2, bounds);
-    }
-    let numConstraints = 1;
-    for (const constraint of constraints.values()) {
-      constraint.row = numConstraints;
-      numConstraints += (Number.isFinite(constraint.lower) ? 1 : 0) + (Number.isFinite(constraint.upper) ? 1 : 0);
-    }
-    const width = variables.length + 1;
-    const height = numConstraints + binaryConstraintCol.length;
-    const numVars = width + height;
-    const tableau = {
-      matrix: new Float64Array(width * height),
-      width,
-      height,
-      positionOfVariable: new Int32Array(numVars),
-      variableAtPosition: new Int32Array(numVars)
-    };
-    for (let i = 0; i < numVars; i++) {
-      tableau.positionOfVariable[i] = i;
-      tableau.variableAtPosition[i] = i;
-    }
-    const hasObjective = "objective" in model;
-    for (let c = 1; c < width; c++) {
-      for (const [constraint, coef] of convertToIterable(variables[c - 1][1])) {
-        if (hasObjective && constraint === model.objective) {
-          update(tableau, 0, c, sign * coef);
-        }
-        const bounds = constraints.get(constraint);
-        if (bounds != null) {
-          if (Number.isFinite(bounds.upper)) {
-            update(tableau, bounds.row, c, coef);
-            if (Number.isFinite(bounds.lower)) {
-              update(tableau, bounds.row + 1, c, -coef);
-            }
-          } else if (Number.isFinite(bounds.lower)) {
-            update(tableau, bounds.row, c, -coef);
-          }
-        }
-      }
-    }
-    for (const bounds of constraints.values()) {
-      if (Number.isFinite(bounds.upper)) {
-        update(tableau, bounds.row, 0, bounds.upper);
-        if (Number.isFinite(bounds.lower)) {
-          update(tableau, bounds.row + 1, 0, -bounds.lower);
-        }
-      } else if (Number.isFinite(bounds.lower)) {
-        update(tableau, bounds.row, 0, -bounds.lower);
-      }
-    }
-    for (let b = 0; b < binaryConstraintCol.length; b++) {
-      const row = numConstraints + b;
-      update(tableau, row, 0, 1);
-      update(tableau, row, binaryConstraintCol[b], 1);
-    }
-    return { tableau, sign, variables, integers };
-  };
-  var pivot = (tableau, row, col) => {
-    const quotient = index(tableau, row, col);
-    const leaving = tableau.variableAtPosition[tableau.width + row];
+  // core/engine/fastSimplex.ts
+  var DEFAULT_PRECISION = 1e-8;
+  var DEFAULT_MAX_PIVOTS = 8192;
+  function pivot(tableau, row, col) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const rOff = row * w;
+    const quotient = mat[rOff + col];
+    const invQ = 1 / quotient;
+    const leaving = tableau.variableAtPosition[w + row];
     const entering = tableau.variableAtPosition[col];
-    tableau.variableAtPosition[tableau.width + row] = entering;
+    tableau.variableAtPosition[w + row] = entering;
     tableau.variableAtPosition[col] = leaving;
     tableau.positionOfVariable[leaving] = col;
-    tableau.positionOfVariable[entering] = tableau.width + row;
-    const nonZeroColumns = [];
-    for (let c = 0; c < tableau.width; c++) {
-      const value = index(tableau, row, c);
-      if (Math.abs(value) > 1e-16) {
-        update(tableau, row, c, value / quotient);
-        nonZeroColumns.push(c);
+    tableau.positionOfVariable[entering] = w + row;
+    const nz = tableau.nzCols;
+    let nzCount = 0;
+    for (let c = 0; c < w; c++) {
+      const val = mat[rOff + c];
+      if (val > 1e-16 || val < -1e-16) {
+        mat[rOff + c] = val / quotient;
+        nz[nzCount++] = c;
       } else {
-        update(tableau, row, c, 0);
+        mat[rOff + c] = 0;
       }
     }
-    update(tableau, row, col, 1 / quotient);
-    for (let r = 0; r < tableau.height; r++) {
-      if (r === row)
-        continue;
-      const coef = index(tableau, r, col);
-      if (Math.abs(coef) > 1e-16) {
-        for (let i = 0; i < nonZeroColumns.length; i++) {
-          const c = nonZeroColumns[i];
-          update(tableau, r, c, index(tableau, r, c) - coef * index(tableau, row, c));
+    mat[rOff + col] = invQ;
+    for (let r = 0, off = 0; r < h; r++, off += w) {
+      if (r === row) continue;
+      const coef = mat[off + col];
+      if (coef > 1e-16 || coef < -1e-16) {
+        for (let i = 0; i < nzCount; i++) {
+          const c = nz[i];
+          mat[off + c] -= coef * mat[rOff + c];
         }
-        update(tableau, r, col, -coef / quotient);
+        mat[off + col] = -coef * invQ;
       }
     }
-  };
-  var hasCycle = (history, tableau, row, col) => {
-    history.push([tableau.variableAtPosition[tableau.width + row], tableau.variableAtPosition[col]]);
-    for (let length = 6; length <= Math.floor(history.length / 2); length++) {
+  }
+  function hasCycle(history, tableau, row, col) {
+    history.push(tableau.variableAtPosition[tableau.width + row], tableau.variableAtPosition[col]);
+    const pairs = history.length >> 1;
+    const maxLen = pairs >> 1;
+    for (let length = 6; length <= maxLen; length++) {
       let cycle = true;
+      const stride = length << 1;
       for (let i = 0; i < length; i++) {
-        const item = history.length - 1 - i;
-        const [row1, col1] = history[item];
-        const [row2, col2] = history[item - length];
-        if (row1 !== row2 || col1 !== col2) {
+        const idx = pairs - 1 - i << 1;
+        if (history[idx] !== history[idx - stride] || history[idx + 1] !== history[idx - stride + 1]) {
           cycle = false;
           break;
         }
       }
-      if (cycle)
-        return true;
+      if (cycle) return true;
     }
     return false;
-  };
-  var roundToPrecision = (num, precision) => {
+  }
+  function roundToPrecision(num, precision) {
     const rounding = Math.round(1 / precision);
     return Math.round((num + Number.EPSILON) * rounding) / rounding;
-  };
-  var phase2 = (tableau, options) => {
-    const pivotHistory = [];
-    const precision = options.precision;
-    for (let iter = 0; iter < options.maxPivots; iter++) {
+  }
+  function phase2(tableau, precision, maxPivots, checkCycles) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const history = [];
+    for (let iter = 0; iter < maxPivots; iter++) {
       let col = 0;
-      let value = precision;
-      for (let c = 1; c < tableau.width; c++) {
-        const reducedCost = index(tableau, 0, c);
-        if (reducedCost > value) {
-          value = reducedCost;
+      let bestRc = precision;
+      for (let c = 1; c < w; c++) {
+        const rc = mat[c];
+        if (rc > bestRc) {
+          bestRc = rc;
           col = c;
         }
       }
-      if (col === 0)
-        return ["optimal", roundToPrecision(index(tableau, 0, 0), precision)];
+      if (col === 0) return ["optimal", roundToPrecision(mat[0], precision)];
       let row = 0;
       let minRatio = Infinity;
-      for (let r = 1; r < tableau.height; r++) {
-        const value2 = index(tableau, r, col);
-        if (value2 <= precision)
-          continue;
-        const rhs = index(tableau, r, 0);
-        const ratio = rhs / value2;
+      for (let r = 1, off = w; r < h; r++, off += w) {
+        const val = mat[off + col];
+        if (val <= precision) continue;
+        const ratio = mat[off] / val;
         if (ratio < minRatio) {
           row = r;
           minRatio = ratio;
-          if (ratio <= precision)
-            break;
+          if (ratio <= precision) break;
         }
       }
-      if (row === 0)
-        return ["unbounded", col];
-      if (options.checkCycles && hasCycle(pivotHistory, tableau, row, col))
-        return ["cycled", NaN];
+      if (row === 0) return ["unbounded", col];
+      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
       pivot(tableau, row, col);
     }
     return ["cycled", NaN];
-  };
-  var phase1 = (tableau, options) => {
-    const pivotHistory = [];
-    const precision = options.precision;
-    for (let iter = 0; iter < options.maxPivots; iter++) {
+  }
+  function phase1(tableau, precision, maxPivots, checkCycles) {
+    const mat = tableau.matrix;
+    const w = tableau.width;
+    const h = tableau.height;
+    const history = [];
+    for (let iter = 0; iter < maxPivots; iter++) {
       let row = 0;
-      let rhs = -precision;
-      for (let r = 1; r < tableau.height; r++) {
-        const value = index(tableau, r, 0);
-        if (value < rhs) {
-          rhs = value;
+      let minRhs = -precision;
+      for (let r = 1, off = w; r < h; r++, off += w) {
+        const val = mat[off];
+        if (val < minRhs) {
+          minRhs = val;
           row = r;
         }
       }
-      if (row === 0)
-        return phase2(tableau, options);
+      if (row === 0) return phase2(tableau, precision, maxPivots, checkCycles);
+      const rOff = row * w;
       let col = 0;
       let maxRatio = -Infinity;
-      for (let c = 1; c < tableau.width; c++) {
-        const coefficient = index(tableau, row, c);
-        if (coefficient < -precision) {
-          const ratio = -index(tableau, 0, c) / coefficient;
+      for (let c = 1; c < w; c++) {
+        const coef = mat[rOff + c];
+        if (coef < -precision) {
+          const ratio = -mat[c] / coef;
           if (ratio > maxRatio) {
             maxRatio = ratio;
             col = c;
           }
         }
       }
-      if (col === 0)
-        return ["infeasible", NaN];
-      if (options.checkCycles && hasCycle(pivotHistory, tableau, row, col))
-        return ["cycled", NaN];
+      if (col === 0) return ["infeasible", NaN];
+      if (checkCycles && hasCycle(history, tableau, row, col)) return ["cycled", NaN];
       pivot(tableau, row, col);
     }
     return ["cycled", NaN];
-  };
-  var solution = (tabmod, status, result, precision, includeZeroVariables) => {
-    if (status === "optimal" || status === "timedout" && !Number.isNaN(result)) {
-      const variables = [];
-      for (let i = 0; i < tabmod.variables.length; i++) {
-        const variable = tabmod.variables[i][0];
-        const row = tabmod.tableau.positionOfVariable[i + 1] - tabmod.tableau.width;
-        const value = row >= 0 ? index(tabmod.tableau, row, 0) : 0;
-        if (value > precision) {
-          variables.push([variable, roundToPrecision(value, precision)]);
-        } else if (includeZeroVariables) {
-          variables.push([variable, 0]);
+  }
+  function solve(model, options) {
+    const sign = model.direction === "maximize" ? 1 : -1;
+    const precision = options?.precision ?? DEFAULT_PRECISION;
+    const maxPivots = options?.maxPivots ?? DEFAULT_MAX_PIVOTS;
+    const checkCycles = options?.checkCycles ?? false;
+    const includeZero = options?.includeZeroVariables ?? false;
+    const varNames = [];
+    const varCols = [];
+    for (const [name, col] of model.variables) {
+      varNames.push(name);
+      varCols.push(col);
+    }
+    const boundsMap = /* @__PURE__ */ new Map();
+    let numConstraints = 1;
+    for (const [key2, c] of model.constraints) {
+      let b = boundsMap.get(key2);
+      if (!b) {
+        b = { row: 0, lower: -Infinity, upper: Infinity };
+        boundsMap.set(key2, b);
+      }
+      const lo = c.equal ?? c.min ?? -Infinity;
+      const hi = c.equal ?? c.max ?? Infinity;
+      if (lo > b.lower) b.lower = lo;
+      if (hi < b.upper) b.upper = hi;
+    }
+    for (const b of boundsMap.values()) {
+      b.row = numConstraints;
+      numConstraints += (Number.isFinite(b.lower) ? 1 : 0) + (Number.isFinite(b.upper) ? 1 : 0);
+    }
+    const width = varNames.length + 1;
+    const height = numConstraints;
+    const numVars = width + height;
+    const mat = new Float64Array(width * height);
+    const posOfVar = new Int32Array(numVars);
+    const varAtPos = new Int32Array(numVars);
+    for (let i = 0; i < numVars; i++) {
+      posOfVar[i] = i;
+      varAtPos[i] = i;
+    }
+    const obj = model.objective;
+    for (let c = 1; c < width; c++) {
+      for (const [cKey, coef] of varCols[c - 1]) {
+        if (cKey === obj) mat[c] = sign * coef;
+        const b = boundsMap.get(cKey);
+        if (b !== void 0) {
+          if (Number.isFinite(b.upper)) {
+            mat[b.row * width + c] = coef;
+            if (Number.isFinite(b.lower)) mat[(b.row + 1) * width + c] = -coef;
+          } else if (Number.isFinite(b.lower)) {
+            mat[b.row * width + c] = -coef;
+          }
         }
       }
-      return {
-        status,
-        result: -tabmod.sign * result,
-        variables
-      };
-    } else if (status === "unbounded") {
-      const variable = tabmod.tableau.variableAtPosition[result] - 1;
+    }
+    for (const b of boundsMap.values()) {
+      if (Number.isFinite(b.upper)) {
+        mat[b.row * width] = b.upper;
+        if (Number.isFinite(b.lower)) mat[(b.row + 1) * width] = -b.lower;
+      } else if (Number.isFinite(b.lower)) {
+        mat[b.row * width] = -b.lower;
+      }
+    }
+    const tableau = {
+      matrix: mat,
+      width,
+      height,
+      positionOfVariable: posOfVar,
+      variableAtPosition: varAtPos,
+      nzCols: new Int32Array(width)
+    };
+    const [status, result] = phase1(tableau, precision, maxPivots, checkCycles);
+    if (status === "optimal") {
+      const variables = [];
+      for (let i = 0; i < varNames.length; i++) {
+        const r = posOfVar[i + 1] - width;
+        const val = r >= 0 ? mat[r * width] : 0;
+        if (val > precision) {
+          variables.push([varNames[i], roundToPrecision(val, precision)]);
+        } else if (includeZero) {
+          variables.push([varNames[i], 0]);
+        }
+      }
+      return { status: "optimal", result: -sign * result, variables };
+    }
+    if (status === "unbounded") {
+      const vi = varAtPos[result] - 1;
       return {
         status: "unbounded",
-        result: tabmod.sign * Infinity,
-        variables: 0 <= variable && variable < tabmod.variables.length ? [[tabmod.variables[variable][0], Infinity]] : []
-      };
-    } else {
-      return {
-        status,
-        result: NaN,
-        variables: []
+        result: sign * Infinity,
+        variables: vi >= 0 && vi < varNames.length ? [[varNames[vi], Infinity]] : []
       };
     }
-  };
-  var buffer = (matrixLength, posVarLength) => ({
-    matrix: new Float64Array(matrixLength),
-    positionOfVariable: new Int32Array(posVarLength),
-    variableAtPosition: new Int32Array(posVarLength)
-  });
-  var applyCuts = (tableau, { matrix, positionOfVariable, variableAtPosition }, cuts) => {
-    matrix.set(tableau.matrix);
-    for (let i = 0; i < cuts.length; i++) {
-      const [sign, variable, value] = cuts[i];
-      const r = (tableau.height + i) * tableau.width;
-      const pos = tableau.positionOfVariable[variable];
-      if (pos < tableau.width) {
-        matrix[r] = sign * value;
-        matrix.fill(0, r + 1, r + tableau.width);
-        matrix[r + pos] = sign;
-      } else {
-        const row = (pos - tableau.width) * tableau.width;
-        matrix[r] = sign * (value - matrix[row]);
-        for (let c = 1; c < tableau.width; c++) {
-          matrix[r + c] = -sign * matrix[row + c];
-        }
-      }
-    }
-    positionOfVariable.set(tableau.positionOfVariable);
-    variableAtPosition.set(tableau.variableAtPosition);
-    const length = tableau.width + tableau.height + cuts.length;
-    for (let i = tableau.width + tableau.height; i < length; i++) {
-      positionOfVariable[i] = i;
-      variableAtPosition[i] = i;
-    }
-    return {
-      matrix: matrix.subarray(0, tableau.matrix.length + tableau.width * cuts.length),
-      width: tableau.width,
-      height: tableau.height + cuts.length,
-      positionOfVariable: positionOfVariable.subarray(0, length),
-      variableAtPosition: variableAtPosition.subarray(0, length)
-    };
-  };
-  var mostFractionalVar = (tableau, intVars) => {
-    let highestFrac = 0;
-    let variable = 0;
-    let value = 0;
-    for (let i = 0; i < intVars.length; i++) {
-      const intVar = intVars[i];
-      const row = tableau.positionOfVariable[intVar] - tableau.width;
-      if (row < 0)
-        continue;
-      const val = index(tableau, row, 0);
-      const frac = Math.abs(val - Math.round(val));
-      if (frac > highestFrac) {
-        highestFrac = frac;
-        variable = intVar;
-        value = val;
-      }
-    }
-    return [variable, value, highestFrac];
-  };
-  var branchAndCut = (tabmod, initResult, options) => {
-    const [initVariable, initValue, initFrac] = mostFractionalVar(tabmod.tableau, tabmod.integers);
-    if (initFrac <= options.precision) {
-      return solution(tabmod, "optimal", initResult, options.precision, options.includeZeroVariables);
-    }
-    const branches = new import_heap.default((x, y) => x[0] - y[0]);
-    branches.push([initResult, [[-1, initVariable, Math.ceil(initValue)]]]);
-    branches.push([initResult, [[1, initVariable, Math.floor(initValue)]]]);
-    const maxExtraRows = tabmod.integers.length * 2;
-    const matrixLength = tabmod.tableau.matrix.length + maxExtraRows * tabmod.tableau.width;
-    const posVarLength = tabmod.tableau.positionOfVariable.length + maxExtraRows;
-    const bufferA = buffer(matrixLength, posVarLength);
-    const bufferB = buffer(matrixLength, posVarLength);
-    let currentBuffer = true;
-    const optimalThreshold = initResult * (1 - tabmod.sign * options.tolerance);
-    const timeout = options.timeout + Date.now();
-    let timedout = Date.now() >= timeout;
-    let solutionFound = false;
-    let bestEval = Infinity;
-    let bestTableau = tabmod.tableau;
-    let iter = 0;
-    while (iter < options.maxIterations && !branches.empty() && bestEval >= optimalThreshold && !timedout) {
-      const [relaxedEval, cuts] = branches.pop();
-      if (relaxedEval > bestEval)
-        break;
-      const tableau = applyCuts(tabmod.tableau, currentBuffer ? bufferA : bufferB, cuts);
-      const [status2, result] = phase1(tableau, options);
-      if (status2 === "optimal" && result < bestEval) {
-        const [variable, value, frac] = mostFractionalVar(tableau, tabmod.integers);
-        if (frac <= options.precision) {
-          solutionFound = true;
-          bestEval = result;
-          bestTableau = tableau;
-          currentBuffer = !currentBuffer;
-        } else {
-          const cutsUpper = [];
-          const cutsLower = [];
-          for (let i = 0; i < cuts.length; i++) {
-            const cut = cuts[i];
-            const [dir, v] = cut;
-            if (v === variable) {
-              dir < 0 ? cutsLower.push(cut) : cutsUpper.push(cut);
-            } else {
-              cutsUpper.push(cut);
-              cutsLower.push(cut);
-            }
-          }
-          cutsLower.push([1, variable, Math.floor(value)]);
-          cutsUpper.push([-1, variable, Math.ceil(value)]);
-          branches.push([result, cutsUpper]);
-          branches.push([result, cutsLower]);
-        }
-      }
-      timedout = Date.now() >= timeout;
-      iter++;
-    }
-    const unfinished = (timedout || iter >= options.maxIterations) && !branches.empty() && bestEval >= optimalThreshold;
-    const status = unfinished ? "timedout" : !solutionFound ? "infeasible" : "optimal";
-    return solution({ ...tabmod, tableau: bestTableau }, status, solutionFound ? bestEval : NaN, options.precision, options.includeZeroVariables);
-  };
-  var defaultOptionValues = {
-    precision: 1e-8,
-    checkCycles: false,
-    maxPivots: 8192,
-    tolerance: 0,
-    timeout: Infinity,
-    maxIterations: 32768,
-    includeZeroVariables: false
-  };
-  var defaultOptions = { ...defaultOptionValues };
-  var solve = (model, options) => {
-    if (model == null)
-      throw "model was null or undefined.";
-    const tabmod = tableauModel(model);
-    const opt = { ...defaultOptionValues, ...options };
-    const [status, result] = phase1(tabmod.tableau, opt);
-    return (
-      // Non-integer problem, return the simplex result.
-      tabmod.integers.length === 0 ? solution(tabmod, status, result, opt.precision, opt.includeZeroVariables) : status === "optimal" ? branchAndCut(tabmod, result, opt) : solution(tabmod, status, result, opt.precision, opt.includeZeroVariables)
-    );
-  };
+    return { status, result: NaN, variables: [] };
+  }
 
   // core/engine/lpSolver.ts
   function resourceKey(kind, id) {
@@ -6563,6 +6167,13 @@ var GTL = (() => {
                 customLabel: cfg2.customLabel,
                 collapsed: cfg2.collapsed,
                 inputChoices: cfg2.inputChoices,
+                energyHatchId: cfg2.energyHatchId,
+                energyHatchCount: cfg2.energyHatchCount,
+                laserHatchId: cfg2.laserHatchId,
+                laserHatchCount: cfg2.laserHatchCount,
+                maintenanceHatchId: cfg2.maintenanceHatchId,
+                maintenanceHatchCount: cfg2.maintenanceHatchCount,
+                coilCount: cfg2.coilCount,
                 ...patch
               }
             };
@@ -6863,11 +6474,228 @@ var GTL = (() => {
     };
   });
 
+  // core/engine/hatches.ts
+  var TIER_MAP = {
+    ulv: 0,
+    lv: 1,
+    mv: 2,
+    hv: 3,
+    ev: 4,
+    iv: 5,
+    luv: 6,
+    zpm: 7,
+    uv: 8,
+    uhv: 9,
+    uev: 10,
+    uiv: 11,
+    uxv: 12,
+    opv: 13,
+    max: 14
+  };
+  var TIER_KEYS = [
+    "ulv",
+    "lv",
+    "mv",
+    "hv",
+    "ev",
+    "iv",
+    "luv",
+    "zpm",
+    "uv",
+    "uhv",
+    "uev",
+    "uiv",
+    "uxv",
+    "opv",
+    "max"
+  ];
+  var MAINT_ORDER = [
+    "gtceu:maintenance_hatch",
+    "gtceu:configurable_maintenance_hatch",
+    "gtceu:auto_maintenance_hatch",
+    "gtceu:auto_configuration_maintenance_hatch",
+    "gtceu:cleaning_maintenance_hatch",
+    "gtceu:cleaning_configuration_maintenance_hatch",
+    "gtceu:cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:sterile_cleaning_maintenance_hatch",
+    "gtceu:sterile_configuration_cleaning_maintenance_hatch",
+    "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:law_cleaning_maintenance_hatch",
+    "gtceu:law_configuration_cleaning_maintenance_hatch",
+    "gtceu:law_cleaning_gravity_configuration_maintenance_hatch"
+  ];
+  var cache = /* @__PURE__ */ new WeakMap();
+  function parseHatchOption(id, name) {
+    const local = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+    if (local.includes("maintenance_hatch")) {
+      const orderIdx = MAINT_ORDER.indexOf(id);
+      return {
+        id,
+        name,
+        category: "maintenance",
+        tier: orderIdx >= 0 ? orderIdx : 99,
+        tierName: "",
+        amps: 0,
+        wireless: false
+      };
+    }
+    if (local.includes("laser_target_hatch")) {
+      const m = local.match(/^([a-z]+)_(\d+)a_(?:wireless_)?laser_target_hatch$/);
+      if (!m || !(m[1] in TIER_MAP)) return null;
+      const tier = TIER_MAP[m[1]];
+      return {
+        id,
+        name,
+        category: "laser",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? m[1].toUpperCase(),
+        amps: Number(m[2]),
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    if (local.includes("energy_input_hatch") || local.includes("substation_input_hatch")) {
+      let tierStr = "";
+      let amps = 2;
+      let m = local.match(/^([a-z]+)_energy_input_hatch(?:_(\d+)a)?$/);
+      if (m) {
+        tierStr = m[1];
+        amps = m[2] ? Number(m[2]) : 2;
+      } else if (m = local.match(/^([a-z]+)_substation_input_hatch_(\d+)a$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else if (m = local.match(/^([a-z]+)_(\d+)a_wireless_energy_input_hatch$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else {
+        return null;
+      }
+      if (!(tierStr in TIER_MAP)) return null;
+      const tier = TIER_MAP[tierStr];
+      return {
+        id,
+        name,
+        category: "energy",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? tierStr.toUpperCase(),
+        amps,
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    return null;
+  }
+  function getHatchCatalog(catalog) {
+    const hit = cache.get(catalog);
+    if (hit) return hit;
+    const energy = [];
+    const laser2 = [];
+    const maintenance = [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const id in catalog.items) {
+      if (!id.includes("energy_input_hatch") && !id.includes("substation_input_hatch") && !id.includes("laser_target_hatch") && !id.includes("maintenance_hatch")) {
+        continue;
+      }
+      const item = catalog.items[id];
+      const opt = parseHatchOption(id, item.n || id);
+      if (!opt) continue;
+      byId.set(id, opt);
+      if (opt.category === "energy") energy.push(opt);
+      else if (opt.category === "laser") laser2.push(opt);
+      else maintenance.push(opt);
+    }
+    energy.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    laser2.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    maintenance.sort((a, b) => a.tier - b.tier || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const res = { energy, laser: laser2, maintenance, byId };
+    cache.set(catalog, res);
+    return res;
+  }
+  var DEFAULT_COIL_COUNTS = {
+    "gtceu:electric_blast_furnace": 16,
+    "gtceu:cracker": 16,
+    "gtceu:alloy_blast_smelter": 16,
+    "gtceu:vacuum_drying_furnace": 16,
+    "gtceu:pyrolyse_oven": 9,
+    "gtceu:multi_smelter": 8,
+    "gtceu:chemical_plant": 27,
+    "gtceu:large_chemical_plant": 27,
+    "gtceu:petrochemical_plant": 27,
+    "gtceu:mega_blast_furnace": 192,
+    "gtceu:mega_alloy_blast_smelter": 192,
+    "gtceu:advanced_multi_smelter": 16
+  };
+  function defaultCoilCount(machine) {
+    if (!machine?.supportsCoil) return 0;
+    return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
+  }
+  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
+    if (!machine || !machine.multi) return {};
+    const hc = getHatchCatalog(catalog);
+    const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
+    const tk = TIER_KEYS[tier] ?? "iv";
+    const patch = {};
+    if ((cfg.amps ?? 4) >= 256) {
+      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
+      if (exactLaser) {
+        patch.laserHatchId = exactLaser.id;
+        patch.laserHatchCount = 1;
+        patch.energyHatchId = null;
+        patch.energyHatchCount = 0;
+      }
+    } else {
+      const targetAmps = cfg.amps >= 64 ? 64 : cfg.amps >= 16 ? 16 : cfg.amps >= 4 ? 4 : 2;
+      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
+      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
+      if (exactEnergy) {
+        patch.energyHatchId = exactEnergy.id;
+        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
+        patch.laserHatchId = null;
+        patch.laserHatchCount = 0;
+      }
+    }
+    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
+    if (maint) {
+      patch.maintenanceHatchId = maint.id;
+      patch.maintenanceHatchCount = 1;
+    }
+    if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
+      const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
+      if (cnt > 0) patch.coilCount = cnt;
+    }
+    return patch;
+  }
+
   // core/entry.ts
   var mem = /* @__PURE__ */ new Map();
   var key = "gtl_planner_snapshot_v3";
-  globalThis.localStorage = { getItem: (k) => mem.get(k), setItem: (k, v) => mem.set(k, v) };
+  var lastSnapPlans;
+  var lastSnapActive;
+  var lastSnapStr = "";
+  globalThis.localStorage = {
+    getItem: (k) => mem.get(k),
+    setItem: (k, v) => {
+      mem.set(k, v);
+      if (k === key) {
+        lastSnapStr = v;
+        lastSnapPlans = null;
+        lastSnapActive = null;
+      }
+    }
+  };
   function init(catalog, recipes, current, backup) {
+    mem.clear();
+    lastSnapStr = "";
+    lastSnapPlans = null;
+    lastSnapActive = null;
     if (current) mem.set(key, current);
     if (backup) mem.set(key + "_previous", backup);
     const payload = [catalog, recipes];
@@ -6881,13 +6709,31 @@ var GTL = (() => {
   var split = (k) => [k.split(":")[0], k.slice(k.indexOf(":") + 1)];
   function snapshot() {
     const s = usePlannerStore.getState();
-    return JSON.stringify({ plans: s.plans, activeId: s.activePlanId });
+    if (s.plans === lastSnapPlans && s.activePlanId === lastSnapActive && lastSnapStr) return lastSnapStr;
+    const cached = mem.get(key);
+    if (cached && lastSnapStr === cached && lastSnapPlans === null) {
+      lastSnapPlans = s.plans;
+      lastSnapActive = s.activePlanId;
+      return cached;
+    }
+    lastSnapStr = JSON.stringify({ plans: s.plans, activeId: s.activePlanId });
+    lastSnapPlans = s.plans;
+    lastSnapActive = s.activePlanId;
+    return lastSnapStr;
   }
   function view() {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset, sol = s.solveResult;
     if (!p) throw Error(s.loadError || "\u6570\u636E\u4ECD\u5728\u52A0\u8F7D");
     const name = (k) => ds.getResourceName(...split(k));
     const names = {}, detail = {}, bom = {};
+    const bomItemMap = /* @__PURE__ */ new Map();
+    const addBomItem = (category, id, count) => {
+      if (!id || count <= 0) return;
+      const key2 = category + "|" + id;
+      const prev = bomItemMap.get(key2);
+      if (prev) prev.count += count;
+      else bomItemMap.set(key2, { id, name: ds.getResourceName("item", id), count, category });
+    };
     for (const row of sol.resources) names[row.key] = name(row.key);
     for (const n of p.nodes) {
       const d = n.data, z = sol.nodes[n.id], input = [], output = [];
@@ -6908,30 +6754,55 @@ var GTL = (() => {
       const r = resolveInputs(ds.recipesById.get(d.recipeId), d), m = ds.machinesById.get(d.machineId);
       info.name = d.customLabel || m?.n || d.machineId;
       info.fixed = fixedTier(m);
+      info.multi = !!m?.multi;
+      info.supportsLaser = !!m && laser(m);
+      info.supportsCoil = !!m?.supportsCoil;
       info.circuit = r.cir;
+      const coilObj = GTL_COILS[d.coilIndex] ?? GTL_COILS[0];
+      if (m?.supportsCoil && coilObj) {
+        info.coilItemId = coilObj.itemId;
+        info.coilName = coilObj.name;
+        info.coilTemp = coilObj.temperature;
+        info.defaultCoilCount = defaultCoilCount(m);
+      }
+      if (d.energyHatchId) info.energyHatchName = ds.getResourceName("item", d.energyHatchId);
+      if (d.laserHatchId) info.laserHatchName = ds.getResourceName("item", d.laserHatchId);
+      if (d.maintenanceHatchId) info.maintenanceHatchName = ds.getResourceName("item", d.maintenanceHatchId);
       info.tools = [];
       info.alternatives = [];
       for (const [a, kind, ings] of [[input, "item", r.ii], [input, "fluid", r.fi], [output, "item", r.io], [output, "fluid", r.fo]]) {
-        (ings || []).forEach((i, index2) => {
+        (ings || []).forEach((i, index) => {
           const k = kind + ":" + i.id;
           if (i.ch === 0) {
             info.tools.push(name(k));
           } else port(a, k);
-          if (i.alts?.length && ings === r.ii) info.alternatives.push({ index: index2, key: k, options: i.alts.map((id) => ({ id, name: ds.getResourceName(kind, id) })) });
+          if (i.alts?.length && ings === r.ii) info.alternatives.push({ index, key: k, options: i.alts.map((id) => ({ id, name: ds.getResourceName(kind, id) })) });
         });
       }
       for (const k in z?.inputRates) port(input, k);
       for (const k in z?.outputRates) port(output, k);
       port(r.eup && !r.eu ? output : input, "power");
       const label = [m?.n || d.machineId, VOLTAGE_TIERS[d.voltageTier]?.name, d.amps + "A", "\u5E76\u884C " + d.parallelLimit, m?.supportsCoil ? GTL_COILS[d.coilIndex]?.name : ""].join("  ");
-      if (z?.ceilMachineCount) bom[label] = (bom[label] || 0) + z.ceilMachineCount;
+      if (z?.ceilMachineCount) {
+        bom[label] = (bom[label] || 0) + z.ceilMachineCount;
+        addBomItem("machine", d.machineId, z.ceilMachineCount);
+        if (m?.multi) {
+          if (d.energyHatchId && (d.energyHatchCount ?? 0) > 0) addBomItem("energy", d.energyHatchId, z.ceilMachineCount * d.energyHatchCount);
+          if (d.laserHatchId && (d.laserHatchCount ?? 0) > 0) addBomItem("laser", d.laserHatchId, z.ceilMachineCount * d.laserHatchCount);
+          if (d.maintenanceHatchId && (d.maintenanceHatchCount ?? 0) > 0) addBomItem("maintenance", d.maintenanceHatchId, z.ceilMachineCount * d.maintenanceHatchCount);
+          if (m.supportsCoil && (d.coilCount ?? 0) > 0 && coilObj) addBomItem("coil", coilObj.itemId, z.ceilMachineCount * d.coilCount);
+        }
+      }
     }
+    const catOrder = { machine: 0, energy: 1, laser: 2, maintenance: 3, coil: 4 };
+    const bomItems = [...bomItemMap.values()].sort((a, b) => (catOrder[a.category] ?? 9) - (catOrder[b.category] ?? 9) || b.count - a.count || (a.id < b.id ? -1 : 1));
     return {
       plan: p,
       solve: sol,
       detail,
       names,
       bom,
+      bomItems,
       notice: s.storageNotice,
       plans: s.plans.map((x) => ({ id: x.id, name: x.name, size: x.nodes.length })),
       tiers: VOLTAGE_TIERS.map((v) => v.name),
@@ -6953,8 +6824,112 @@ var GTL = (() => {
       }) };
     }
     if (op === "machines") return { rows: ds.candidates(ds.recipesById.get(a[0]), p.maxTier).map((m) => ({ name: m.n, id: m.id })) };
+    if (op === "hatches") {
+      const cat = a[0], tierFilter = a[1];
+      const hc = getHatchCatalog(ds.catalog);
+      const list = cat === "energy" ? hc.energy : cat === "laser" ? hc.laser : hc.maintenance;
+      const filtered = typeof tierFilter === "number" && cat !== "maintenance" ? list.filter((h) => h.tier === tierFilter) : list;
+      return { rows: filtered };
+    }
+    if (op === "coils") {
+      const node = p.nodes.find((n) => n.id === a[0]);
+      if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
+      const cfg = node.data;
+      const r = resolveInputs(ds.recipesById.get(cfg.recipeId), cfg);
+      const m = ds.machinesById.get(cfg.machineId);
+      const curPhys = r ? computeMachinePhysics(r, m, cfg) : null;
+      const rows = GTL_COILS.map((c) => {
+        const ph = r ? computeMachinePhysics(r, m, { ...cfg, coilIndex: c.index }) : null;
+        const speedPct = curPhys?.valid && curPhys.craftsPerSec > 0 && ph?.valid ? Math.round((ph.craftsPerSec / curPhys.craftsPerSec - 1) * 100) : 0;
+        const euPct = curPhys?.valid && curPhys.actualEUt > 0 && ph?.valid ? Math.round((ph.actualEUt / curPhys.actualEUt - 1) * 100) : 0;
+        return {
+          index: c.index,
+          itemId: c.itemId,
+          name: c.name,
+          temperature: c.temperature,
+          valid: !!ph?.valid,
+          error: ph?.error || "",
+          actualDuration: ph?.actualDuration ?? 0,
+          actualEUt: ph?.actualEUt ?? 0,
+          totalParallel: ph?.totalParallel ?? 1,
+          craftsPerSec: ph?.craftsPerSec ?? 0,
+          speedPct,
+          euPct,
+          current: c.index === cfg.coilIndex
+        };
+      });
+      return { rows, defaultCoilCount: defaultCoilCount(m) };
+    }
     if (op === "export") return { text: s.exportActivePlanJson() };
-    if (op === "add") {
+    if (op === "setCoil") {
+      const [nodeId, coilIndex, coilCount] = a;
+      const node = p.nodes.find((n) => n.id === nodeId);
+      if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
+      const patch = { coilIndex: Math.max(0, Math.min(GTL_COILS.length - 1, Number(coilIndex) || 0)) };
+      if (coilCount !== void 0 && coilCount !== null) patch.coilCount = Math.max(0, Math.min(65536, Math.floor(Number(coilCount) || 0)));
+      s.updateMachineConfig(nodeId, patch);
+    } else if (op === "setHatch") {
+      const [nodeId, cat, hatchId, count, syncPower] = a;
+      const node = p.nodes.find((n) => n.id === nodeId);
+      if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
+      const m = ds.machinesById.get(node.data.machineId);
+      const patch = {};
+      if (cat === "energy") {
+        patch.energyHatchId = count > 0 ? hatchId : null;
+        patch.energyHatchCount = Math.max(0, Math.min(2, Number(count) || 0));
+        if (count > 0) patch.hatchCount = Math.max(1, Math.min(2, Number(count) || 1));
+      } else if (cat === "laser") {
+        patch.laserHatchId = count > 0 ? hatchId : null;
+        patch.laserHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
+      } else if (cat === "maintenance") {
+        patch.maintenanceHatchId = count > 0 ? hatchId : null;
+        patch.maintenanceHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
+      } else throw Error("\u672A\u77E5\u4ED3\u5BA4\u7C7B\u578B");
+      if (syncPower && count > 0 && hatchId && !fixedTier(m)) {
+        const opt = getHatchCatalog(ds.catalog).byId.get(hatchId);
+        if (opt && (cat === "energy" || cat === "laser")) {
+          patch.voltageTier = opt.tier;
+          patch.amps = opt.amps;
+        }
+      }
+      s.updateMachineConfig(nodeId, patch);
+    } else if (op === "autoFillHatches") {
+      const targetId = a[0];
+      const liveCoils = a[1] && typeof a[1] === "object" ? a[1] : {};
+      const patches = /* @__PURE__ */ new Map();
+      for (const n of p.nodes) {
+        if (n.data.nodeType !== "machine") continue;
+        if (targetId && n.id !== targetId) continue;
+        const m = ds.machinesById.get(n.data.machineId);
+        if (!m?.multi) continue;
+        const hasAny = (n.data.energyHatchCount ?? 0) > 0 || (n.data.laserHatchCount ?? 0) > 0 || (n.data.maintenanceHatchCount ?? 0) > 0;
+        const needsCoil = m.supportsCoil && !(n.data.coilCount && n.data.coilCount > 0);
+        if (!targetId && hasAny && !needsCoil) continue;
+        const liveCnt = Number(liveCoils[n.data.machineId] || 0);
+        if (!targetId && hasAny && needsCoil) {
+          const cnt = liveCnt > 0 ? liveCnt : defaultCoilCount(m);
+          if (cnt > 0) patches.set(n.id, { coilCount: cnt });
+          continue;
+        }
+        const patch = suggestDefaultHatches(ds.catalog, m, n.data, liveCnt);
+        if (Object.keys(patch).length) patches.set(n.id, patch);
+      }
+      if (patches.size === 1) {
+        const [nid, patch] = [...patches.entries()][0];
+        s.updateMachineConfig(nid, patch);
+      } else if (patches.size > 1) {
+        const curState = usePlannerStore.getState();
+        const nextNodes = p.nodes.map((n) => {
+          const patch = patches.get(n.id);
+          return patch && n.data.nodeType === "machine" ? { ...n, data: { ...n.data, ...patch } } : n;
+        });
+        const nextPlan = { ...p, updatedAt: Date.now(), nodes: nextNodes };
+        const nextPlans = curState.plans.map((x) => x.id === curState.activePlanId ? nextPlan : x);
+        const serialized = JSON.stringify({ plans: nextPlans, activeId: curState.activePlanId });
+        globalThis.localStorage.setItem(key, serialized);
+        usePlannerStore.setState({ plans: nextPlans });
+      }
+    } else if (op === "add") {
       const r = ds.recipesById.get(a[0]);
       if (!r) throw Error("\u5F53\u524D GTL \u6570\u636E\u5E93\u672A\u6536\u5F55\u6B64\u914D\u65B9\uFF1A" + a[0]);
       s.addRecipeNode(r, a[1] || {});
@@ -6964,20 +6939,40 @@ var GTL = (() => {
       for (const n of data.nodes) if (Math.abs(n.position?.x) > 1e6 || Math.abs(n.position?.y) > 1e6 || ["__proto__", "constructor", "prototype"].includes(n.id)) throw Error("\u8282\u70B9\u4F4D\u7F6E\u6216\u6807\u8BC6\u65E0\u6548");
       const res = s.importPlanJson(a[0]);
       if (!res.ok) throw Error(res.error);
-    } else if (op === "move") s.onNodesChange(a[0].map((n) => ({ ...n, type: "position", dragging: false })));
-    else if (op === "removeNodes") s.onNodesChange(a[0].map((id) => ({ type: "remove", id })));
+    } else if (op === "move") {
+      for (const n of a[0]) if (!Number.isFinite(n?.position?.x) || !Number.isFinite(n?.position?.y)) throw Error("\u8282\u70B9\u4F4D\u7F6E\u65E0\u6548");
+      s.onNodesChange(a[0].map((n) => ({ ...n, type: "position", dragging: false })));
+      return view();
+    } else if (op === "removeNodes") s.onNodesChange(a[0].map((id) => ({ type: "remove", id })));
     else if (op === "supply") s.options({ supply: { ...p.supply, [a[0]]: a[1] } });
-    else if (["autoWireAll", "autoArrange", "setAllMachinesCollapsed", "options", "undo", "redo", "createPlan", "switchPlan", "duplicatePlan", "deletePlan", "renamePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
+    else if (["setAllMachinesCollapsed", "renamePlan", "switchPlan"].includes(op)) {
+      s[op](...a);
+      return view();
+    } else if (["autoWireAll", "autoArrange", "options", "undo", "redo", "createPlan", "duplicatePlan", "deletePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
     else throw Error("\u672A\u77E5\u64CD\u4F5C");
-    validatePlan(JSON.parse(JSON.stringify(active())), ds);
+    if (op !== "import") {
+      const cur = active(), prevEdges = cur?.edges;
+      validatePlan(cur, ds);
+      if (cur && cur.edges !== prevEdges) {
+        lastSnapStr = "";
+        lastSnapPlans = null;
+      }
+    }
     return view();
   }
   function call(str) {
-    const [op, ...args] = JSON.parse(str), before = usePlannerStore.getState();
+    const [op, ...args] = JSON.parse(str), before = usePlannerStore.getState(), prevMem = mem.get(key), prevBak = mem.get(key + "_previous");
     try {
       return JSON.stringify(dispatch(op, args));
     } catch (e) {
       usePlannerStore.setState(before);
+      if (prevMem === void 0) mem.delete(key);
+      else mem.set(key, prevMem);
+      if (prevBak === void 0) mem.delete(key + "_previous");
+      else mem.set(key + "_previous", prevBak);
+      lastSnapStr = "";
+      lastSnapPlans = null;
+      lastSnapActive = null;
       return JSON.stringify({ error: e.message || String(e) });
     }
   }

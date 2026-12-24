@@ -856,6 +856,13 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               customLabel: cfg.customLabel,
               collapsed: cfg.collapsed,
               inputChoices: cfg.inputChoices,
+              energyHatchId: cfg.energyHatchId,
+              energyHatchCount: cfg.energyHatchCount,
+              laserHatchId: cfg.laserHatchId,
+              laserHatchCount: cfg.laserHatchCount,
+              maintenanceHatchId: cfg.maintenanceHatchId,
+              maintenanceHatchCount: cfg.maintenanceHatchCount,
+              coilCount: cfg.coilCount,
               ...patch,
             },
           };

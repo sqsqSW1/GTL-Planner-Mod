@@ -5,6 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.settings.*;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -22,6 +23,7 @@ public class Planner {
         static void register(FMLJavaModLoadingContext ctx){
             ctx.getModEventBus().addListener((RegisterKeyMappingsEvent e)->e.register(OPEN));
             MinecraftForge.EVENT_BUS.addListener(Client::tick);
+            MinecraftForge.EVENT_BUS.addListener(Ae2OrderBridge::onScreenInit);
         }
         static void tick(TickEvent.ClientTickEvent e){
             if(e.phase!=TickEvent.Phase.END)return;

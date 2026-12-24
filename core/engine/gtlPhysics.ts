@@ -136,6 +136,7 @@ export const VOLTAGE_TIERS: VoltageTierInfo[] = [
 export interface CoilTierInfo {
   index: number;
   id: string;
+  itemId: string;
   name: string;
   temperature: number; // K
   level: number; // Multi-smelter / coil parallel level
@@ -143,23 +144,23 @@ export interface CoilTierInfo {
 }
 
 export const GTL_COILS: CoilTierInfo[] = [
-  { index: 0, id: 'cupronickel', name: '白铜线圈', temperature: 1800, level: 1, tier: 0 },
-  { index: 1, id: 'kanthal', name: '康铜线圈', temperature: 2700, level: 2, tier: 1 },
-  { index: 2, id: 'nichrome', name: '镍铬线圈', temperature: 3600, level: 2, tier: 2 },
-  { index: 3, id: 'rtm_alloy', name: 'RTM合金线圈', temperature: 4500, level: 4, tier: 3 },
-  { index: 4, id: 'hssg', name: '高速钢-G线圈', temperature: 5400, level: 4, tier: 4 },
-  { index: 5, id: 'naquadah', name: '硅岩线圈', temperature: 7200, level: 8, tier: 5 },
-  { index: 6, id: 'trinium', name: '凯金线圈', temperature: 9001, level: 8, tier: 6 },
-  { index: 7, id: 'tritanium', name: '三钛线圈', temperature: 10800, level: 16, tier: 7 },
-  { index: 8, id: 'abyssalalloy', name: '渊合金线圈', temperature: 12600, level: 16, tier: 8 },
-  { index: 9, id: 'titansteel', name: '泰坦钢线圈', temperature: 14400, level: 32, tier: 8 },
-  { index: 10, id: 'adamantine', name: '精金线圈', temperature: 16200, level: 32, tier: 9 },
-  { index: 11, id: 'naquadriatictaranium', name: '硅岩塔兰线圈', temperature: 18900, level: 64, tier: 9 },
-  { index: 12, id: 'starmetal', name: '星体金属线圈', temperature: 21600, level: 64, tier: 9 },
-  { index: 13, id: 'infinity', name: '无尽线圈', temperature: 36000, level: 128, tier: 9 },
-  { index: 14, id: 'hypogen', name: '海珀珍线圈', temperature: 62000, level: 256, tier: 9 },
-  { index: 15, id: 'eternity', name: '永恒线圈', temperature: 96000, level: 512, tier: 9 },
-  { index: 16, id: 'uruium', name: '超级热容线圈', temperature: 273, level: 1, tier: 1 },
+  { index: 0, id: 'cupronickel', itemId: 'gtceu:cupronickel_coil_block', name: '白铜线圈', temperature: 1800, level: 1, tier: 0 },
+  { index: 1, id: 'kanthal', itemId: 'gtceu:kanthal_coil_block', name: '康铜线圈', temperature: 2700, level: 2, tier: 1 },
+  { index: 2, id: 'nichrome', itemId: 'gtceu:nichrome_coil_block', name: '镍铬线圈', temperature: 3600, level: 2, tier: 2 },
+  { index: 3, id: 'rtm_alloy', itemId: 'gtceu:rtm_alloy_coil_block', name: 'RTM合金线圈', temperature: 4500, level: 4, tier: 3 },
+  { index: 4, id: 'hssg', itemId: 'gtceu:hssg_coil_block', name: '高速钢-G线圈', temperature: 5400, level: 4, tier: 4 },
+  { index: 5, id: 'naquadah', itemId: 'gtceu:naquadah_coil_block', name: '硅岩线圈', temperature: 7200, level: 8, tier: 5 },
+  { index: 6, id: 'trinium', itemId: 'gtceu:trinium_coil_block', name: '凯金线圈', temperature: 9001, level: 8, tier: 6 },
+  { index: 7, id: 'tritanium', itemId: 'gtceu:tritanium_coil_block', name: '三钛线圈', temperature: 10800, level: 16, tier: 7 },
+  { index: 8, id: 'abyssalalloy', itemId: 'kubejs:abyssalalloy_coil_block', name: '渊合金线圈', temperature: 12600, level: 16, tier: 8 },
+  { index: 9, id: 'titansteel', itemId: 'kubejs:titansteel_coil_block', name: '泰坦钢线圈', temperature: 14400, level: 32, tier: 8 },
+  { index: 10, id: 'adamantine', itemId: 'kubejs:adamantine_coil_block', name: '精金线圈', temperature: 16200, level: 32, tier: 9 },
+  { index: 11, id: 'naquadriatictaranium', itemId: 'kubejs:naquadriatictaranium_coil_block', name: '硅岩塔兰线圈', temperature: 18900, level: 64, tier: 9 },
+  { index: 12, id: 'starmetal', itemId: 'kubejs:starmetal_coil_block', name: '星体金属线圈', temperature: 21600, level: 64, tier: 9 },
+  { index: 13, id: 'infinity', itemId: 'kubejs:infinity_coil_block', name: '无尽线圈', temperature: 36000, level: 128, tier: 9 },
+  { index: 14, id: 'hypogen', itemId: 'kubejs:hypogen_coil_block', name: '海珀珍线圈', temperature: 62000, level: 256, tier: 9 },
+  { index: 15, id: 'eternity', itemId: 'kubejs:eternity_coil_block', name: '永恒线圈', temperature: 96000, level: 512, tier: 9 },
+  { index: 16, id: 'uruium', itemId: 'kubejs:uruium_coil_block', name: '超级热容线圈', temperature: 273, level: 1, tier: 1 },
 ];
 
 export const AMP_PRESETS = [

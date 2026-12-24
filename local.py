@@ -22,7 +22,10 @@ def libs():
 def cp():
  jars=[next((lib/'net/minecraftforge/forge/1.20.1-47.4.16').rglob('*-client.jar')),next((lib/'net/minecraft/client/1.20.1-20230612.114412').rglob('*-srg.jar')),next((lib/'net/minecraftforge/forge/1.20.1-47.4.16').rglob('*-universal.jar'))]
  for a in ['javafmllanguage','fmlcore']:jars.append(path(f'net.minecraftforge:{a}:1.20.1-47.4.16'))
- jars+=list((mc/'mods').glob('jei-*.jar'))+libs()
+ jars+=list((mc/'mods').glob('jei-*.jar'))
+ for pat in ['appliedenergistics2*.jar','gtceu-*.jar','ldlib-*.jar']:
+  jars+=list((mc/'mods').glob(pat))
+ jars+=libs()
  return os.pathsep.join(map(str,jars))
 if __name__=='__main__':P('work/cp').write_text(cp(),encoding='utf8')
 

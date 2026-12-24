@@ -1,4 +1,4 @@
-import { solve as yalpsSolve, type Constraint } from 'yalps';
+import { solve as yalpsSolve, type Constraint } from './fastSimplex';
 import type {
   CatalogMachine,
   CatalogRecipe,

@@ -1,15 +1,15 @@
 from local import *
-jar=P('dist/GTL-Planner-0.1.0-forge-1.20.1.jar')
+jar=P('dist/GTL-Planner-0.1.1-forge-1.20.1.jar')
 with zipfile.ZipFile(jar) as z:
  assert z.testzip() is None
- assert not any("Harness" in n or 'EngineTest' in n or 'TransferQA' in n or n.startswith(('work/','saves/','mods/')) for n in z.namelist())
+ assert not any("Harness" in n or 'EngineTest' in n or 'UiLogicTest' in n or 'TransferQA' in n or n.startswith(('work/','saves/','mods/')) for n in z.namelist())
  assert all(n in z.namelist() for n in ['META-INF/mods.toml','gtl/planner/JeiLink.class','data/gtl-recipes.json','notices/GTCB-MIT.txt','planner.js'])
  if P('work/gtlplanner-test.jar').exists():
   with zipfile.ZipFile('work/gtlplanner-test.jar') as t:
    for n in z.namelist():
     if n.endswith(('.class','.js','.json','.bin','.toml')):assert z.read(n)==t.read(n),n
  print('CRC verified, no tests, production code matches tested jar')
-src=P('dist/GTL-Planner-0.1.0-source.zip')
+src=P('dist/GTL-Planner-0.1.1-source.zip')
 with zipfile.ZipFile(src,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for folder in ['src','core','resources','tests','docs']:
   for f in P(folder).rglob('*'):

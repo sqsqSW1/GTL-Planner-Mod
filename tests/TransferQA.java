@@ -97,6 +97,30 @@ public class TransferQA {
     if(mc.f_91074_.f_36096_ instanceof PatternEncodingTermMenu m)m.encode();
    }
    case 10 -> {shot(mc,"encoded");server(mc,p->{var stack=term.getLogic().getEncodedPatternInv().getStackInSlot(0);log("encoded "+stack+" "+stack.m_41783_());});}
+   case 11 -> {
+    // Test GTL Planner one-click AE2 fake-book order pattern directly from open PatternEncodingTermScreen
+    server(mc,p->term.getLogic().getEncodedPatternInv().setItemDirect(0,ItemStack.f_41583_));
+    BoardScreen.openOrderFromTerminal(mc.f_91080_);
+   }
+   case 12 -> {
+    if(mc.f_91080_ instanceof BoardScreen b && b.state!=null && b.pending==0){
+     b.action("autoFillHatches",null,MultiblockThumb.knownCoilCounts());
+    }else stage--;
+   }
+   case 13 -> {
+    if(mc.f_91080_ instanceof BoardScreen b && b.state!=null && b.pending==0){
+     var res=Ae2OrderBridge.fillPatternTerminal(BoardScreen.s(b.plan,"name"),BoardScreen.arr(b.state,"bomItems"),0,true);
+     log("ae2-order ok="+res.ok()+" filled="+res.filledCount()+" msg="+res.message());
+     b.m_7379_();
+    }else stage--;
+   }
+   case 14 -> {
+    shot(mc,"order-encoded");
+    server(mc,p->{
+     var stack=term.getLogic().getEncodedPatternInv().getStackInSlot(0);
+     log("order-encoded "+stack+" "+stack.m_41783_());
+    });
+   }
    default -> mc.m_91395_();
   }}catch(Throwable ex){ex.printStackTrace();}
  }

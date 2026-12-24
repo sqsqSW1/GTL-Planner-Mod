@@ -1,0 +1,207 @@
+package gtl.planner;
+
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
+import appeng.client.gui.me.items.PatternEncodingTermScreen;
+import appeng.integration.modules.jeirei.EncodingHelper;
+import appeng.menu.me.items.PatternEncodingTermMenu;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/**
+ * Client-side AE2 Pattern Encoding Terminal bridge.
+ * Encodes a production plan's BOM (machines + energy/laser/maintenance hatches)
+ * as an AE2 processing pattern whose output is a custom-named Written Book,
+ * matching GTLCore's multiblock structure fake-book ordering workflow.
+ */
+final class Ae2OrderBridge {
+    private static final int DEFAULT_MAX_INPUTS = 81;
+
+    record OrderEntry(String id, String name, long count, String category) {}
+
+    record TransferResult(boolean ok, String message, int filledCount, int missingCount, int totalPages) {}
+
+    static boolean isAe2Loaded() {
+        try {
+            return ModList.get().isLoaded("ae2");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static boolean isPatternTerminal(Screen screen) {
+        if (!isAe2Loaded() || screen == null) return false;
+        try {
+            return screen instanceof PatternEncodingTermScreen<?>;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static boolean hasOpenPatternTerminal() {
+        if (!isAe2Loaded()) return false;
+        try {
+            Minecraft mc = Minecraft.m_91087_();
+            return mc != null && mc.f_91074_ != null && mc.f_91074_.f_36096_ instanceof PatternEncodingTermMenu;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static int maxInputSlots() {
+        if (!hasOpenPatternTerminal()) return DEFAULT_MAX_INPUTS;
+        try {
+            PatternEncodingTermMenu menu = (PatternEncodingTermMenu) Minecraft.m_91087_().f_91074_.f_36096_;
+            int len = menu.getProcessingInputSlots().length;
+            return len > 0 ? len : DEFAULT_MAX_INPUTS;
+        } catch (Throwable t) {
+            return DEFAULT_MAX_INPUTS;
+        }
+    }
+
+    static void onScreenInit(ScreenEvent.Init.Post event) {
+        if (!isAe2Loaded()) return;
+        try {
+            Screen screen = event.getScreen();
+            if (!(screen instanceof PatternEncodingTermScreen<?> termScreen)) return;
+            int bx = Math.max(4, termScreen.getGuiLeft() - 78);
+            int by = Math.max(4, termScreen.getGuiTop() + 4);
+            Button btn = Button.m_253074_(
+                    Component.m_237113_("GTL订单"),
+                    b -> BoardScreen.openOrderFromTerminal(termScreen)
+            ).m_252987_(bx, by, 56, 18).m_253136_();
+            event.addListener(btn);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static List<OrderEntry> collectOrderEntries(JsonArray bomItems) {
+        Map<String, OrderEntry> merged = new LinkedHashMap<>();
+        if (bomItems == null) return List.of();
+        for (var el : bomItems) {
+            if (!el.isJsonObject()) continue;
+            JsonObject o = el.getAsJsonObject();
+            String id = o.has("id") ? o.get("id").getAsString() : "";
+            String name = o.has("name") ? o.get("name").getAsString() : id;
+            String cat = o.has("category") ? o.get("category").getAsString() : "machine";
+            long cnt = o.has("count") ? o.get("count").getAsLong() : 0;
+            if (id.isEmpty() || cnt <= 0) continue;
+            OrderEntry prev = merged.get(id);
+            if (prev != null) {
+                merged.put(id, new OrderEntry(id, prev.name(), prev.count() + cnt, prev.category()));
+            } else {
+                merged.put(id, new OrderEntry(id, name, cnt, cat));
+            }
+        }
+        return new ArrayList<>(merged.values());
+    }
+
+    static ItemStack createOrderBook(String planName, List<OrderEntry> entries, int pageIdx, int totalPages) {
+        ItemStack book = new ItemStack(Items.f_42615_); // Items.WRITTEN_BOOK (matches GTLCore MultiblockPatternEncoding)
+        String cleanName = (planName == null || planName.isBlank()) ? "未命名产线" : planName.trim();
+        String title = totalPages > 1
+                ? "产线订单: " + cleanName + " (" + (pageIdx + 1) + "/" + totalPages + ")"
+                : "产线订单: " + cleanName;
+        book.m_41714_(Component.m_237113_(title).m_130948_(Style.f_131099_.m_178520_(0xFC54FC)));
+
+        CompoundTag tag = book.m_41784_();
+        tag.m_128359_("title", title.length() > 32 ? title.substring(0, 32) : title);
+        tag.m_128359_("author", "GTL Planner");
+        ListTag pages = new ListTag();
+        StringBuilder sb = new StringBuilder();
+        sb.append(title).append("\n");
+        int lines = 1;
+        for (OrderEntry e : entries) {
+            String line = e.count() + "x " + e.name() + "\n";
+            if (lines >= 12) {
+                pages.add(StringTag.m_129297_(Component.Serializer.m_130703_(Component.m_237113_(sb.toString()))));
+                sb.setLength(0);
+                lines = 0;
+            }
+            sb.append(line);
+            lines++;
+        }
+        if (sb.length() > 0) {
+            pages.add(StringTag.m_129297_(Component.Serializer.m_130703_(Component.m_237113_(sb.toString()))));
+        }
+        tag.m_128365_("pages", pages);
+        return book;
+    }
+
+    static TransferResult fillPatternTerminal(String planName, JsonArray bomItems, int pageIndex, boolean autoEncode) {
+        if (!hasOpenPatternTerminal()) {
+            return new TransferResult(false, "请先打开 ME 样板编码终端，再点击左侧「GTL订单」按钮写入样板。", 0, 0, 0);
+        }
+        try {
+            List<OrderEntry> all = collectOrderEntries(bomItems);
+            if (all.isEmpty()) {
+                return new TransferResult(false, "当前产线暂无可下单的机器或仓室（建造台数为 0）。", 0, 0, 0);
+            }
+            int slotsPerPage = Math.max(1, maxInputSlots());
+            int totalPages = (all.size() + slotsPerPage - 1) / slotsPerPage;
+            int safePage = Math.max(0, Math.min(pageIndex, totalPages - 1));
+            int from = safePage * slotsPerPage;
+            int to = Math.min(all.size(), from + slotsPerPage);
+            List<OrderEntry> slice = all.subList(from, to);
+
+            List<List<GenericStack>> inputs = new ArrayList<>();
+            int missing = 0;
+            for (OrderEntry entry : slice) {
+                ResourceLocation rl = ResourceLocation.m_135820_(entry.id());
+                if (rl == null || !ForgeRegistries.ITEMS.containsKey(rl)) {
+                    missing++;
+                    continue;
+                }
+                Item item = ForgeRegistries.ITEMS.getValue(rl);
+                if (item == null || item == Items.f_41852_) {
+                    missing++;
+                    continue;
+                }
+                AEItemKey key = AEItemKey.of(new ItemStack(item));
+                if (key == null) {
+                    missing++;
+                    continue;
+                }
+                inputs.add(List.of(new GenericStack(key, entry.count())));
+            }
+            if (inputs.isEmpty()) {
+                return new TransferResult(false, "清单中的物品在当前客户端均未注册，无法写入样板。", 0, missing, totalPages);
+            }
+
+            ItemStack book = createOrderBook(planName, slice, safePage, totalPages);
+            GenericStack output = GenericStack.fromItemStack(book);
+            if (output == null) {
+                return new TransferResult(false, "创建订单书物品失败。", 0, missing, totalPages);
+            }
+
+            PatternEncodingTermMenu menu = (PatternEncodingTermMenu) Minecraft.m_91087_().f_91074_.f_36096_;
+            EncodingHelper.encodeProcessingRecipe(menu, inputs, List.of(output));
+            if (autoEncode) {
+                menu.encode();
+            }
+            String extra = missing > 0 ? "（跳过 " + missing + " 项未注册物品）" : "";
+            String pageNote = totalPages > 1 ? " [第 " + (safePage + 1) + "/" + totalPages + " 页]" : "";
+            String verb = autoEncode ? "已填入并触发样板编码" : "已填入 ME 样板编码终端（处理模式）";
+            return new TransferResult(true, verb + "：" + inputs.size() + " 种机器/仓室 → 订单书" + pageNote + extra, inputs.size(), missing, totalPages);
+        } catch (Throwable t) {
+            t.printStackTrace();
+            return new TransferResult(false, "写入 AE2 样板失败：" + t.getMessage(), 0, 0, 0);
+        }
+    }
+}

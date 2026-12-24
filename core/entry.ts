@@ -1,11 +1,20 @@
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
-import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier} from './engine/gtlPhysics';
+import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics} from './engine/gtlPhysics';
+import {getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
 const mem=new Map(), key='gtl_planner_snapshot_v3';
-globalThis.localStorage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
+let lastSnapPlans:unknown, lastSnapActive:unknown, lastSnapStr='';
+globalThis.localStorage={
+  getItem:k=>mem.get(k),
+  setItem:(k,v)=>{
+    mem.set(k,v);
+    if(k===key){lastSnapStr=v;lastSnapPlans=null;lastSnapActive=null;}
+  }
+};
 export function init(catalog,recipes,current,backup){
+  mem.clear();lastSnapStr='';lastSnapPlans=null;lastSnapActive=null;
   if(current)mem.set(key,current);
   if(backup)mem.set(key+'_previous',backup);
   const payload=[catalog,recipes];
@@ -15,13 +24,30 @@ export function init(catalog,recipes,current,backup){
 const active=()=>{const s=store.getState();return s.plans.find(p=>p.id===s.activePlanId)};
 const split=k=>[k.split(':')[0],k.slice(k.indexOf(':')+1)];
 export function snapshot(){
- const s=store.getState();return JSON.stringify({plans:s.plans,activeId:s.activePlanId});
+ const s=store.getState();
+ if(s.plans===lastSnapPlans&&s.activePlanId===lastSnapActive&&lastSnapStr)return lastSnapStr;
+ const cached=mem.get(key);
+ if(cached&&lastSnapStr===cached&&lastSnapPlans===null){
+   lastSnapPlans=s.plans;lastSnapActive=s.activePlanId;
+   return cached;
+ }
+ lastSnapStr=JSON.stringify({plans:s.plans,activeId:s.activePlanId});
+ lastSnapPlans=s.plans;lastSnapActive=s.activePlanId;
+ return lastSnapStr;
 }
 function view(){
  const s=store.getState(),p=active(),ds=s.dataset,sol=s.solveResult;
  if(!p)throw Error(s.loadError||'数据仍在加载');
  const name=k=>ds.getResourceName(...split(k));
  const names={},detail={},bom={};
+ const bomItemMap=new Map<string,{id:string,name:string,count:number,category:string}>();
+ const addBomItem=(category:string,id:string,count:number)=>{
+   if(!id||count<=0)return;
+   const key=category+'|'+id;
+   const prev=bomItemMap.get(key);
+   if(prev)prev.count+=count;
+   else bomItemMap.set(key,{id,name:ds.getResourceName('item',id),count,category});
+ };
  for(const row of sol.resources)names[row.key]=name(row.key);
  for(const n of p.nodes){
    const d=n.data,z=sol.nodes[n.id],input=[],output=[];
@@ -34,7 +60,17 @@ function view(){
    if(d.nodeType==='note'){info.name=d.title;continue}
    const r=resolveInputs(ds.recipesById.get(d.recipeId),d),m=ds.machinesById.get(d.machineId);
    info.name=d.customLabel||m?.n||d.machineId;
-   info.fixed=fixedTier(m);info.circuit=r.cir;
+   info.fixed=fixedTier(m);info.multi=!!m?.multi;info.supportsLaser=!!m&&laser(m);info.supportsCoil=!!m?.supportsCoil;info.circuit=r.cir;
+   const coilObj=GTL_COILS[d.coilIndex]??GTL_COILS[0];
+   if(m?.supportsCoil&&coilObj){
+     info.coilItemId=coilObj.itemId;
+     info.coilName=coilObj.name;
+     info.coilTemp=coilObj.temperature;
+     info.defaultCoilCount=defaultCoilCount(m);
+   }
+   if(d.energyHatchId)info.energyHatchName=ds.getResourceName('item',d.energyHatchId);
+   if(d.laserHatchId)info.laserHatchName=ds.getResourceName('item',d.laserHatchId);
+   if(d.maintenanceHatchId)info.maintenanceHatchName=ds.getResourceName('item',d.maintenanceHatchId);
    info.tools=[];info.alternatives=[];
    for(const [a,kind,ings] of [[input,'item',r.ii],[input,'fluid',r.fi],[output,'item',r.io],[output,'fluid',r.fo]]){
      (ings||[]).forEach((i,index)=>{
@@ -47,9 +83,20 @@ function view(){
    for(const k in z?.outputRates)port(output,k);
    port(r.eup&&!r.eu?output:input,'power');
    const label=[m?.n||d.machineId,VOLTAGE_TIERS[d.voltageTier]?.name,d.amps+'A','并行 '+d.parallelLimit,m?.supportsCoil?GTL_COILS[d.coilIndex]?.name:''].join('  ');
-   if(z?.ceilMachineCount)bom[label]=(bom[label]||0)+z.ceilMachineCount;
+   if(z?.ceilMachineCount){
+     bom[label]=(bom[label]||0)+z.ceilMachineCount;
+     addBomItem('machine',d.machineId,z.ceilMachineCount);
+     if(m?.multi){
+       if(d.energyHatchId&&(d.energyHatchCount??0)>0)addBomItem('energy',d.energyHatchId,z.ceilMachineCount*d.energyHatchCount);
+       if(d.laserHatchId&&(d.laserHatchCount??0)>0)addBomItem('laser',d.laserHatchId,z.ceilMachineCount*d.laserHatchCount);
+       if(d.maintenanceHatchId&&(d.maintenanceHatchCount??0)>0)addBomItem('maintenance',d.maintenanceHatchId,z.ceilMachineCount*d.maintenanceHatchCount);
+       if(m.supportsCoil&&(d.coilCount??0)>0&&coilObj)addBomItem('coil',coilObj.itemId,z.ceilMachineCount*d.coilCount);
+     }
+   }
  }
- return {plan:p,solve:sol,detail,names,bom,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
+ const catOrder:Record<string,number>={machine:0,energy:1,laser:2,maintenance:3,coil:4};
+ const bomItems=[...bomItemMap.values()].sort((a,b)=>(catOrder[a.category]??9)-(catOrder[b.category]??9)||b.count-a.count||(a.id<b.id?-1:1));
+ return {plan:p,solve:sol,detail,names,bom,bomItems,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
  tiers:VOLTAGE_TIERS.map(v=>v.name),coils:GTL_COILS.map(c=>c.name+' '+c.temperature+'K'),amps:AMP_PRESETS,parallel:PARALLEL_PRESETS};
 }
 function dispatch(op,a){
@@ -65,8 +112,113 @@ function dispatch(op,a){
    })};
  }
  if(op==='machines')return {rows:ds.candidates(ds.recipesById.get(a[0]),p.maxTier).map(m=>({name:m.n,id:m.id}))};
+ if(op==='hatches'){
+   const cat=a[0] as HatchCategory, tierFilter=a[1];
+   const hc=getHatchCatalog(ds.catalog);
+   const list=cat==='energy'?hc.energy:cat==='laser'?hc.laser:hc.maintenance;
+   const filtered=typeof tierFilter==='number'&&cat!=='maintenance'?list.filter(h=>h.tier===tierFilter):list;
+   return {rows:filtered};
+ }
+ if(op==='coils'){
+   const node=p.nodes.find(n=>n.id===a[0]);
+   if(!node||node.data.nodeType!=='machine')throw Error('无效的机器节点');
+   const cfg=node.data;
+   const r=resolveInputs(ds.recipesById.get(cfg.recipeId),cfg);
+   const m=ds.machinesById.get(cfg.machineId);
+   const curPhys=r?computeMachinePhysics(r,m,cfg):null;
+   const rows=GTL_COILS.map(c=>{
+     const ph=r?computeMachinePhysics(r,m,{...cfg,coilIndex:c.index}):null;
+     const speedPct=curPhys?.valid&&curPhys.craftsPerSec>0&&ph?.valid?Math.round((ph.craftsPerSec/curPhys.craftsPerSec-1)*100):0;
+     const euPct=curPhys?.valid&&curPhys.actualEUt>0&&ph?.valid?Math.round((ph.actualEUt/curPhys.actualEUt-1)*100):0;
+     return {
+       index:c.index,
+       itemId:c.itemId,
+       name:c.name,
+       temperature:c.temperature,
+       valid:!!ph?.valid,
+       error:ph?.error||'',
+       actualDuration:ph?.actualDuration??0,
+       actualEUt:ph?.actualEUt??0,
+       totalParallel:ph?.totalParallel??1,
+       craftsPerSec:ph?.craftsPerSec??0,
+       speedPct,
+       euPct,
+       current:c.index===cfg.coilIndex,
+     };
+   });
+   return {rows,defaultCoilCount:defaultCoilCount(m)};
+ }
  if(op==='export')return {text:s.exportActivePlanJson()};
- if(op==='add'){
+ if(op==='setCoil'){
+   const [nodeId,coilIndex,coilCount]=a;
+   const node=p.nodes.find(n=>n.id===nodeId);
+   if(!node||node.data.nodeType!=='machine')throw Error('无效的机器节点');
+   const patch:Record<string,unknown>={coilIndex:Math.max(0,Math.min(GTL_COILS.length-1,Number(coilIndex)||0))};
+   if(coilCount!==undefined&&coilCount!==null)patch.coilCount=Math.max(0,Math.min(65536,Math.floor(Number(coilCount)||0)));
+   s.updateMachineConfig(nodeId,patch);
+ }else if(op==='setHatch'){
+   const [nodeId,cat,hatchId,count,syncPower]=a;
+   const node=p.nodes.find(n=>n.id===nodeId);
+   if(!node||node.data.nodeType!=='machine')throw Error('无效的机器节点');
+   const m=ds.machinesById.get(node.data.machineId);
+   const patch:Record<string,unknown>={};
+   if(cat==='energy'){
+     patch.energyHatchId=count>0?hatchId:null;
+     patch.energyHatchCount=Math.max(0,Math.min(2,Number(count)||0));
+     if(count>0)patch.hatchCount=Math.max(1,Math.min(2,Number(count)||1));
+   }else if(cat==='laser'){
+     patch.laserHatchId=count>0?hatchId:null;
+     patch.laserHatchCount=Math.max(0,Math.min(1,Number(count)||0));
+   }else if(cat==='maintenance'){
+     patch.maintenanceHatchId=count>0?hatchId:null;
+     patch.maintenanceHatchCount=Math.max(0,Math.min(1,Number(count)||0));
+   }else throw Error('未知仓室类型');
+   if(syncPower&&count>0&&hatchId&&!fixedTier(m)){
+     const opt=getHatchCatalog(ds.catalog).byId.get(hatchId);
+     if(opt&&(cat==='energy'||cat==='laser')){
+       patch.voltageTier=opt.tier;
+       patch.amps=opt.amps;
+     }
+   }
+   s.updateMachineConfig(nodeId,patch);
+ }else if(op==='autoFillHatches'){
+   const targetId=a[0];
+   const liveCoils=(a[1]&&typeof a[1]==='object'?a[1]:{}) as Record<string,number>;
+   const patches=new Map<string,Record<string,unknown>>();
+   for(const n of p.nodes){
+     if(n.data.nodeType!=='machine')continue;
+     if(targetId&&n.id!==targetId)continue;
+     const m=ds.machinesById.get(n.data.machineId);
+     if(!m?.multi)continue;
+     const hasAny=(n.data.energyHatchCount??0)>0||(n.data.laserHatchCount??0)>0||(n.data.maintenanceHatchCount??0)>0;
+     const needsCoil=m.supportsCoil&&!(n.data.coilCount&&n.data.coilCount>0);
+     if(!targetId&&hasAny&&!needsCoil)continue;
+     const liveCnt=Number(liveCoils[n.data.machineId]||0);
+     if(!targetId&&hasAny&&needsCoil){
+       const cnt=liveCnt>0?liveCnt:defaultCoilCount(m);
+       if(cnt>0)patches.set(n.id,{coilCount:cnt});
+       continue;
+     }
+     const patch=suggestDefaultHatches(ds.catalog,m,n.data,liveCnt);
+     if(Object.keys(patch).length)patches.set(n.id,patch);
+   }
+   if(patches.size===1){
+     const [nid,patch]=[...patches.entries()][0];
+     s.updateMachineConfig(nid,patch);
+   }else if(patches.size>1){
+     // Batch-apply all hatch defaults in one store update + persist (no 65x repeated LP solves!)
+     const curState=store.getState();
+     const nextNodes=p.nodes.map(n=>{
+       const patch=patches.get(n.id);
+       return patch&&n.data.nodeType==='machine'?{...n,data:{...n.data,...patch}}:n;
+     });
+     const nextPlan={...p,updatedAt:Date.now(),nodes:nextNodes};
+     const nextPlans=curState.plans.map(x=>x.id===curState.activePlanId?nextPlan:x);
+     const serialized=JSON.stringify({plans:nextPlans,activeId:curState.activePlanId});
+     globalThis.localStorage.setItem(key,serialized);
+     store.setState({plans:nextPlans});
+   }
+ }else if(op==='add'){
    const r=ds.recipesById.get(a[0]);if(!r)throw Error('当前 GTL 数据库未收录此配方：'+a[0]);
    s.addRecipeNode(r,a[1]||{});
  }else if(op==='import'){
@@ -74,17 +226,31 @@ function dispatch(op,a){
    if(!Array.isArray(data.nodes)||data.nodes.length>600||data.edges?.length>4000)throw Error('方案无效或超过 600 节点 / 4000 条连线');
    for(const n of data.nodes)if(Math.abs(n.position?.x)>1000000||Math.abs(n.position?.y)>1000000||['__proto__','constructor','prototype'].includes(n.id))throw Error('节点位置或标识无效');
    const res=s.importPlanJson(a[0]);if(!res.ok)throw Error(res.error);
- }else if(op==='move')s.onNodesChange(a[0].map(n=>({...n,type:'position',dragging:false})));
- else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));
+ }else if(op==='move'){
+   for(const n of a[0])if(!Number.isFinite(n?.position?.x)||!Number.isFinite(n?.position?.y))throw Error('节点位置无效');
+   s.onNodesChange(a[0].map(n=>({...n,type:'position',dragging:false})));
+   return view();
+ }else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));
  else if(op==='supply')s.options({supply:{...p.supply,[a[0]]:a[1]}});
- else if(['autoWireAll','autoArrange','setAllMachinesCollapsed','options','undo','redo','createPlan','switchPlan','duplicatePlan','deletePlan','renamePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
+ else if(['setAllMachinesCollapsed','renamePlan','switchPlan'].includes(op)){s[op](...a);return view();}
+ else if(['autoWireAll','autoArrange','options','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
  else throw Error('未知操作');
- validatePlan(JSON.parse(JSON.stringify(active())),ds);
+ if(op!=='import'){
+   const cur=active(),prevEdges=cur?.edges;
+   validatePlan(cur,ds);
+   if(cur&&cur.edges!==prevEdges){lastSnapStr='';lastSnapPlans=null;}
+ }
  return view();
 }
 export function call(str){
- const [op,...args]=JSON.parse(str),before=store.getState();
+ const [op,...args]=JSON.parse(str),before=store.getState(),prevMem=mem.get(key),prevBak=mem.get(key+'_previous');
  try{return JSON.stringify(dispatch(op,args))}
- catch(e){store.setState(before);return JSON.stringify({error:e.message||String(e)})}
+ catch(e){
+   store.setState(before);
+   if(prevMem===undefined)mem.delete(key);else mem.set(key,prevMem);
+   if(prevBak===undefined)mem.delete(key+'_previous');else mem.set(key+'_previous',prevBak);
+   lastSnapStr='';lastSnapPlans=null;lastSnapActive=null;
+   return JSON.stringify({error:e.message||String(e)});
+ }
 }
 
