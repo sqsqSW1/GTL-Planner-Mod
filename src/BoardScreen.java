@@ -275,10 +275,7 @@ public final class BoardScreen extends Screen {
             fill(x+2,y+1,x+8,y+9,0xff245273);fill(x+3,y+3,x+7,y+8,BLUE);return;}
         if(k.equals("power")){text("E",x+2,y+1,WHITE);return;}
         String id=k.startsWith("item:")?rid(k):k;
-        ItemStack stack=stacks.computeIfAbsent(id,v->{
-            var key=ResourceLocation.m_135820_(v);
-            return key!=null&&ForgeRegistries.ITEMS.containsKey(key)?new ItemStack(ForgeRegistries.ITEMS.getValue(key)):ItemStack.f_41583_;
-        });
+        ItemStack stack=stacks.computeIfAbsent(id,MultiblockThumb::resolveItem);
         if(stack.m_41619_()){fill(x+2,y+2,x+8,y+8,GOLD);return;}
         var pose=g.m_280168_();pose.m_85836_();pose.m_85837_(x,y,0);pose.m_85841_(.65f,.65f,1);
         g.m_280480_(stack,0,0);pose.m_85849_();
@@ -672,7 +669,7 @@ public final class BoardScreen extends Screen {
         g.m_280618_();
     }
     void poseMini(String id,int height){
-        MultiblockThumb.renderThumbnail(g,id,53,Math.max(15,height/2-34),64);
+        MultiblockThumb.renderThumbnail(g,id,53,Math.max(15,Math.min(height-86,height/2-34)),64);
     }
     void drawBox(Box b,int x,int y,int a,int height,String activeMat,boolean anyFocus){
         JsonObject d=b.d,z=b.z,info=b.info,ph=o(z,"physics");
@@ -777,7 +774,7 @@ public final class BoardScreen extends Screen {
                 text(cut(valid?spec:s(ph,"error"),159),6,22,!valid||bottleneck?RED:MUTED);
                 return;
             }
-            // Expanded machine card: 36x36 visual preview (singleblock 3D icon or multiblock local formed 3x3x3 cluster)
+            // Expanded machine card: 36x36 singleblock / multiblock controller block icon
             box(5,20,36,36,BORDER,0xff0d1b28);
             MultiblockThumb.renderThumbnail(g,s(d,"machineId"),6,21,34);
             String line1=tier((int)num(d,"voltageTier"))+" "+fmt(num(d,"amps"))+"A  "+parallelLabel(ph);
@@ -1427,7 +1424,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.2.0   /   快捷操作");
+        menu("GTL Planner  0.2.1   /   快捷操作");
         for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」：按各工序已建台数上限（允许部分负载）求出最高净产、设备利用率与瓶颈。","右键机器卡片可分别设置「锁定台数（满载）」和「已建台数上限（产能模式）」，两者语义互不干扰。","JEI 配方右侧的青色按钮将当前工艺加入画布。","右键多方块机器卡片可配置能源仓(0~2)、激光仓(0~1)、维护仓(0~1)及线圈（含实时效率对比）。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","F 搜索物料，支持中文、PTFE、@gtceu 和 =精确名称。左键端口展开工艺，悬停按 R 或 U 查 JEI。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
     }
     public void m_7400_(List<Path> paths){
