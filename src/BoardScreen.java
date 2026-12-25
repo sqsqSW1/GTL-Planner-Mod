@@ -404,11 +404,13 @@ public final class BoardScreen extends Screen {
         int keepScroll=savedConfigScroll;
         String keepDd=reopenDropdownCat;
         int keepSlot=reopenDropdownSlot,keepTier=reopenDropdownTier;
+        boolean keepPanel=keepNode!=null||pendingOpenBom||pendingOpenExpansion;
         reopenConfigNodeId=null;
         reopenDropdownCat=null;
         reopenDropdownSlot=0;
         reopenDropdownTier=-1;
-        closePanel();pending++;
+        if(!keepPanel)closePanel();
+        pending++;
         String op=args[0].toString();
         Session.request(v->{
             pending--;
@@ -428,19 +430,32 @@ public final class BoardScreen extends Screen {
                 expansionPanel();
                 scroll=savedExpansionScroll;
             }
-            if(keepNode!=null&&boxes.containsKey(keepNode)){
-                Box kb=boxes.get(keepNode);
-                configure(kb);
-                scroll=keepScroll;
-                if(keepDd!=null){
-                    if("maintenance".equals(keepDd)){
-                        openHatchDropdown(kb,"maintenance");
-                    }else if("energy".equals(keepDd)||"laser".equals(keepDd)){
-                        ddSlotIdx=keepSlot;
-                        ddTier=keepTier;
-                        ddAddingGroup=false;
-                        openPowerHatchDropdown(kb,keepDd,keepSlot,keepTier);
+            if(keepNode!=null){
+                if(boxes.containsKey(keepNode)){
+                    Box kb=boxes.get(keepNode);
+                    boolean sameConfig=panelMode==PanelMode.CONFIG&&keepNode.equals(configNodeId)&&input==null;
+                    if(sameConfig){
+                        title=s(kb.info,"name")+"   /   机器属性配置";
+                        scroll=keepScroll;
+                    }else{
+                        configure(kb);
+                        scroll=keepScroll;
                     }
+                    if(keepDd!=null){
+                        if("maintenance".equals(keepDd)){
+                            openHatchDropdown(kb,"maintenance",sameConfig&&"maintenance".equals(activeDropdown));
+                        }else if("energy".equals(keepDd)||"laser".equals(keepDd)){
+                            boolean sameDd=sameConfig&&keepDd.equals(activeDropdown);
+                            ddSlotIdx=keepSlot;
+                            ddTier=keepTier;
+                            ddAddingGroup=false;
+                            openPowerHatchDropdown(kb,keepDd,keepSlot,keepTier,sameDd);
+                        }
+                    }else if(sameConfig){
+                        closeDropdown();
+                    }
+                }else{
+                    closePanel();
                 }
             }
             if(v.has("notice"))notice(s(v,"notice"));
@@ -2135,6 +2150,10 @@ public final class BoardScreen extends Screen {
         },"machines",s(b.d,"recipeId"));
     }
     void openPowerHatchDropdown(Box b,String cat,int slotIdx,int preferredTier){
+        openPowerHatchDropdown(b,cat,slotIdx,preferredTier,cat.equals(activeDropdown));
+    }
+    void openPowerHatchDropdown(Box b,String cat,int slotIdx,int preferredTier,boolean keepList){
+        int prevTier=ddTier;
         activeDropdown=cat;
         ddSlotIdx=Math.max(0,slotIdx);
         int max=(int)num(b.info,cat+"Max");
@@ -2145,32 +2164,34 @@ public final class BoardScreen extends Screen {
         String catName="energy".equals(cat)?"能源仓":"激光靶仓";
         String slotTag=max==2?(" · 仓位 "+(ddSlotIdx+1)):(max>2?((ddAddingGroup||ddSlotIdx>=curSlots.size())?" · 新增混装":(" · 组 "+(ddSlotIdx+1))):"");
         dropdownTitle="选择"+catName+slotTag+"  /  "+s(b.info,"name");
-        dropdownItems.clear();dropdownScroll=0;
+        if(!keepList){dropdownItems.clear();dropdownScroll=0;ddTiers.clear();}
         int curTier=(int)num(b.d,"voltageTier");
         HatchSlot activeSlot=max==2?two.get(Math.min(1,ddSlotIdx)):(!ddAddingGroup&&ddSlotIdx<curSlots.size()?curSlots.get(ddSlotIdx):null);
         String curId=activeSlot!=null?activeSlot.id:"";
         boolean otherMeets=max==2?slotsMeetTier(two,ddSlotIdx,recipeTier,isFusion)
             :(max>2?slotsMeetTier(curSlots,ddAddingGroup?-1:ddSlotIdx,recipeTier,isFusion):false);
         ddTier=preferredTier;
-        ddTiers.clear();
         query(v->{
             if(!cat.equals(activeDropdown))return;
-            dropdownItems.clear();
+            List<Integer> nextTiers=new ArrayList<>();
             var rows=arr(v,"rows");
             for(var entry:rows){
                 int t=(int)num(entry.getAsJsonObject(),"tier");
-                if(!ddTiers.contains(t))ddTiers.add(t);
+                if(!nextTiers.contains(t))nextTiers.add(t);
             }
-            Collections.sort(ddTiers);
-            if(!ddTiers.isEmpty()&&!ddTiers.contains(ddTier))
-                ddTier=activeSlot!=null&&ddTiers.contains(activeSlot.tier)?activeSlot.tier:(ddTiers.contains(curTier)?curTier:ddTiers.get(0));
+            Collections.sort(nextTiers);
+            int resolvedTier=ddTier;
+            if(!nextTiers.isEmpty()&&!nextTiers.contains(resolvedTier))
+                resolvedTier=activeSlot!=null&&nextTiers.contains(activeSlot.tier)?activeSlot.tier:(nextTiers.contains(curTier)?curTier:nextTiers.get(0));
+            ddTier=resolvedTier;
             int totalCnt=curSlots.stream().mapToInt(HatchSlot::count).sum();
             int otherCnt=totalCnt-(activeSlot!=null?activeSlot.count:0);
             int maxForThis=Math.max(1,max-otherCnt);
             int qty=max<=2?1:(activeSlot!=null?activeSlot.count:Math.max(1,Math.min(ddEnergyCount,maxForThis)));
+            List<DropdownItem> nextItems=new ArrayList<>();
             for(var entry:rows){
                 JsonObject h=entry.getAsJsonObject();
-                if((int)num(h,"tier")!=ddTier)continue;
+                if((int)num(h,"tier")!=resolvedTier)continue;
                 String hid=s(h,"id"),hname=s(h,"name");
                 int ht=(int)num(h,"tier"),hamps=(int)num(h,"amps");
                 double heut=num(h,"eut");
@@ -2182,7 +2203,7 @@ public final class BoardScreen extends Screen {
                     +(needPair?" · 自动双仓升压":"")
                     +" · "+(ddSyncPower?"同步供电":"仅清单");
                 String rightTag=formatEuRate(heut*(needPair?2:qty));
-                dropdownItems.add(new DropdownItem(hid,(isCur?"● ":"")+hname,sub,rightTag,isCur?TEAL:WHITE,hname+"\n"+sub+"\n"+hid,()->{
+                nextItems.add(new DropdownItem(hid,(isCur?"● ":"")+hname,sub,rightTag,isCur?TEAL:WHITE,hname+"\n"+sub+"\n"+hid,()->{
                     if(max==2){
                         List<HatchSlot> next=new ArrayList<>(two);
                         HatchSlot picked=new HatchSlot(hid,hname,ht,s(h,"tierName"),hamps,heut,1);
@@ -2207,20 +2228,26 @@ public final class BoardScreen extends Screen {
                     }
                 }));
             }
+            ddTiers.clear();ddTiers.addAll(nextTiers);
+            dropdownItems.clear();dropdownItems.addAll(nextItems);
+            if(!keepList||resolvedTier!=prevTier)dropdownScroll=0;
         },"hatches",cat,null,b.id,otherMeets);
     }
     void openHatchDropdown(Box b,String cat){
+        openHatchDropdown(b,cat,cat.equals(activeDropdown));
+    }
+    void openHatchDropdown(Box b,String cat,boolean keepList){
         if(!"maintenance".equals(cat)){
-            openPowerHatchDropdown(b,cat,ddSlotIdx,ddTier);
+            openPowerHatchDropdown(b,cat,ddSlotIdx,ddTier,keepList);
             return;
         }
         activeDropdown=cat;
         dropdownTitle="维护仓与处理耗时  /  "+s(b.info,"name");
-        dropdownItems.clear();dropdownScroll=0;
+        if(!keepList){dropdownItems.clear();dropdownScroll=0;}
         String curId=s(b.d,"maintenanceHatchId");
         query(v->{
             if(!"maintenance".equals(activeDropdown))return;
-            dropdownItems.clear();
+            List<DropdownItem> nextItems=new ArrayList<>();
             for(var entry:arr(v,"rows")){
                 JsonObject h=entry.getAsJsonObject();
                 String hid=s(h,"id"),hname=s(h,"name");
@@ -2228,8 +2255,9 @@ public final class BoardScreen extends Screen {
                 boolean configurable=hid.contains("configurable_")||hid.contains("configuration_");
                 String sub=(configurable?"[可配置耗时] ":"")+hid;
                 String rightTag=isCur?"当前":(configurable?"可调速":"");
-                dropdownItems.add(new DropdownItem(hid,(isCur?"● ":"")+hname,sub,rightTag,isCur?TEAL:WHITE,hname+"\n"+sub,()->actionKeepDropdown("maintenance",0,-1,"setHatch",b.id,"maintenance",hid,1,false)));
+                nextItems.add(new DropdownItem(hid,(isCur?"● ":"")+hname,sub,rightTag,isCur?TEAL:WHITE,hname+"\n"+sub,()->actionKeepDropdown("maintenance",0,-1,"setHatch",b.id,"maintenance",hid,1,false)));
             }
+            dropdownItems.clear();dropdownItems.addAll(nextItems);
         },"hatches","maintenance",null,b.id);
     }
     void openCoilDropdown(Box b){
@@ -3337,7 +3365,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.5.2   /   快捷操作");
+        menu("GTL Planner  0.5.3   /   快捷操作");
         row("G  主干线 / 逐条线    右键主干可选择分支",()->{closePanel();toggleBus();});
         row("L  选中机器后聚焦一层 / 两层    Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);});
         for(String line:List.of(
