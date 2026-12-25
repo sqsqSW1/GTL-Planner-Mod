@@ -176,7 +176,7 @@ final class Ae2OrderBridge {
         if (!hasOpenPatternTerminal()) {
             return new TransferResult(false, "请先打开 ME 样板编码终端，再点击左侧「GTL订单」按钮写入样板。", 0, 0, 0);
         }
-        if (incremental && !canConfirmOrder) {
+        if (!canConfirmOrder) {
             String msg = (blockReason == null || blockReason.isBlank())
                     ? "当前扩产清单尚未完备或新增为 0，不能直接写入确定订单。"
                     : blockReason;
@@ -192,33 +192,32 @@ final class Ae2OrderBridge {
             }
             int slotsPerPage = Math.max(1, maxInputSlots());
             int totalPages = (all.size() + slotsPerPage - 1) / slotsPerPage;
-            int safePage = Math.max(0, Math.min(pageIndex, totalPages - 1));
+            if (pageIndex < 0 || pageIndex >= totalPages) {
+                return new TransferResult(false, "订单页码已失效，请重新打开清单。", 0, 0, totalPages);
+            }
+            int safePage = pageIndex;
             int from = safePage * slotsPerPage;
             int to = Math.min(all.size(), from + slotsPerPage);
             List<OrderEntry> slice = all.subList(from, to);
 
             List<List<GenericStack>> inputs = new ArrayList<>();
             int missing = 0;
-            for (OrderEntry entry : slice) {
+            // Validate the entire order before changing any terminal slots.
+            String firstMissing = null;
+            for (int i = 0; i < all.size(); i++) {
+                OrderEntry entry = all.get(i);
                 ResourceLocation rl = ResourceLocation.m_135820_(entry.id());
-                if (rl == null || !ForgeRegistries.ITEMS.containsKey(rl)) {
-                    missing++;
-                    continue;
-                }
-                Item item = ForgeRegistries.ITEMS.getValue(rl);
-                if (item == null || item == Items.f_41852_) {
-                    missing++;
-                    continue;
-                }
-                AEItemKey key = AEItemKey.of(new ItemStack(item));
+                Item item = rl != null && ForgeRegistries.ITEMS.containsKey(rl) ? ForgeRegistries.ITEMS.getValue(rl) : null;
+                AEItemKey key = item == null || item == Items.f_41852_ ? null : AEItemKey.of(new ItemStack(item));
                 if (key == null) {
+                    if (firstMissing == null) firstMissing = entry.id();
                     missing++;
-                    continue;
+                } else if (i >= from && i < to) {
+                    inputs.add(List.of(new GenericStack(key, entry.count())));
                 }
-                inputs.add(List.of(new GenericStack(key, entry.count())));
             }
-            if (inputs.isEmpty()) {
-                return new TransferResult(false, "清单中的物品在当前客户端均未注册，无法写入样板。", 0, missing, totalPages);
+            if (missing > 0) {
+                return new TransferResult(false, "订单中有 " + missing + " 种物品不可用，未写入样板。请检查 " + firstMissing, 0, missing, totalPages);
             }
 
             ItemStack book = createOrderBook(planName, slice, safePage, totalPages, incremental);
@@ -232,11 +231,10 @@ final class Ae2OrderBridge {
             if (autoEncode) {
                 menu.encode();
             }
-            String extra = missing > 0 ? "（跳过 " + missing + " 项未注册物品）" : "";
             String pageNote = totalPages > 1 ? " [第 " + (safePage + 1) + "/" + totalPages + " 页]" : "";
             String modeNote = incremental ? "扩产订单书" : "订单书";
             String verb = autoEncode ? "已填入并触发样板编码" : "已填入 ME 样板编码终端（处理模式）";
-            return new TransferResult(true, verb + "：" + inputs.size() + " 种机器/仓室 → " + modeNote + pageNote + extra, inputs.size(), missing, totalPages);
+            return new TransferResult(true, verb + "：" + inputs.size() + " 种机器/仓室 → " + modeNote + pageNote, inputs.size(), missing, totalPages);
         } catch (Throwable t) {
             t.printStackTrace();
             return new TransferResult(false, "写入 AE2 样板失败：" + t.getMessage(), 0, 0, 0);

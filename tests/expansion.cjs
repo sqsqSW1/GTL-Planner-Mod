@@ -22,6 +22,11 @@ const open = async (current = '', backup = '') => {
       return res;
     },
     save: () => ctx.GTL.snapshot(),
+    reject: (...args) => {
+      const res = JSON.parse(ctx.GTL.call(JSON.stringify(args)));
+      assert(res.error, 'Should have blocked ' + args[0]);
+      return res.error;
+    },
   };
 };
 
@@ -61,10 +66,25 @@ const open = async (current = '', backup = '') => {
   assert.equal(app.call('export').text, origExport, 'Preview candidate switching must not alter exported original plan');
   assert.equal(app.save(), origSnap, 'Preview operations must not alter persisted snapshot');
 
+  assert.match(app.reject('confirmExpansionBuilt'), /预览/);
+  assert.equal(app.save(), origSnap);
+  assert.equal(app.call('view').expansion.isPreview, true);
+
   // 2. Cancel preview -> original plan unchanged
   const cancelled = app.call('closeExpansionPreview');
   assert.equal(cancelled.expansion, null);
   assert.equal(app.call('export').text, origExport);
+
+  app.call('openExpansionPreview');
+  app.call('fillPreviewBuiltCounts', 'clear');
+  const unknown = app.call('saveExpansionAsNewPlan', '未填已建');
+  const unknownSnapshot = app.save();
+  assert.equal(unknown.expansion.unknownBuiltNodeIds.length, 7);
+  assert.match(app.reject('confirmExpansionBuilt'), /已建台数/);
+  assert.equal(app.save(), unknownSnapshot);
+  assert.equal(app.call('view').expansion.pendingBuild, true);
+  app.call('switchPlan', origId);
+  console.log('BUILD GUARD PASS (preview rejected, 7 unknown counts still pending, snapshot unchanged)');
 
   // 3. Re-enter preview, select standard 2-machine expansion, save as new expansion plan
   app.call('openExpansionPreview');
@@ -104,19 +124,15 @@ const open = async (current = '', backup = '') => {
   assert.equal(confirmed.expansion.canConfirmOrder, false);
 
   // 6. Test cross-step removed part reuse toggle (not auto-deducted until confirmed)
-  // Step 3 (n_3, UHV parallel 16384) downgraded/changed or Step 2 upgraded ZPM -> UV while another step needs ZPM
-  const mNodes = confirmed.plan.nodes.filter((n) => n.data.nodeType === 'machine');
-  // Set n_3 parallelLimit to 1024 (ZPM) and builtCount=1 so adding +1 n_3 needs 1x ZPM parallel hatch;
-  // meanwhile upgrade n_2 (built=1) from ZPM (1024) to UV (4096) so n_2 removes 1x ZPM parallel hatch!
+  // Six distilleries leave one more to build after the pyrolyser is upgraded.
+  // With a single distillery the upgrade gives no gain, so the old optional
+  // assertion silently skipped the entire reuse path.
   restarted.call('createPlan', '跨工序换下抵扣测试');
   restarted.call('loadPresetPlan', 'radox');
   const pReuse = restarted.call('view');
   const rNodes = pReuse.plan.nodes.filter((n) => n.data.nodeType === 'machine');
   restarted.call('updateMachineConfig', rNodes[3].id, { parallelLimit: 1024 });
-  [1, 1, 1, 1, 1, 1, 1].forEach((b, i) => restarted.call('updateMachineConfig', rNodes[i].id, { builtCount: b }));
-  // Manually simulate saved upgrade on rNodes[2]: target parallelLimit=4096 with installedBaseline parallelLimit=1024
-  restarted.call('openExpansionPreview');
-  restarted.call('setExpansionFocusNode', rNodes[2].id);
+  [1, 1, 1, 6, 1, 1, 1].forEach((b, i) => restarted.call('updateMachineConfig', rNodes[i].id, { builtCount: b }));
   // Switch rNodes[2] power to 128A first so parallel 1024 -> 4096 yields speed gain
   restarted.call('closeExpansionPreview');
   restarted.call('updateMachineConfig', rNodes[2].id, { amps: 128, energyLinked: null });
@@ -124,14 +140,22 @@ const open = async (current = '', backup = '') => {
   restarted.call('setExpansionFocusNode', rNodes[2].id);
   const upView = restarted.call('view');
   const parUp = upView.expansion.candidates.find((c) => c.id.startsWith('upgrade_parallel:') && c.supported && c.id.endsWith(':with_balance'));
-  if (parUp) {
+  assert(parUp, 'Missing parallel upgrade and balance candidate');
+  const beforeReuse = restarted.save();
+  {
     const sel = restarted.call('selectExpansionCandidate', parUp.id);
     const zpmBefore = sel.expansion.incrementalBom.partsToCraft.find((x) => x.id === 'gtceu:zpm_parallel_hatch');
     const remBefore = sel.expansion.incrementalBom.partsRemoved.find((x) => x.id === 'gtceu:zpm_parallel_hatch');
     assert(zpmBefore && remBefore, 'Unconfirmed removed ZPM hatch must remain separate and not auto-deduct');
     const afterConfirmReuse = restarted.call('setExpansionConfirmReuse', true);
     const zpmAfter = afterConfirmReuse.expansion.incrementalBom.partsToCraft.find((x) => x.id === 'gtceu:zpm_parallel_hatch');
-    assert((zpmAfter?.count ?? 0) < zpmBefore.count, 'Confirmed reuse must deduct removed ZPM hatch');
+    assert.equal(zpmBefore.count, 1);
+    assert.equal(remBefore.count, 1);
+    assert.equal(zpmAfter?.count ?? 0, 0);
+    const undone = restarted.call('setExpansionConfirmReuse', false);
+    assert.deepEqual(undone.expansion.incrementalBom, sel.expansion.incrementalBom);
+    assert.equal(restarted.save(), beforeReuse);
+    console.log('CROSS-STEP REUSE PASS (ZPM hatch 1 -> 0 -> 1, snapshot unchanged)');
   }
 
   console.log('EXPANSION WORKFLOW PASS (legacy import, preview, candidate switch, cancel no-mutation, save-as, reload, confirm-built zero repeat, cross-step reuse guard)');

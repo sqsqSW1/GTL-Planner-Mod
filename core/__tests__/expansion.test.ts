@@ -6,6 +6,7 @@ import {
   applyConfirmExpansionBuilt,
   buildSavedExpansionPlan,
   computeExpansionAnalysis,
+  createExpansionReader,
   type ExpansionPreviewDraft,
 } from '../engine/expansion';
 import { solveProductionPlan } from '../engine/lpSolver';
@@ -296,5 +297,63 @@ describe('v0.4.0 Smart Expansion Engine', () => {
     expect(postBuiltAnalysis.totalAdded).toBe(0);
     expect(postBuiltAnalysis.incrementalBom.orderItemTypes).toBe(0);
     expect(postBuiltAnalysis.canConfirmOrder).toBe(false);
+  });
+});
+
+describe('v0.4.1 expansion presentation and confirmation', () => {
+  it('reuses solves for all nine view/filter pairs and matches a fresh solve, including tie order', () => {
+    const read = createExpansionReader();
+    const plan = buildRadox7StepPlan(1440, [1, 1, 3, 1, 1, 1, 1]);
+    const first = read(plan, ds, null, {})!;
+    for (const operatingView of ['current_cap', 'post_cap', 'target'] as const) {
+      for (const candidateFilter of ['fewer_machines', 'low_power', 'balanced'] as const) {
+        const prefs = { operatingView, candidateFilter };
+        const view = read(plan, ds, null, prefs)!;
+        expect(view.trialRanking).toBe(first.trialRanking);
+        expect(view).toEqual(computeExpansionAnalysis(plan, ds, null, prefs));
+        expect(view.candidates.filter(c => c.recommended)).toHaveLength(1);
+        expect(view.nodes.n_2.activeUtil.condition).toBe(operatingView);
+      }
+    }
+    expect(first.candidates[0].recommendationTag).toBe('综合推荐');
+  });
+
+  it('invalidates on draft and in-place changes even with identical plan ID and timestamp', () => {
+    const read = createExpansionReader();
+    const plan = buildRadox7StepPlan(1440, [1, 1, 3, 1, 1, 1, 1]);
+    const draft: ExpansionPreviewDraft = {
+      planId: plan.id, targets: plan.targets, builtOverrides: {},
+      selectedCandidateId: null, focusNodeId: 'n_3', candidateFilter: 'balanced',
+      confirmReuseRemoved: false, operatingView: 'target',
+    };
+    let last = read(plan, ds, null, {})!;
+    const verify = () => {
+      const view = read(plan, ds, draft, {})!;
+      expect(view.trialRanking).not.toBe(last.trialRanking);
+      expect(view).toEqual(computeExpansionAnalysis(plan, ds, draft));
+      last = view;
+    };
+    verify();
+    draft.selectedCandidateId = 'step_add:n_3:1'; verify();
+    draft.confirmReuseRemoved = true; verify();
+    draft.focusNodeId = 'n_2'; verify();
+    draft.targets[0].ratePerSec = 1000; verify();
+    draft.builtOverrides.n_2 = 0; verify();
+    (plan.nodes[3].data as MachineNodeConfig).builtCount = 2; verify();
+    plan.strictEdges = !plan.strictEdges; verify();
+    plan.edges.pop(); verify();
+    expect(read(plan, ds, null, {})).toEqual(computeExpansionAnalysis(plan, ds));
+  });
+
+  it('keeps unknown counts and unverified configurations out of built records', () => {
+    const plan = buildRadox7StepPlan(1440, [1, 1, null, 1, 1, 1, 1]);
+    const saved = buildSavedExpansionPlan(plan, ds, null);
+    const before = JSON.stringify(saved);
+    expect(() => applyConfirmExpansionBuilt(saved, ds)).toThrow(/已建台数/);
+    expect(JSON.stringify(saved)).toBe(before);
+    const bad = buildRadox7StepPlan(1440, [1, 1, 3, 1, 1, 1, 1]);
+    Object.assign(bad.nodes[2].data, { voltageTier: 0, amps: 1, energyLinked: null });
+    expect(computeExpansionAnalysis(bad, ds)!.postVerified).toBe(false);
+    expect(() => applyConfirmExpansionBuilt(bad, ds)).toThrow();
   });
 });

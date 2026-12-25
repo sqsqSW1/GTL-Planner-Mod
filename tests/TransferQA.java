@@ -102,7 +102,7 @@ public class TransferQA {
    }
    case 10 -> {shot(mc,"encoded");server(mc,p->{var stack=term.getLogic().getEncodedPatternInv().getStackInSlot(0);log("encoded "+stack+" "+stack.m_41783_());});}
    case 11 -> {
-    // Test v0.4.0 Incremental AE2 Expansion Order (+2 machines, 7 item types, 82 total pieces) from open PatternEncodingTermScreen
+    // Test v0.4.1 Incremental AE2 Expansion Order (+2 machines, 7 item types, 82 total pieces) from open PatternEncodingTermScreen
     server(mc,p->term.getLogic().getEncodedPatternInv().setItemDirect(0,ItemStack.f_41583_));
     BoardScreen.openOrderFromTerminal(mc.f_91080_);
    }
@@ -166,6 +166,19 @@ public class TransferQA {
    case 18 -> {
     // Test 82-species pagination Page 1 (81 items)
     var items82=buildLiveTestBom(82);
+    var broken=items82.deepCopy();
+    var invalid=new com.google.gson.JsonObject();
+    invalid.addProperty("id","gtlplanner:missing_test_item");
+    invalid.addProperty("count",1);
+    broken.add(invalid);
+    for(boolean incremental:new boolean[]{false,true}){
+     var denied=Ae2OrderBridge.fillPatternTerminal("未确认",items82,0,true,incremental,false,"未填已建");
+     var missing=Ae2OrderBridge.fillPatternTerminal("跨页缺件",broken,0,true,incremental,true,"");
+     var stale=Ae2OrderBridge.fillPatternTerminal("失效页",items82,2,true,incremental,true,"");
+     if(denied.ok()||missing.ok()||missing.missingCount()!=1||missing.filledCount()!=0||stale.ok())
+      throw new AssertionError("order guard failed "+denied+missing+stale);
+     log("AE2 GUARDS PASS incremental="+incremental+" "+denied.message()+" "+missing.message()+" "+stale.message());
+    }
     var r82p1=Ae2OrderBridge.fillPatternTerminal("分页验收82种",items82,0,true,true,true,"");
     log("ae2-82-page1 ok="+r82p1.ok()+" filled="+r82p1.filledCount()+" pages="+r82p1.totalPages()+" msg="+r82p1.message());
     if(!r82p1.ok()||r82p1.filledCount()!=81||r82p1.totalPages()!=2)throw new AssertionError("82 species page 1 failed: "+r82p1);
@@ -189,7 +202,7 @@ public class TransferQA {
     });
    }
    case 20 -> {
-    log("ALL v0.4.0 AE2 INCREMENTAL, ZERO-REPEAT & 81/82 PAGING CHECKS PASS");
+    log("ALL v0.4.1 AE2 INCREMENTAL, ZERO-REPEAT & 81/82 PAGING CHECKS PASS");
     mc.m_91395_();
    }
    default -> mc.m_91395_();

@@ -1,4 +1,4 @@
-GTL Planner for GTL 1.4.5.5 - local client build 0.4.0
+GTL Planner for GTL 1.4.5.5 - local client build 0.4.1
 
 Canvas components adapted from Amvermain/GregTechCalculatorBoard, MIT.
 Revision b563d4a5742acab768bd8048b5ac4138cb861b67 (2.4.4).

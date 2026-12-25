@@ -955,19 +955,10 @@ function buildUpgradedVoltageConfigs(
   return results;
 }
 
-export function computeExpansionAnalysis(
-  plan: SavedPlan,
-  dataset: GtlDataset | null,
-  draft: ExpansionPreviewDraft | null = null,
-  uiPrefs?: {
-    candidateFilter?: CandidateFilterMode;
-    focusNodeId?: string | null;
-    operatingView?: OperatingConditionKind;
-  },
-): ExpansionAnalysis | null {
-  if (!plan || !dataset) return null;
+type ExpansionPrefs = Partial<Pick<ExpansionPreviewDraft, 'operatingView' | 'candidateFilter' | 'focusNodeId'>>;
+type ExpansionRenderer = (view: OperatingConditionKind, filter: CandidateFilterMode) => ExpansionAnalysis;
 
-  const isPreview = !!draft && draft.planId === plan.id;
+function hasExpansionData(plan: SavedPlan): boolean {
   const pendingBuild = !!plan.expansionMeta?.pendingBuild;
   const planHasBuilt = plan.nodes.some(
     (n) =>
@@ -975,20 +966,59 @@ export function computeExpansionAnalysis(
       (n.data.builtCount != null || n.data.installedBaseline != null || n.data.plannedCount != null),
   );
 
-  if (!isPreview && !pendingBuild && !planHasBuilt) {
-    return null;
-  }
+  return pendingBuild || planHasBuilt;
+}
 
+// The native bridge holds one prepared analysis. The store's save/confirm paths
+// deliberately use a fresh analysis. No cache survives dataset replacement.
+export function createExpansionReader() {
+  let previous: { dataset: GtlDataset; key: string; render: ExpansionRenderer } | undefined;
+  return (plan: SavedPlan, dataset: GtlDataset | null, draft: ExpansionPreviewDraft | null, prefs: ExpansionPrefs) => {
+    if (draft?.planId !== plan.id) draft = null;
+    if (!draft && !hasExpansionData(plan)) {
+      previous = undefined;
+      return null;
+    }
+    const focus = draft ? draft.focusNodeId : prefs.focusNodeId;
+    // Include actual data, not timestamps or identity: validation can normalize edges in place.
+    const key = JSON.stringify([plan, draft && { ...draft, operatingView: undefined, candidateFilter: undefined }, focus]);
+    if (!previous || previous.dataset !== dataset || previous.key !== key) {
+      const render = prepareExpansion(plan, dataset, draft, focus);
+      previous = render && dataset ? { dataset, key, render } : undefined;
+    }
+    const ui = draft ?? prefs;
+    return previous?.render(ui.operatingView ?? 'target', ui.candidateFilter ?? 'balanced') ?? null;
+  };
+}
+
+export function computeExpansionAnalysis(
+  plan: SavedPlan,
+  dataset: GtlDataset | null,
+  draft: ExpansionPreviewDraft | null = null,
+  uiPrefs?: ExpansionPrefs,
+): ExpansionAnalysis | null {
+  const ui = draft && draft.planId === plan?.id ? draft : uiPrefs;
+  const render = prepareExpansion(plan, dataset, draft, ui?.focusNodeId);
+  return render?.(ui?.operatingView ?? 'target', ui?.candidateFilter ?? 'balanced') ?? null;
+}
+
+function prepareExpansion(
+  plan: SavedPlan,
+  dataset: GtlDataset | null,
+  draft: ExpansionPreviewDraft | null,
+  focus?: string | null,
+): ExpansionRenderer | null {
+  if (!plan || !dataset) return null;
+
+  const isPreview = !!draft && draft.planId === plan.id;
+  if (!isPreview && !hasExpansionData(plan)) return null;
+  const pendingBuild = !!plan.expansionMeta?.pendingBuild;
   const ctx: SolverContext = {
     recipesById: dataset.recipesById,
     machinesById: dataset.machinesById,
     getResourceName: (kind, id) => dataset.getResourceName(kind, id),
   };
 
-  const operatingView: OperatingConditionKind =
-    (isPreview ? draft?.operatingView : uiPrefs?.operatingView) ?? 'target';
-  const candidateFilter: CandidateFilterMode =
-    (isPreview ? draft?.candidateFilter : uiPrefs?.candidateFilter) ?? 'balanced';
   const confirmReuseRemoved =
     (isPreview ? draft?.confirmReuseRemoved : plan.expansionMeta?.confirmReuseRemoved) ?? false;
 
@@ -1024,6 +1054,12 @@ export function computeExpansionAnalysis(
     };
   });
 
+  const installedById = new Map(installedNodes.map(n => [n.id, n]));
+  const machineCounts = new Map<string, number>();
+  for (const n of machineNodes) {
+    const id = n.data.machineId;
+    machineCounts.set(id, (machineCounts.get(id) ?? 0) + 1);
+  }
   const installedPlanForTargetBalance: SavedPlan = {
     ...plan,
     solveMode: 'balance',
@@ -1046,7 +1082,7 @@ export function computeExpansionAnalysis(
   const stepLabelOf = (nodeId: string, cfg: MachineNodeConfig, idx: number): string => {
     const baseName = cfg.customLabel || dataset.machinesById.get(cfg.machineId)?.n || cfg.machineId;
     // Differentiate identical machine types running different recipes
-    const sameMachineCount = machineNodes.filter((x) => x.data.machineId === cfg.machineId).length;
+    const sameMachineCount = machineCounts.get(cfg.machineId) ?? 0;
     if (!cfg.customLabel && sameMachineCount > 1) {
       const rShort = cfg.recipeId.includes('/')
         ? cfg.recipeId.slice(cfg.recipeId.lastIndexOf('/') + 1)
@@ -1058,7 +1094,7 @@ export function computeExpansionAnalysis(
 
   const stepNamesById = new Map<string, string>();
   machineNodes.forEach((n, idx) => {
-    const instNode = installedNodes.find((x) => x.id === n.id);
+    const instNode = installedById.get(n.id);
     const cfg = (instNode?.data as MachineNodeConfig) ?? n.data;
     stepNamesById.set(n.id, stepLabelOf(n.id, cfg, idx));
   });
@@ -1191,15 +1227,22 @@ export function computeExpansionAnalysis(
     [...outputTargetsMap.keys()][0] ??
     currentCapSolve.capacity?.primaryOutputs[0]?.key ??
     '';
-  const getPrimaryMax = (ev: ReturnType<typeof evaluateTargetsUnderBuiltCaps>) =>
+  const getPrimaryMax = (ev: { maxByTarget: Map<string, number> }) =>
     primaryTargetKey ? (ev.maxByTarget.get(primaryTargetKey) ?? 0) : 0;
-  const getTotalDeficit = (ev: ReturnType<typeof evaluateTargetsUnderBuiltCaps>) =>
+  const getTotalDeficit = (ev: { deficitByTarget: Map<string, number> }) =>
     [...ev.deficitByTarget.values()].reduce((a, b) => a + b, 0);
 
   const curPrimaryMax = getPrimaryMax(currentEval);
   const curTotalDef = getTotalDeficit(currentEval);
 
   // 4. Single-step +1 trials & Multi-constraint combo detection (when all builtCounts are known, or treating known builtCounts)
+  // Ranking and step 1 try the same +1 changes. Keep only scalar results
+  // and bottlenecks, not a copy of the entire solved graph for every trial.
+  const summarize = (ev: ReturnType<typeof evaluateTargetsUnderBuiltCaps>) => ({
+    maxByTarget: ev.maxByTarget, deficitByTarget: ev.deficitByTarget, allMet: ev.allMet,
+    verified: ev.verified, bottlenecks: ev.capSolve.capacity?.bottlenecks ?? [],
+  });
+  const firstTrials = new Map<string, ReturnType<typeof summarize>>();
   const trialRanking: ExpansionStepTrial[] = [];
   const comboTrials: ExpansionStepTrial[] = [];
 
@@ -1216,6 +1259,7 @@ export function computeExpansionAnalysis(
       outputTargetsMap,
       ctx,
     );
+    firstTrials.set(JSON.stringify(incNodeIds), summarize(ev));
     if (!ev.verified) return null;
     const afterMax = getPrimaryMax(ev);
     const afterDef = getTotalDeficit(ev);
@@ -1326,38 +1370,36 @@ export function computeExpansionAnalysis(
         workCounts.set(n.id, n.data.builtCount);
       }
     }
-    let workEval = currentEval;
+    let workEval = summarize(currentEval);
     for (let stepNum = 1; stepNum <= 24 && !workEval.allMet; stepNum++) {
       const workMax = getPrimaryMax(workEval);
       const workDef = getTotalDeficit(workEval);
       let bestIds: string[] | null = null;
-      let bestEv: ReturnType<typeof evaluateTargetsUnderBuiltCaps> | null = null;
+      let bestEv: ReturnType<typeof summarize> | null = null;
       let bestScore = 0;
       let bestIsCombo = false;
+
+      const tryIncrement = (ids: string[]) => {
+        const cached = stepNum === 1 ? firstTrials.get(JSON.stringify(ids)) : undefined;
+        if (cached) return cached;
+        const added = new Set(ids);
+        const nodes = installedNodes.map(n => {
+          const built = workCounts.get(n.id);
+          if (n.data.nodeType !== 'machine' || built == null) return n;
+          const builtCount = built + (added.has(n.id) ? 1 : 0);
+          return builtCount === n.data.builtCount ? n : { ...n, data: { ...n.data, builtCount } };
+        });
+        return summarize(evaluateTargetsUnderBuiltCaps(
+          { ...installedPlanForTargetBalance, nodes, solveMode: 'capacity' }, outputTargetsMap, ctx,
+        ));
+      };
 
       // Single +1 trials from working state
       for (const n of installedNodes) {
         if (n.data.nodeType !== 'machine' || n.data.pinnedCount != null) continue;
         const curC = workCounts.get(n.id);
         if (curC == null) continue;
-        const trialNodes = installedNodes.map((x) =>
-          x.data.nodeType === 'machine'
-            ? {
-                ...x,
-                data: {
-                  ...x.data,
-                  builtCount: workCounts.has(x.id)
-                    ? workCounts.get(x.id)! + (x.id === n.id ? 1 : 0)
-                    : null,
-                },
-              }
-            : x,
-        );
-        const ev = evaluateTargetsUnderBuiltCaps(
-          { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: 'capacity' },
-          outputTargetsMap,
-          ctx,
-        );
+        const ev = tryIncrement([n.id]);
         if (!ev.verified) continue;
         const defRed = Math.max(0, workDef - getTotalDeficit(ev));
         const gain = Math.max(0, getPrimaryMax(ev) - workMax);
@@ -1373,11 +1415,11 @@ export function computeExpansionAnalysis(
 
       // Multi-bottleneck combo fallback at working state
       if (!bestIds) {
-        const wBns = (workEval.capSolve.capacity?.bottlenecks ?? [])
+        const wBns = workEval.bottlenecks
           .filter((b) => b.kind === 'machine')
           .map((b) => b.id)
           .filter((id) => {
-            const nd = installedNodes.find((x) => x.id === id);
+            const nd = installedById.get(id);
             return nd?.data.nodeType === 'machine' && nd.data.pinnedCount == null;
           });
         const combosToTry: string[][] = [];
@@ -1388,25 +1430,7 @@ export function computeExpansionAnalysis(
         }
         if (wBns.length > 2) combosToTry.push(wBns);
         for (const cIds of combosToTry) {
-          const cSet = new Set(cIds);
-          const trialNodes = installedNodes.map((x) =>
-            x.data.nodeType === 'machine'
-              ? {
-                  ...x,
-                  data: {
-                    ...x.data,
-                    builtCount: workCounts.has(x.id)
-                      ? workCounts.get(x.id)! + (cSet.has(x.id) ? 1 : 0)
-                      : null,
-                  },
-                }
-              : x,
-          );
-          const ev = evaluateTargetsUnderBuiltCaps(
-            { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: 'capacity' },
-            outputTargetsMap,
-            ctx,
-          );
+          const ev = tryIncrement(cIds);
           if (!ev.verified) continue;
           const defRed = Math.max(0, workDef - getTotalDeficit(ev));
           const gain = Math.max(0, getPrimaryMax(ev) - workMax);
@@ -1443,7 +1467,7 @@ export function computeExpansionAnalysis(
         gainPerSec: afterMax - workMax,
         remainingDeficit: remDef,
         meetsAllTargets: bestEv.allMet,
-        nextBottlenecks: bestEv.capSolve.capacity?.bottlenecks ?? [],
+        nextBottlenecks: bestEv.bottlenecks,
         note: bestEv.allMet ? '已达标，后续瓶颈无需加入本次订单' : undefined,
       });
       workEval = bestEv;
@@ -1454,14 +1478,13 @@ export function computeExpansionAnalysis(
   const curMachineBns = (currentCapSolve.capacity?.bottlenecks ?? []).filter(
     (b) => b.kind === 'machine',
   );
-  let focusNodeId: string | null =
-    (isPreview ? draft?.focusNodeId : uiPrefs?.focusNodeId) ?? null;
+  let focusNodeId = focus ?? null;
   if (!focusNodeId || !machineNodes.some((n) => n.id === focusNodeId)) {
     focusNodeId =
       curMachineBns[0]?.id ??
       trialRanking.find((t) => t.gainPerSec > 0)?.nodeIds[0] ??
       machineNodes.find((n) => {
-        const inst = installedNodes.find((x) => x.id === n.id)?.data as MachineNodeConfig | undefined;
+        const inst = installedById.get(n.id)?.data as MachineNodeConfig | undefined;
         const req = baselineBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
         return inst?.builtCount != null && req > inst.builtCount;
       })?.id ??
@@ -1476,6 +1499,18 @@ export function computeExpansionAnalysis(
   for (const r of currentCapSolve.netInputs) {
     curInputsByKey.set(r.key, Math.abs(r.netPerSec));
   }
+
+  // Patches are immutable and shared by the pure upgrade and its paired variant.
+  const balances = new Map<object, PlanSolveResult>();
+  const balanceFor = (patches: object, nodes: SavedPlan['nodes']) => {
+    if (!Object.keys(patches).length) return baselineBalanceSolve;
+    let result = balances.get(patches);
+    if (!result) {
+      result = solveProductionPlan({ ...installedPlanForTargetBalance, nodes }, ctx);
+      balances.set(patches, result);
+    }
+    return result;
+  };
 
   const makeCandidate = (
     id: string,
@@ -1494,16 +1529,13 @@ export function computeExpansionAnalysis(
       const p = nodeConfigPatches[n.id];
       return p ? { ...n, data: { ...n.data, ...p } } : n;
     });
-    const candBal = solveProductionPlan(
-      { ...installedPlanForTargetBalance, nodes: candNodesForBal, solveMode: 'balance' },
-      ctx,
-    );
-
+    const candBal = balanceFor(nodeConfigPatches, candNodesForBal);
+    const candidateById = new Map(candNodesForBal.map(n => [n.id, n]));
     const expandedCounts: Record<string, number> = {};
     let addedMachinesCount = 0;
     const candNodesWithCaps: SavedPlan['nodes'] = candNodesForBal.map((n) => {
       if (n.data.nodeType !== 'machine') return n;
-      const instNode = installedNodes.find((x) => x.id === n.id)!;
+      const instNode = installedById.get(n.id)!;
       const built = (instNode.data as MachineNodeConfig).builtCount;
       let expCount: number;
       if (explicitCounts && Object.prototype.hasOwnProperty.call(explicitCounts, n.id)) {
@@ -1564,8 +1596,8 @@ export function computeExpansionAnalysis(
     }
 
     const bomSteps: StepBomInput[] = machineNodes.map((origN) => {
-      const inst = installedNodes.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
-      const cand = candNodesForBal.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
+      const inst = installedById.get(origN.id)!.data as MachineNodeConfig;
+      const cand = candidateById.get(origN.id)!.data as MachineNodeConfig;
       return {
         nodeId: origN.id,
         stepName: stepNamesById.get(origN.id) ?? origN.id,
@@ -1658,13 +1690,14 @@ export function computeExpansionAnalysis(
   if (!isPreview && plan.nodes.some((n) => n.data.nodeType === 'machine' && (n.data.installedBaseline != null || n.data.plannedCount != null))) {
     const savedPatches: Record<string, Partial<MachineNodeConfig>> = {};
     const savedCounts: Record<string, number> = {};
+    const savedBalance = solveProductionPlan({ ...plan, solveMode: 'balance' }, ctx);
     for (const n of plan.nodes) {
       if (n.data.nodeType !== 'machine') continue;
       if (n.data.installedBaseline) {
         const { installedBaseline: _ib, builtCount: _bc, plannedCount: _pc, ...rest } = n.data;
         savedPatches[n.id] = rest;
       }
-      const req = solveProductionPlan({ ...plan, solveMode: 'balance' }, ctx).nodes[n.id]?.ceilMachineCount ?? 0;
+      const req = savedBalance.nodes[n.id]?.ceilMachineCount ?? 0;
       const b = n.data.builtCount ?? 0;
       savedCounts[n.id] = n.data.plannedCount != null ? Math.max(b, n.data.plannedCount) : b + Math.max(0, req - b);
     }
@@ -1698,7 +1731,7 @@ export function computeExpansionAnalysis(
 
   // Focused step P1 candidates: Add Machine, Upgrade Voltage/Power, Upgrade Parallel, Upgrade Coil
   if (focusNodeId) {
-    const focusInst = installedNodes.find((n) => n.id === focusNodeId);
+    const focusInst = installedById.get(focusNodeId);
     if (focusInst && focusInst.data.nodeType === 'machine') {
       const cfg = focusInst.data;
       const r = resolveInputs(dataset.recipesById.get(cfg.recipeId), cfg);
@@ -2071,15 +2104,7 @@ export function computeExpansionAnalysis(
     );
     for (const up of pureUpgrades.slice(0, 2)) {
       const patches = up.nodeConfigPatches!;
-      const balNodes = installedNodes.map((n) =>
-        n.data.nodeType === 'machine' && patches[n.id]
-          ? { ...n, data: { ...n.data, ...patches[n.id] } }
-          : n,
-      );
-      const bSolve = solveProductionPlan(
-        { ...installedPlanForTargetBalance, nodes: balNodes, solveMode: 'balance' },
-        ctx,
-      );
+      const bSolve = balances.get(patches)!; // already solved by makeCandidate
       const hybridCounts: Record<string, number> = {};
       let hybridAdded = 0;
       for (const n of installedNodes) {
@@ -2109,77 +2134,6 @@ export function computeExpansionAnalysis(
     }
   }
 
-  // Sort supported candidates according to candidateFilter and compute recommendationBasis
-  const positiveOrMet = (c: ExpansionCandidate) =>
-    c.meetsAllTargets || c.netGainPerSec > 1e-6 || (candidateFilter === 'low_power' && c.deltaOperatingEUt < -1);
-
-  supportedCandidates.sort((a, b) => {
-    const aUseful = positiveOrMet(a) ? 1 : 0;
-    const bUseful = positiveOrMet(b) ? 1 : 0;
-    if (bUseful !== aUseful) return bUseful - aUseful;
-
-    if (candidateFilter === 'fewer_machines') {
-      // Prioritize fewer new machines among target-meeting (or gain-producing) candidates
-      if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-      if (a.addedMachinesCount !== b.addedMachinesCount) {
-        return a.addedMachinesCount - b.addedMachinesCount;
-      }
-      if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
-        return b.netGainPerSec - a.netGainPerSec;
-      }
-      return a.operatingEUt - b.operatingEUt;
-    }
-
-    if (candidateFilter === 'low_power') {
-      if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-      if (Math.abs(a.operatingEUt - b.operatingEUt) > 1) {
-        return a.operatingEUt - b.operatingEUt;
-      }
-      if (Math.abs(a.peakEUt - b.peakEUt) > 1) {
-        return a.peakEUt - b.peakEUt;
-      }
-      return a.addedMachinesCount - b.addedMachinesCount;
-    }
-
-    // Default 'balanced': meetsAllTargets first, then preserves existing installed configs (no retrofit teardown) before highest gain
-    if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-    const aNoRetrofit = a.kind === 'full_balance' || a.kind === 'add_machine' ? 1 : 0;
-    const bNoRetrofit = b.kind === 'full_balance' || b.kind === 'add_machine' ? 1 : 0;
-    if (a.meetsAllTargets && aNoRetrofit !== bNoRetrofit) return bNoRetrofit - aNoRetrofit;
-    if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
-      return b.netGainPerSec - a.netGainPerSec;
-    }
-    if (a.addedMachinesCount !== b.addedMachinesCount) {
-      return a.addedMachinesCount - b.addedMachinesCount;
-    }
-    return a.operatingEUt - b.operatingEUt;
-  });
-
-  let recommendationBasis = '候选比较限定在当前配方路线内（不自动改换工艺路线）。';
-  const topCand = supportedCandidates[0];
-  if (blockedByExternalSupply && externalShortfalls.length > 0) {
-    const sf = externalShortfalls[0];
-    recommendationBasis = `受外供原料上限限制：缺少「${sf.name}」（当前上限 ${formatNumber(sf.currentCap)}，达标需 ${formatNumber(sf.requiredRate)}，还差 ${formatNumber(sf.shortfall)}），请先放宽外供上限，避免盲目新增无效设备。`;
-  } else if (topCand && positiveOrMet(topCand)) {
-    topCand.recommended = true;
-    if (candidateFilter === 'fewer_machines') {
-      topCand.recommendationTag = '少建机器推荐';
-      recommendationBasis = `推荐依据 [少建机器优先]：「${topCand.title}」新增主机 +${topCand.addedMachinesCount} 台${topCand.meetsAllTargets ? '即可达标' : `（净增 +${formatNumber(topCand.netGainPerSec)}）`}，最大限度节省场地与多方块外壳。`;
-    } else if (candidateFilter === 'low_power') {
-      topCand.recommendationTag = '低功耗推荐';
-      recommendationBasis = `推荐依据 [低功耗优先]：「${topCand.title}」在有效扩产方案中运行功耗最低（运行 ${formatNumber(topCand.operatingEUt)} EU/t，峰值 ${formatNumber(topCand.peakEUt)} EU/t）。`;
-    } else {
-      topCand.recommendationTag = '综合推荐';
-      const seqHint =
-        recommendedSequence.length > 1
-          ? `；按增产顺序建议先改「${recommendedSequence[0].stepNames.join('+')}」（+${formatNumber(recommendedSequence[0].gainPerSec)}），再改「${recommendedSequence[1].stepNames.join('+')}」`
-          : '';
-      recommendationBasis = `推荐依据 [综合达标优先]：「${topCand.title}」${topCand.meetsAllTargets ? '整线复算已达标' : `单步净增 +${formatNumber(topCand.netGainPerSec)}`}（新增 +${topCand.addedMachinesCount} 台）${seqHint}。`;
-    }
-  }
-
-  const allCandidates = [...supportedCandidates, ...unsupportedCandidates];
-
   // 7. Determine active selected candidate (defaulting to 'saved_plan' if persisted, else 'full_balance')
   const defaultCandId = supportedCandidates.some((c) => c.id === 'saved_plan')
     ? 'saved_plan'
@@ -2200,14 +2154,11 @@ export function computeExpansionAnalysis(
     return p ? { ...n, data: { ...n.data, ...p } } : n;
   });
 
-  const postBalanceSolve = solveProductionPlan(
-    { ...installedPlanForTargetBalance, nodes: postNodesForBalance, solveMode: 'balance' },
-    ctx,
-  );
-
+  const postBalanceSolve = balanceFor(activePatches, postNodesForBalance);
+  const postById = new Map(postNodesForBalance.map(n => [n.id, n]));
   const postNodesWithBuiltCaps: SavedPlan['nodes'] = postNodesForBalance.map((n) => {
     if (n.data.nodeType !== 'machine') return n;
-    const inst = installedNodes.find((x) => x.id === n.id)!.data as MachineNodeConfig;
+    const inst = installedById.get(n.id)!.data as MachineNodeConfig;
     const built = inst.builtCount;
     const req = postBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
     const explicitExp = activeCand?.nodeExpandedCounts?.[n.id];
@@ -2288,8 +2239,8 @@ export function computeExpansionAnalysis(
   let hasInvalidRequiredMachine = false;
 
   for (const origN of machineNodes) {
-    const inst = installedNodes.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
-    const postCfg = postNodesForBalance.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
+    const inst = installedById.get(origN.id)!.data as MachineNodeConfig;
+    const postCfg = postById.get(origN.id)!.data as MachineNodeConfig;
     const postBalNode = postBalanceSolve.nodes[origN.id];
     const reqCeil = postBalNode?.ceilMachineCount ?? 0;
     const built = inst.builtCount;
@@ -2342,10 +2293,10 @@ export function computeExpansionAnalysis(
   const postBnSummary =
     (postCapSolve.capacity?.bottlenecks ?? []).map((b) => b.label).join('、') || '下游或供料约束';
 
-  const nodeRows: Record<string, ExpansionNodeRow> = {};
+  const nodeRows: Record<string, Omit<ExpansionNodeRow, 'activeUtil'>> = {};
   machineNodes.forEach((origN, idx) => {
-    const inst = installedNodes.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
-    const postCfg = postNodesForBalance.find((x) => x.id === origN.id)!.data as MachineNodeConfig;
+    const inst = installedById.get(origN.id)!.data as MachineNodeConfig;
+    const postCfg = postById.get(origN.id)!.data as MachineNodeConfig;
     const m = dataset.machinesById.get(postCfg.machineId);
     const stepName = stepNamesById.get(origN.id) ?? origN.id;
 
@@ -2580,13 +2531,6 @@ export function computeExpansionAnalysis(
       };
     }
 
-    const activeUtil =
-      operatingView === 'current_cap'
-        ? currentCapUtil
-        : operatingView === 'post_cap'
-          ? postCapUtil
-          : targetRunUtil;
-
     nodeRows[origN.id] = {
       nodeId: origN.id,
       stepIndex: idx,
@@ -2622,7 +2566,6 @@ export function computeExpansionAnalysis(
       currentCapUtil,
       targetRunUtil,
       postCapUtil,
-      activeUtil,
       missingHatchWarning: activeBom.missingWarnings[origN.id],
     };
   });
@@ -2652,71 +2595,153 @@ export function computeExpansionAnalysis(
     orderBlockReason = '本次扩产新增机器与补造部件均为 0，不生成空订单';
   }
 
-  const operatingConditionLabel =
-    operatingView === 'current_cap'
-      ? '工况：现有设备最大产能试算'
-      : operatingView === 'post_cap'
-        ? '工况：扩产后最大产能试算'
-        : '工况：扩产后按目标产量稳态运行';
-  const operatingConditionDetail =
-    operatingView === 'current_cap'
-      ? '按当前已建台数放开求解整线理论上限，满载 100% 的工序即为当前瓶颈'
-      : operatingView === 'post_cap'
-        ? '按扩建后台数求解整线新上限，标出达标后的下一处瓶颈（不自动加入本次订单）'
-        : '按设定目标净产量稳态运行，展示每道工序实际负载与向上取整/富余闲置余量';
+  // Presentation changes never rerun the LP. Sort a fresh copy in generation
+  // order so ties and recommendation flags are independent of prior clicks.
+  return (operatingView, candidateFilter) => {
+    const ranked = supportedCandidates.map(c => ({ ...c }));
+    const nodes: ExpansionAnalysis['nodes'] = {};
+    for (const [id, row] of Object.entries(nodeRows)) {
+      const activeUtil = operatingView === 'current_cap' ? row.currentCapUtil
+        : operatingView === 'post_cap' ? row.postCapUtil : row.targetRunUtil;
+      nodes[id] = { ...row, activeUtil };
+    }
+    // Sort supported candidates according to candidateFilter and compute recommendationBasis
+    const positiveOrMet = (c: ExpansionCandidate) =>
+      c.meetsAllTargets || c.netGainPerSec > 1e-6 || (candidateFilter === 'low_power' && c.deltaOperatingEUt < -1);
 
-  const postOpSolve = allPostTargetsMet ? postTargetRunSolve : postCapSolve;
-  const previewSolvedNodes =
-    operatingView === 'current_cap'
-      ? currentCapSolve.nodes
-      : operatingView === 'post_cap'
-        ? postCapSolve.nodes
-        : postTargetRunSolve.nodes;
+    ranked.sort((a, b) => {
+      const aUseful = positiveOrMet(a) ? 1 : 0;
+      const bUseful = positiveOrMet(b) ? 1 : 0;
+      if (bUseful !== aUseful) return bUseful - aUseful;
 
-  return {
-    active: true,
-    isPreview,
-    pendingBuild,
-    operatingView,
-    operatingConditionLabel,
-    operatingConditionDetail,
-    hasAnyBuilt: machineNodes.length > unknownBuiltNodeIds.length,
-    hasUnknownBuilt,
-    unknownBuiltNodeIds,
-    unknownActiveNodeIds,
-    totalBuiltKnown,
-    totalRequired,
-    totalAdded,
-    totalExpanded,
-    estimatedAddedMin,
-    estimatedAddedMax,
-    targets: targetChecks,
-    allCurrentTargetsMet,
-    allPostTargetsMet,
-    postVerified,
-    canConfirmOrder,
-    orderBlockReason,
-    currentOperatingEUt: curOperatingEUt,
-    currentPeakEUt: curPeakEUt,
-    postOperatingEUt: postOpSolve.totalEUtConsumed,
-    postPeakEUt: postCapSolve.peakEUt,
-    nodes: nodeRows,
-    trialRanking,
-    comboTrials,
-    recommendedSequence,
-    externalShortfalls,
-    blockedByExternalSupply,
-    lockConflicts,
-    focusNodeId,
-    focusStepName,
-    candidateFilter,
-    selectedCandidateId: activeCand?.id ?? 'full_balance',
-    selectedCandidateTitle: activeCand?.title ?? '整线配平扩产',
-    recommendationBasis,
-    candidates: allCandidates,
-    incrementalBom: activeBom.incremental,
-    fullBom: activeBom.full,
-    previewSolvedNodes,
+      if (candidateFilter === 'fewer_machines') {
+        // Prioritize fewer new machines among target-meeting (or gain-producing) candidates
+        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+        if (a.addedMachinesCount !== b.addedMachinesCount) {
+          return a.addedMachinesCount - b.addedMachinesCount;
+        }
+        if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+          return b.netGainPerSec - a.netGainPerSec;
+        }
+        return a.operatingEUt - b.operatingEUt;
+      }
+
+      if (candidateFilter === 'low_power') {
+        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+        if (Math.abs(a.operatingEUt - b.operatingEUt) > 1) {
+          return a.operatingEUt - b.operatingEUt;
+        }
+        if (Math.abs(a.peakEUt - b.peakEUt) > 1) {
+          return a.peakEUt - b.peakEUt;
+        }
+        return a.addedMachinesCount - b.addedMachinesCount;
+      }
+
+      // Default 'balanced': meetsAllTargets first, then preserves existing installed configs (no retrofit teardown) before highest gain
+      if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+      const aNoRetrofit = a.kind === 'full_balance' || a.kind === 'add_machine' ? 1 : 0;
+      const bNoRetrofit = b.kind === 'full_balance' || b.kind === 'add_machine' ? 1 : 0;
+      if (a.meetsAllTargets && aNoRetrofit !== bNoRetrofit) return bNoRetrofit - aNoRetrofit;
+      if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+        return b.netGainPerSec - a.netGainPerSec;
+      }
+      if (a.addedMachinesCount !== b.addedMachinesCount) {
+        return a.addedMachinesCount - b.addedMachinesCount;
+      }
+      return a.operatingEUt - b.operatingEUt;
+    });
+
+    let recommendationBasis = '候选比较限定在当前配方路线内（不自动改换工艺路线）。';
+    const topCand = ranked[0];
+    if (blockedByExternalSupply && externalShortfalls.length > 0) {
+      const sf = externalShortfalls[0];
+      recommendationBasis = `受外供原料上限限制：缺少「${sf.name}」（当前上限 ${formatNumber(sf.currentCap)}，达标需 ${formatNumber(sf.requiredRate)}，还差 ${formatNumber(sf.shortfall)}），请先放宽外供上限，避免盲目新增无效设备。`;
+    } else if (topCand && positiveOrMet(topCand)) {
+      topCand.recommended = true;
+      if (candidateFilter === 'fewer_machines') {
+        topCand.recommendationTag = '少建机器推荐';
+        recommendationBasis = `推荐依据 [少建机器优先]：「${topCand.title}」新增主机 +${topCand.addedMachinesCount} 台${topCand.meetsAllTargets ? '即可达标' : `（净增 +${formatNumber(topCand.netGainPerSec)}）`}，最大限度节省场地与多方块外壳。`;
+      } else if (candidateFilter === 'low_power') {
+        topCand.recommendationTag = '低功耗推荐';
+        recommendationBasis = `推荐依据 [低功耗优先]：「${topCand.title}」在有效扩产方案中运行功耗最低（运行 ${formatNumber(topCand.operatingEUt)} EU/t，峰值 ${formatNumber(topCand.peakEUt)} EU/t）。`;
+      } else {
+        topCand.recommendationTag = '综合推荐';
+        const seqHint =
+          recommendedSequence.length > 1
+            ? `；按增产顺序建议先改「${recommendedSequence[0].stepNames.join('+')}」（+${formatNumber(recommendedSequence[0].gainPerSec)}），再改「${recommendedSequence[1].stepNames.join('+')}」`
+            : '';
+        recommendationBasis = `推荐依据 [综合达标优先]：「${topCand.title}」${topCand.meetsAllTargets ? '整线复算已达标' : `单步净增 +${formatNumber(topCand.netGainPerSec)}`}（新增 +${topCand.addedMachinesCount} 台）${seqHint}。`;
+      }
+    }
+
+    const allCandidates = [...ranked, ...unsupportedCandidates];
+
+    const operatingConditionLabel =
+      operatingView === 'current_cap'
+        ? '工况：现有设备最大产能试算'
+        : operatingView === 'post_cap'
+          ? '工况：扩产后最大产能试算'
+          : '工况：扩产后按目标产量稳态运行';
+    const operatingConditionDetail =
+      operatingView === 'current_cap'
+        ? '按当前已建台数放开求解整线理论上限，满载 100% 的工序即为当前瓶颈'
+        : operatingView === 'post_cap'
+          ? '按扩建后台数求解整线新上限，标出达标后的下一处瓶颈（不自动加入本次订单）'
+          : '按设定目标净产量稳态运行，展示每道工序实际负载与向上取整/富余闲置余量';
+
+    const postOpSolve = allPostTargetsMet ? postTargetRunSolve : postCapSolve;
+    const previewSolvedNodes =
+      operatingView === 'current_cap'
+        ? currentCapSolve.nodes
+        : operatingView === 'post_cap'
+          ? postCapSolve.nodes
+          : postTargetRunSolve.nodes;
+
+    return {
+      active: true,
+      isPreview,
+      pendingBuild,
+      operatingView,
+      operatingConditionLabel,
+      operatingConditionDetail,
+      hasAnyBuilt: machineNodes.length > unknownBuiltNodeIds.length,
+      hasUnknownBuilt,
+      unknownBuiltNodeIds,
+      unknownActiveNodeIds,
+      totalBuiltKnown,
+      totalRequired,
+      totalAdded,
+      totalExpanded,
+      estimatedAddedMin,
+      estimatedAddedMax,
+      targets: targetChecks,
+      allCurrentTargetsMet,
+      allPostTargetsMet,
+      postVerified,
+      canConfirmOrder,
+      orderBlockReason,
+      currentOperatingEUt: curOperatingEUt,
+      currentPeakEUt: curPeakEUt,
+      postOperatingEUt: postOpSolve.totalEUtConsumed,
+      postPeakEUt: postCapSolve.peakEUt,
+      nodes,
+      trialRanking,
+      comboTrials,
+      recommendedSequence,
+      externalShortfalls,
+      blockedByExternalSupply,
+      lockConflicts,
+      focusNodeId,
+      focusStepName,
+      candidateFilter,
+      selectedCandidateId: activeCand?.id ?? 'full_balance',
+      selectedCandidateTitle: activeCand?.title ?? '整线配平扩产',
+      recommendationBasis,
+      candidates: allCandidates,
+      incrementalBom: activeBom.incremental,
+      fullBom: activeBom.full,
+      previewSolvedNodes,
+    };
   };
 }
 
@@ -2798,25 +2823,18 @@ export function buildSavedExpansionPlan(
  */
 export function applyConfirmExpansionBuilt(plan: SavedPlan, dataset: GtlDataset): SavedPlan {
   const analysis = computeExpansionAnalysis(plan, dataset, null);
-  const balSolve = solveProductionPlan({ ...plan, solveMode: 'balance' }, {
-    recipesById: dataset.recipesById,
-    machinesById: dataset.machinesById,
-    getResourceName: (k, id) => dataset.getResourceName(k, id),
-  });
-
+  if (analysis?.hasUnknownBuilt) throw new Error('请先补填已建台数，不能把估算台数确认为已建');
+  if (!analysis || !analysis.postVerified) {
+    throw new Error(analysis?.orderBlockReason || '没有可确认的扩建方案');
+  }
   const nextNodes = plan.nodes.map((n) => {
     if (n.data.nodeType !== 'machine') return n;
-    const row = analysis?.nodes[n.id];
-    const fallbackExp = Math.max(
-      n.data.builtCount ?? 0,
-      n.data.plannedCount ?? (balSolve.nodes[n.id]?.ceilMachineCount ?? 0),
-    );
-    const finalBuilt = row ? row.expandedCount : fallbackExp;
+    const row = analysis.nodes[n.id];
     return {
       ...n,
       data: {
         ...n.data,
-        builtCount: finalBuilt,
+        builtCount: row.expandedCount,
         plannedCount: null,
         installedBaseline: null,
       },

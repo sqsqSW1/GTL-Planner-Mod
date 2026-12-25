@@ -66,7 +66,9 @@ final class Session {
         boolean retry="save".equals(op);
         JsonObject v=JsonParser.parseString(engine.call(retry?"[\"view\"]":json)).getAsJsonObject();
         if(v.has("plan")){
-            if(!READ_ONLY.contains(op)){
+            boolean draftReuse="setExpansionConfirmReuse".equals(op) && v.has("expansion")
+                    && v.get("expansion").isJsonObject() && v.getAsJsonObject("expansion").get("isPreview").getAsBoolean();
+            if(!READ_ONLY.contains(op) && !draftReuse){
                 try{
                     files.save(engine.snapshot());
                     if(retry)v.addProperty("notice","方案已保存");

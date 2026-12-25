@@ -6163,23 +6163,46 @@ var GTL = (() => {
     }
     return results;
   }
-  function computeExpansionAnalysis(plan, dataset, draft = null, uiPrefs) {
-    if (!plan || !dataset) return null;
-    const isPreview = !!draft && draft.planId === plan.id;
+  function hasExpansionData(plan) {
     const pendingBuild = !!plan.expansionMeta?.pendingBuild;
     const planHasBuilt = plan.nodes.some(
       (n) => n.data.nodeType === "machine" && (n.data.builtCount != null || n.data.installedBaseline != null || n.data.plannedCount != null)
     );
-    if (!isPreview && !pendingBuild && !planHasBuilt) {
-      return null;
-    }
+    return pendingBuild || planHasBuilt;
+  }
+  function createExpansionReader() {
+    let previous;
+    return (plan, dataset, draft, prefs) => {
+      if (draft?.planId !== plan.id) draft = null;
+      if (!draft && !hasExpansionData(plan)) {
+        previous = void 0;
+        return null;
+      }
+      const focus = draft ? draft.focusNodeId : prefs.focusNodeId;
+      const key2 = JSON.stringify([plan, draft && { ...draft, operatingView: void 0, candidateFilter: void 0 }, focus]);
+      if (!previous || previous.dataset !== dataset || previous.key !== key2) {
+        const render = prepareExpansion(plan, dataset, draft, focus);
+        previous = render && dataset ? { dataset, key: key2, render } : void 0;
+      }
+      const ui = draft ?? prefs;
+      return previous?.render(ui.operatingView ?? "target", ui.candidateFilter ?? "balanced") ?? null;
+    };
+  }
+  function computeExpansionAnalysis(plan, dataset, draft = null, uiPrefs) {
+    const ui = draft && draft.planId === plan?.id ? draft : uiPrefs;
+    const render = prepareExpansion(plan, dataset, draft, ui?.focusNodeId);
+    return render?.(ui?.operatingView ?? "target", ui?.candidateFilter ?? "balanced") ?? null;
+  }
+  function prepareExpansion(plan, dataset, draft, focus) {
+    if (!plan || !dataset) return null;
+    const isPreview = !!draft && draft.planId === plan.id;
+    if (!isPreview && !hasExpansionData(plan)) return null;
+    const pendingBuild = !!plan.expansionMeta?.pendingBuild;
     const ctx = {
       recipesById: dataset.recipesById,
       machinesById: dataset.machinesById,
       getResourceName: (kind, id) => dataset.getResourceName(kind, id)
     };
-    const operatingView = (isPreview ? draft?.operatingView : uiPrefs?.operatingView) ?? "target";
-    const candidateFilter = (isPreview ? draft?.candidateFilter : uiPrefs?.candidateFilter) ?? "balanced";
     const confirmReuseRemoved = (isPreview ? draft?.confirmReuseRemoved : plan.expansionMeta?.confirmReuseRemoved) ?? false;
     const effectiveTargets = isPreview ? mergeTargetsWithOutputOverrides(plan.targets ?? [], draft.targets) : plan.targets ?? [];
     const outputTargetsMap = collectEffectiveOutputTargets(plan, isPreview ? draft.targets : void 0);
@@ -6202,6 +6225,12 @@ var GTL = (() => {
         }
       };
     });
+    const installedById = new Map(installedNodes.map((n) => [n.id, n]));
+    const machineCounts = /* @__PURE__ */ new Map();
+    for (const n of machineNodes) {
+      const id = n.data.machineId;
+      machineCounts.set(id, (machineCounts.get(id) ?? 0) + 1);
+    }
     const installedPlanForTargetBalance = {
       ...plan,
       solveMode: "balance",
@@ -6217,7 +6246,7 @@ var GTL = (() => {
     const currentCapSolve = currentEval.capSolve;
     const stepLabelOf = (nodeId, cfg, idx) => {
       const baseName = cfg.customLabel || dataset.machinesById.get(cfg.machineId)?.n || cfg.machineId;
-      const sameMachineCount = machineNodes.filter((x) => x.data.machineId === cfg.machineId).length;
+      const sameMachineCount = machineCounts.get(cfg.machineId) ?? 0;
       if (!cfg.customLabel && sameMachineCount > 1) {
         const rShort = cfg.recipeId.includes("/") ? cfg.recipeId.slice(cfg.recipeId.lastIndexOf("/") + 1) : cfg.recipeId;
         return `${baseName} (#${idx + 1} ${rShort})`;
@@ -6226,7 +6255,7 @@ var GTL = (() => {
     };
     const stepNamesById = /* @__PURE__ */ new Map();
     machineNodes.forEach((n, idx) => {
-      const instNode = installedNodes.find((x) => x.id === n.id);
+      const instNode = installedById.get(n.id);
       const cfg = instNode?.data ?? n.data;
       stepNamesById.set(n.id, stepLabelOf(n.id, cfg, idx));
     });
@@ -6340,6 +6369,14 @@ var GTL = (() => {
     const getTotalDeficit = (ev) => [...ev.deficitByTarget.values()].reduce((a, b) => a + b, 0);
     const curPrimaryMax = getPrimaryMax(currentEval);
     const curTotalDef = getTotalDeficit(currentEval);
+    const summarize = (ev) => ({
+      maxByTarget: ev.maxByTarget,
+      deficitByTarget: ev.deficitByTarget,
+      allMet: ev.allMet,
+      verified: ev.verified,
+      bottlenecks: ev.capSolve.capacity?.bottlenecks ?? []
+    });
+    const firstTrials = /* @__PURE__ */ new Map();
     const trialRanking = [];
     const comboTrials = [];
     const runTrialIncrement = (incNodeIds, isCombo) => {
@@ -6355,6 +6392,7 @@ var GTL = (() => {
         outputTargetsMap,
         ctx
       );
+      firstTrials.set(JSON.stringify(incNodeIds), summarize(ev));
       if (!ev.verified) return null;
       const afterMax = getPrimaryMax(ev);
       const afterDef = getTotalDeficit(ev);
@@ -6437,7 +6475,7 @@ var GTL = (() => {
           workCounts.set(n.id, n.data.builtCount);
         }
       }
-      let workEval = currentEval;
+      let workEval = summarize(currentEval);
       for (let stepNum = 1; stepNum <= 24 && !workEval.allMet; stepNum++) {
         const workMax = getPrimaryMax(workEval);
         const workDef = getTotalDeficit(workEval);
@@ -6445,24 +6483,27 @@ var GTL = (() => {
         let bestEv = null;
         let bestScore = 0;
         let bestIsCombo = false;
+        const tryIncrement = (ids2) => {
+          const cached = stepNum === 1 ? firstTrials.get(JSON.stringify(ids2)) : void 0;
+          if (cached) return cached;
+          const added = new Set(ids2);
+          const nodes = installedNodes.map((n) => {
+            const built = workCounts.get(n.id);
+            if (n.data.nodeType !== "machine" || built == null) return n;
+            const builtCount = built + (added.has(n.id) ? 1 : 0);
+            return builtCount === n.data.builtCount ? n : { ...n, data: { ...n.data, builtCount } };
+          });
+          return summarize(evaluateTargetsUnderBuiltCaps(
+            { ...installedPlanForTargetBalance, nodes, solveMode: "capacity" },
+            outputTargetsMap,
+            ctx
+          ));
+        };
         for (const n of installedNodes) {
           if (n.data.nodeType !== "machine" || n.data.pinnedCount != null) continue;
           const curC = workCounts.get(n.id);
           if (curC == null) continue;
-          const trialNodes = installedNodes.map(
-            (x) => x.data.nodeType === "machine" ? {
-              ...x,
-              data: {
-                ...x.data,
-                builtCount: workCounts.has(x.id) ? workCounts.get(x.id) + (x.id === n.id ? 1 : 0) : null
-              }
-            } : x
-          );
-          const ev = evaluateTargetsUnderBuiltCaps(
-            { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: "capacity" },
-            outputTargetsMap,
-            ctx
-          );
+          const ev = tryIncrement([n.id]);
           if (!ev.verified) continue;
           const defRed = Math.max(0, workDef - getTotalDeficit(ev));
           const gain = Math.max(0, getPrimaryMax(ev) - workMax);
@@ -6476,8 +6517,8 @@ var GTL = (() => {
           }
         }
         if (!bestIds) {
-          const wBns = (workEval.capSolve.capacity?.bottlenecks ?? []).filter((b) => b.kind === "machine").map((b) => b.id).filter((id) => {
-            const nd = installedNodes.find((x) => x.id === id);
+          const wBns = workEval.bottlenecks.filter((b) => b.kind === "machine").map((b) => b.id).filter((id) => {
+            const nd = installedById.get(id);
             return nd?.data.nodeType === "machine" && nd.data.pinnedCount == null;
           });
           const combosToTry = [];
@@ -6488,21 +6529,7 @@ var GTL = (() => {
           }
           if (wBns.length > 2) combosToTry.push(wBns);
           for (const cIds of combosToTry) {
-            const cSet = new Set(cIds);
-            const trialNodes = installedNodes.map(
-              (x) => x.data.nodeType === "machine" ? {
-                ...x,
-                data: {
-                  ...x.data,
-                  builtCount: workCounts.has(x.id) ? workCounts.get(x.id) + (cSet.has(x.id) ? 1 : 0) : null
-                }
-              } : x
-            );
-            const ev = evaluateTargetsUnderBuiltCaps(
-              { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: "capacity" },
-              outputTargetsMap,
-              ctx
-            );
+            const ev = tryIncrement(cIds);
             if (!ev.verified) continue;
             const defRed = Math.max(0, workDef - getTotalDeficit(ev));
             const gain = Math.max(0, getPrimaryMax(ev) - workMax);
@@ -6534,7 +6561,7 @@ var GTL = (() => {
           gainPerSec: afterMax - workMax,
           remainingDeficit: remDef,
           meetsAllTargets: bestEv.allMet,
-          nextBottlenecks: bestEv.capSolve.capacity?.bottlenecks ?? [],
+          nextBottlenecks: bestEv.bottlenecks,
           note: bestEv.allMet ? "\u5DF2\u8FBE\u6807\uFF0C\u540E\u7EED\u74F6\u9888\u65E0\u9700\u52A0\u5165\u672C\u6B21\u8BA2\u5355" : void 0
         });
         workEval = bestEv;
@@ -6543,10 +6570,10 @@ var GTL = (() => {
     const curMachineBns = (currentCapSolve.capacity?.bottlenecks ?? []).filter(
       (b) => b.kind === "machine"
     );
-    let focusNodeId = (isPreview ? draft?.focusNodeId : uiPrefs?.focusNodeId) ?? null;
+    let focusNodeId = focus ?? null;
     if (!focusNodeId || !machineNodes.some((n) => n.id === focusNodeId)) {
       focusNodeId = curMachineBns[0]?.id ?? trialRanking.find((t) => t.gainPerSec > 0)?.nodeIds[0] ?? machineNodes.find((n) => {
-        const inst = installedNodes.find((x) => x.id === n.id)?.data;
+        const inst = installedById.get(n.id)?.data;
         const req = baselineBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
         return inst?.builtCount != null && req > inst.builtCount;
       })?.id ?? machineNodes[0]?.id ?? null;
@@ -6558,21 +6585,29 @@ var GTL = (() => {
     for (const r of currentCapSolve.netInputs) {
       curInputsByKey.set(r.key, Math.abs(r.netPerSec));
     }
+    const balances = /* @__PURE__ */ new Map();
+    const balanceFor = (patches, nodes) => {
+      if (!Object.keys(patches).length) return baselineBalanceSolve;
+      let result = balances.get(patches);
+      if (!result) {
+        result = solveProductionPlan({ ...installedPlanForTargetBalance, nodes }, ctx);
+        balances.set(patches, result);
+      }
+      return result;
+    };
     const makeCandidate = (id, kind, kindLabel, nodeId, stepName, title, requiredCondition, nodeConfigPatches, explicitCounts) => {
       const candNodesForBal = installedNodes.map((n) => {
         if (n.data.nodeType !== "machine") return n;
         const p = nodeConfigPatches[n.id];
         return p ? { ...n, data: { ...n.data, ...p } } : n;
       });
-      const candBal = solveProductionPlan(
-        { ...installedPlanForTargetBalance, nodes: candNodesForBal, solveMode: "balance" },
-        ctx
-      );
+      const candBal = balanceFor(nodeConfigPatches, candNodesForBal);
+      const candidateById = new Map(candNodesForBal.map((n) => [n.id, n]));
       const expandedCounts = {};
       let addedMachinesCount = 0;
       const candNodesWithCaps = candNodesForBal.map((n) => {
         if (n.data.nodeType !== "machine") return n;
-        const instNode = installedNodes.find((x) => x.id === n.id);
+        const instNode = installedById.get(n.id);
         const built = instNode.data.builtCount;
         let expCount;
         if (explicitCounts && Object.prototype.hasOwnProperty.call(explicitCounts, n.id)) {
@@ -6627,8 +6662,8 @@ var GTL = (() => {
         }
       }
       const bomSteps = machineNodes.map((origN) => {
-        const inst = installedNodes.find((x) => x.id === origN.id).data;
-        const cand = candNodesForBal.find((x) => x.id === origN.id).data;
+        const inst = installedById.get(origN.id).data;
+        const cand = candidateById.get(origN.id).data;
         return {
           nodeId: origN.id,
           stepName: stepNamesById.get(origN.id) ?? origN.id,
@@ -6705,13 +6740,14 @@ var GTL = (() => {
     if (!isPreview && plan.nodes.some((n) => n.data.nodeType === "machine" && (n.data.installedBaseline != null || n.data.plannedCount != null))) {
       const savedPatches = {};
       const savedCounts = {};
+      const savedBalance = solveProductionPlan({ ...plan, solveMode: "balance" }, ctx);
       for (const n of plan.nodes) {
         if (n.data.nodeType !== "machine") continue;
         if (n.data.installedBaseline) {
           const { installedBaseline: _ib, builtCount: _bc, plannedCount: _pc, ...rest } = n.data;
           savedPatches[n.id] = rest;
         }
-        const req = solveProductionPlan({ ...plan, solveMode: "balance" }, ctx).nodes[n.id]?.ceilMachineCount ?? 0;
+        const req = savedBalance.nodes[n.id]?.ceilMachineCount ?? 0;
         const b = n.data.builtCount ?? 0;
         savedCounts[n.id] = n.data.plannedCount != null ? Math.max(b, n.data.plannedCount) : b + Math.max(0, req - b);
       }
@@ -6742,7 +6778,7 @@ var GTL = (() => {
       )
     );
     if (focusNodeId) {
-      const focusInst = installedNodes.find((n) => n.id === focusNodeId);
+      const focusInst = installedById.get(focusNodeId);
       if (focusInst && focusInst.data.nodeType === "machine") {
         const cfg = focusInst.data;
         const r = resolveInputs(dataset.recipesById.get(cfg.recipeId), cfg);
@@ -7080,13 +7116,7 @@ var GTL = (() => {
       );
       for (const up of pureUpgrades.slice(0, 2)) {
         const patches = up.nodeConfigPatches;
-        const balNodes = installedNodes.map(
-          (n) => n.data.nodeType === "machine" && patches[n.id] ? { ...n, data: { ...n.data, ...patches[n.id] } } : n
-        );
-        const bSolve = solveProductionPlan(
-          { ...installedPlanForTargetBalance, nodes: balNodes, solveMode: "balance" },
-          ctx
-        );
+        const bSolve = balances.get(patches);
         const hybridCounts = {};
         let hybridAdded = 0;
         for (const n of installedNodes) {
@@ -7115,63 +7145,6 @@ var GTL = (() => {
         }
       }
     }
-    const positiveOrMet = (c) => c.meetsAllTargets || c.netGainPerSec > 1e-6 || candidateFilter === "low_power" && c.deltaOperatingEUt < -1;
-    supportedCandidates.sort((a, b) => {
-      const aUseful = positiveOrMet(a) ? 1 : 0;
-      const bUseful = positiveOrMet(b) ? 1 : 0;
-      if (bUseful !== aUseful) return bUseful - aUseful;
-      if (candidateFilter === "fewer_machines") {
-        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-        if (a.addedMachinesCount !== b.addedMachinesCount) {
-          return a.addedMachinesCount - b.addedMachinesCount;
-        }
-        if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
-          return b.netGainPerSec - a.netGainPerSec;
-        }
-        return a.operatingEUt - b.operatingEUt;
-      }
-      if (candidateFilter === "low_power") {
-        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-        if (Math.abs(a.operatingEUt - b.operatingEUt) > 1) {
-          return a.operatingEUt - b.operatingEUt;
-        }
-        if (Math.abs(a.peakEUt - b.peakEUt) > 1) {
-          return a.peakEUt - b.peakEUt;
-        }
-        return a.addedMachinesCount - b.addedMachinesCount;
-      }
-      if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
-      const aNoRetrofit = a.kind === "full_balance" || a.kind === "add_machine" ? 1 : 0;
-      const bNoRetrofit = b.kind === "full_balance" || b.kind === "add_machine" ? 1 : 0;
-      if (a.meetsAllTargets && aNoRetrofit !== bNoRetrofit) return bNoRetrofit - aNoRetrofit;
-      if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
-        return b.netGainPerSec - a.netGainPerSec;
-      }
-      if (a.addedMachinesCount !== b.addedMachinesCount) {
-        return a.addedMachinesCount - b.addedMachinesCount;
-      }
-      return a.operatingEUt - b.operatingEUt;
-    });
-    let recommendationBasis = "\u5019\u9009\u6BD4\u8F83\u9650\u5B9A\u5728\u5F53\u524D\u914D\u65B9\u8DEF\u7EBF\u5185\uFF08\u4E0D\u81EA\u52A8\u6539\u6362\u5DE5\u827A\u8DEF\u7EBF\uFF09\u3002";
-    const topCand = supportedCandidates[0];
-    if (blockedByExternalSupply && externalShortfalls.length > 0) {
-      const sf = externalShortfalls[0];
-      recommendationBasis = `\u53D7\u5916\u4F9B\u539F\u6599\u4E0A\u9650\u9650\u5236\uFF1A\u7F3A\u5C11\u300C${sf.name}\u300D\uFF08\u5F53\u524D\u4E0A\u9650 ${formatNumber(sf.currentCap)}\uFF0C\u8FBE\u6807\u9700 ${formatNumber(sf.requiredRate)}\uFF0C\u8FD8\u5DEE ${formatNumber(sf.shortfall)}\uFF09\uFF0C\u8BF7\u5148\u653E\u5BBD\u5916\u4F9B\u4E0A\u9650\uFF0C\u907F\u514D\u76F2\u76EE\u65B0\u589E\u65E0\u6548\u8BBE\u5907\u3002`;
-    } else if (topCand && positiveOrMet(topCand)) {
-      topCand.recommended = true;
-      if (candidateFilter === "fewer_machines") {
-        topCand.recommendationTag = "\u5C11\u5EFA\u673A\u5668\u63A8\u8350";
-        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u5C11\u5EFA\u673A\u5668\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u65B0\u589E\u4E3B\u673A +${topCand.addedMachinesCount} \u53F0${topCand.meetsAllTargets ? "\u5373\u53EF\u8FBE\u6807" : `\uFF08\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}\uFF09`}\uFF0C\u6700\u5927\u9650\u5EA6\u8282\u7701\u573A\u5730\u4E0E\u591A\u65B9\u5757\u5916\u58F3\u3002`;
-      } else if (candidateFilter === "low_power") {
-        topCand.recommendationTag = "\u4F4E\u529F\u8017\u63A8\u8350";
-        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u4F4E\u529F\u8017\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u5728\u6709\u6548\u6269\u4EA7\u65B9\u6848\u4E2D\u8FD0\u884C\u529F\u8017\u6700\u4F4E\uFF08\u8FD0\u884C ${formatNumber(topCand.operatingEUt)} EU/t\uFF0C\u5CF0\u503C ${formatNumber(topCand.peakEUt)} EU/t\uFF09\u3002`;
-      } else {
-        topCand.recommendationTag = "\u7EFC\u5408\u63A8\u8350";
-        const seqHint = recommendedSequence.length > 1 ? `\uFF1B\u6309\u589E\u4EA7\u987A\u5E8F\u5EFA\u8BAE\u5148\u6539\u300C${recommendedSequence[0].stepNames.join("+")}\u300D\uFF08+${formatNumber(recommendedSequence[0].gainPerSec)}\uFF09\uFF0C\u518D\u6539\u300C${recommendedSequence[1].stepNames.join("+")}\u300D` : "";
-        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u7EFC\u5408\u8FBE\u6807\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D${topCand.meetsAllTargets ? "\u6574\u7EBF\u590D\u7B97\u5DF2\u8FBE\u6807" : `\u5355\u6B65\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}`}\uFF08\u65B0\u589E +${topCand.addedMachinesCount} \u53F0\uFF09${seqHint}\u3002`;
-      }
-    }
-    const allCandidates = [...supportedCandidates, ...unsupportedCandidates];
     const defaultCandId = supportedCandidates.some((c) => c.id === "saved_plan") ? "saved_plan" : "full_balance";
     const requestedCandId = (isPreview ? draft.selectedCandidateId : plan.expansionMeta?.selectedCandidateId) ?? defaultCandId;
     const activeCand = supportedCandidates.find((c) => c.id === requestedCandId) ?? supportedCandidates.find((c) => c.id === defaultCandId) ?? supportedCandidates[0];
@@ -7181,13 +7154,11 @@ var GTL = (() => {
       const p = activePatches[n.id];
       return p ? { ...n, data: { ...n.data, ...p } } : n;
     });
-    const postBalanceSolve = solveProductionPlan(
-      { ...installedPlanForTargetBalance, nodes: postNodesForBalance, solveMode: "balance" },
-      ctx
-    );
+    const postBalanceSolve = balanceFor(activePatches, postNodesForBalance);
+    const postById = new Map(postNodesForBalance.map((n) => [n.id, n]));
     const postNodesWithBuiltCaps = postNodesForBalance.map((n) => {
       if (n.data.nodeType !== "machine") return n;
-      const inst = installedNodes.find((x) => x.id === n.id).data;
+      const inst = installedById.get(n.id).data;
       const built = inst.builtCount;
       const req = postBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
       const explicitExp = activeCand?.nodeExpandedCounts?.[n.id];
@@ -7259,8 +7230,8 @@ var GTL = (() => {
     const unknownActiveNodeIds = [];
     let hasInvalidRequiredMachine = false;
     for (const origN of machineNodes) {
-      const inst = installedNodes.find((x) => x.id === origN.id).data;
-      const postCfg = postNodesForBalance.find((x) => x.id === origN.id).data;
+      const inst = installedById.get(origN.id).data;
+      const postCfg = postById.get(origN.id).data;
       const postBalNode = postBalanceSolve.nodes[origN.id];
       const reqCeil = postBalNode?.ceilMachineCount ?? 0;
       const built = inst.builtCount;
@@ -7306,8 +7277,8 @@ var GTL = (() => {
     const postBnSummary = (postCapSolve.capacity?.bottlenecks ?? []).map((b) => b.label).join("\u3001") || "\u4E0B\u6E38\u6216\u4F9B\u6599\u7EA6\u675F";
     const nodeRows = {};
     machineNodes.forEach((origN, idx) => {
-      const inst = installedNodes.find((x) => x.id === origN.id).data;
-      const postCfg = postNodesForBalance.find((x) => x.id === origN.id).data;
+      const inst = installedById.get(origN.id).data;
+      const postCfg = postById.get(origN.id).data;
       const m = dataset.machinesById.get(postCfg.machineId);
       const stepName = stepNamesById.get(origN.id) ?? origN.id;
       const postBalNode = postBalanceSolve.nodes[origN.id];
@@ -7504,7 +7475,6 @@ var GTL = (() => {
           reason: isBn ? postEval.allMet ? "\u672C\u6B21\u6269\u4EA7\u8FBE\u6807\u540E\u7684\u4E0B\u4E00\u5904\u4E0A\u9650\u74F6\u9888\uFF08\u65E0\u9700\u52A0\u5165\u672C\u6B21\u8BA2\u5355\uFF09" : "\u6269\u4EA7\u540E\u4ECD\u6EE1\u8F7D\u53D7\u9650\uFF0C\u9700\u7EE7\u7EED\u6269\u5EFA\u624D\u80FD\u8FBE\u6807" : `\u53D7\u4E0B\u4E00\u5904\u9650\u5236\u7EA6\u675F\uFF08${postBnSummary}\uFF09\u5C01\u9876\uFF0C\u95F2\u7F6E\u4F59\u91CF ${formatNumber(idle)} \u53F0`
         };
       }
-      const activeUtil = operatingView === "current_cap" ? currentCapUtil : operatingView === "post_cap" ? postCapUtil : targetRunUtil;
       nodeRows[origN.id] = {
         nodeId: origN.id,
         stepIndex: idx,
@@ -7540,7 +7510,6 @@ var GTL = (() => {
         currentCapUtil,
         targetRunUtil,
         postCapUtil,
-        activeUtil,
         missingHatchWarning: activeBom.missingWarnings[origN.id]
       };
     });
@@ -7560,54 +7529,119 @@ var GTL = (() => {
       canConfirmOrder = false;
       orderBlockReason = "\u672C\u6B21\u6269\u4EA7\u65B0\u589E\u673A\u5668\u4E0E\u8865\u9020\u90E8\u4EF6\u5747\u4E3A 0\uFF0C\u4E0D\u751F\u6210\u7A7A\u8BA2\u5355";
     }
-    const operatingConditionLabel = operatingView === "current_cap" ? "\u5DE5\u51B5\uFF1A\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : operatingView === "post_cap" ? "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C";
-    const operatingConditionDetail = operatingView === "current_cap" ? "\u6309\u5F53\u524D\u5DF2\u5EFA\u53F0\u6570\u653E\u5F00\u6C42\u89E3\u6574\u7EBF\u7406\u8BBA\u4E0A\u9650\uFF0C\u6EE1\u8F7D 100% \u7684\u5DE5\u5E8F\u5373\u4E3A\u5F53\u524D\u74F6\u9888" : operatingView === "post_cap" ? "\u6309\u6269\u5EFA\u540E\u53F0\u6570\u6C42\u89E3\u6574\u7EBF\u65B0\u4E0A\u9650\uFF0C\u6807\u51FA\u8FBE\u6807\u540E\u7684\u4E0B\u4E00\u5904\u74F6\u9888\uFF08\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u6B21\u8BA2\u5355\uFF09" : "\u6309\u8BBE\u5B9A\u76EE\u6807\u51C0\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C\uFF0C\u5C55\u793A\u6BCF\u9053\u5DE5\u5E8F\u5B9E\u9645\u8D1F\u8F7D\u4E0E\u5411\u4E0A\u53D6\u6574/\u5BCC\u4F59\u95F2\u7F6E\u4F59\u91CF";
-    const postOpSolve = allPostTargetsMet ? postTargetRunSolve : postCapSolve;
-    const previewSolvedNodes = operatingView === "current_cap" ? currentCapSolve.nodes : operatingView === "post_cap" ? postCapSolve.nodes : postTargetRunSolve.nodes;
-    return {
-      active: true,
-      isPreview,
-      pendingBuild,
-      operatingView,
-      operatingConditionLabel,
-      operatingConditionDetail,
-      hasAnyBuilt: machineNodes.length > unknownBuiltNodeIds.length,
-      hasUnknownBuilt,
-      unknownBuiltNodeIds,
-      unknownActiveNodeIds,
-      totalBuiltKnown,
-      totalRequired,
-      totalAdded,
-      totalExpanded,
-      estimatedAddedMin,
-      estimatedAddedMax,
-      targets: targetChecks,
-      allCurrentTargetsMet,
-      allPostTargetsMet,
-      postVerified,
-      canConfirmOrder,
-      orderBlockReason,
-      currentOperatingEUt: curOperatingEUt,
-      currentPeakEUt: curPeakEUt,
-      postOperatingEUt: postOpSolve.totalEUtConsumed,
-      postPeakEUt: postCapSolve.peakEUt,
-      nodes: nodeRows,
-      trialRanking,
-      comboTrials,
-      recommendedSequence,
-      externalShortfalls,
-      blockedByExternalSupply,
-      lockConflicts,
-      focusNodeId,
-      focusStepName,
-      candidateFilter,
-      selectedCandidateId: activeCand?.id ?? "full_balance",
-      selectedCandidateTitle: activeCand?.title ?? "\u6574\u7EBF\u914D\u5E73\u6269\u4EA7",
-      recommendationBasis,
-      candidates: allCandidates,
-      incrementalBom: activeBom.incremental,
-      fullBom: activeBom.full,
-      previewSolvedNodes
+    return (operatingView, candidateFilter) => {
+      const ranked = supportedCandidates.map((c) => ({ ...c }));
+      const nodes = {};
+      for (const [id, row] of Object.entries(nodeRows)) {
+        const activeUtil = operatingView === "current_cap" ? row.currentCapUtil : operatingView === "post_cap" ? row.postCapUtil : row.targetRunUtil;
+        nodes[id] = { ...row, activeUtil };
+      }
+      const positiveOrMet = (c) => c.meetsAllTargets || c.netGainPerSec > 1e-6 || candidateFilter === "low_power" && c.deltaOperatingEUt < -1;
+      ranked.sort((a, b) => {
+        const aUseful = positiveOrMet(a) ? 1 : 0;
+        const bUseful = positiveOrMet(b) ? 1 : 0;
+        if (bUseful !== aUseful) return bUseful - aUseful;
+        if (candidateFilter === "fewer_machines") {
+          if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+          if (a.addedMachinesCount !== b.addedMachinesCount) {
+            return a.addedMachinesCount - b.addedMachinesCount;
+          }
+          if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+            return b.netGainPerSec - a.netGainPerSec;
+          }
+          return a.operatingEUt - b.operatingEUt;
+        }
+        if (candidateFilter === "low_power") {
+          if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+          if (Math.abs(a.operatingEUt - b.operatingEUt) > 1) {
+            return a.operatingEUt - b.operatingEUt;
+          }
+          if (Math.abs(a.peakEUt - b.peakEUt) > 1) {
+            return a.peakEUt - b.peakEUt;
+          }
+          return a.addedMachinesCount - b.addedMachinesCount;
+        }
+        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+        const aNoRetrofit = a.kind === "full_balance" || a.kind === "add_machine" ? 1 : 0;
+        const bNoRetrofit = b.kind === "full_balance" || b.kind === "add_machine" ? 1 : 0;
+        if (a.meetsAllTargets && aNoRetrofit !== bNoRetrofit) return bNoRetrofit - aNoRetrofit;
+        if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+          return b.netGainPerSec - a.netGainPerSec;
+        }
+        if (a.addedMachinesCount !== b.addedMachinesCount) {
+          return a.addedMachinesCount - b.addedMachinesCount;
+        }
+        return a.operatingEUt - b.operatingEUt;
+      });
+      let recommendationBasis = "\u5019\u9009\u6BD4\u8F83\u9650\u5B9A\u5728\u5F53\u524D\u914D\u65B9\u8DEF\u7EBF\u5185\uFF08\u4E0D\u81EA\u52A8\u6539\u6362\u5DE5\u827A\u8DEF\u7EBF\uFF09\u3002";
+      const topCand = ranked[0];
+      if (blockedByExternalSupply && externalShortfalls.length > 0) {
+        const sf = externalShortfalls[0];
+        recommendationBasis = `\u53D7\u5916\u4F9B\u539F\u6599\u4E0A\u9650\u9650\u5236\uFF1A\u7F3A\u5C11\u300C${sf.name}\u300D\uFF08\u5F53\u524D\u4E0A\u9650 ${formatNumber(sf.currentCap)}\uFF0C\u8FBE\u6807\u9700 ${formatNumber(sf.requiredRate)}\uFF0C\u8FD8\u5DEE ${formatNumber(sf.shortfall)}\uFF09\uFF0C\u8BF7\u5148\u653E\u5BBD\u5916\u4F9B\u4E0A\u9650\uFF0C\u907F\u514D\u76F2\u76EE\u65B0\u589E\u65E0\u6548\u8BBE\u5907\u3002`;
+      } else if (topCand && positiveOrMet(topCand)) {
+        topCand.recommended = true;
+        if (candidateFilter === "fewer_machines") {
+          topCand.recommendationTag = "\u5C11\u5EFA\u673A\u5668\u63A8\u8350";
+          recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u5C11\u5EFA\u673A\u5668\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u65B0\u589E\u4E3B\u673A +${topCand.addedMachinesCount} \u53F0${topCand.meetsAllTargets ? "\u5373\u53EF\u8FBE\u6807" : `\uFF08\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}\uFF09`}\uFF0C\u6700\u5927\u9650\u5EA6\u8282\u7701\u573A\u5730\u4E0E\u591A\u65B9\u5757\u5916\u58F3\u3002`;
+        } else if (candidateFilter === "low_power") {
+          topCand.recommendationTag = "\u4F4E\u529F\u8017\u63A8\u8350";
+          recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u4F4E\u529F\u8017\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u5728\u6709\u6548\u6269\u4EA7\u65B9\u6848\u4E2D\u8FD0\u884C\u529F\u8017\u6700\u4F4E\uFF08\u8FD0\u884C ${formatNumber(topCand.operatingEUt)} EU/t\uFF0C\u5CF0\u503C ${formatNumber(topCand.peakEUt)} EU/t\uFF09\u3002`;
+        } else {
+          topCand.recommendationTag = "\u7EFC\u5408\u63A8\u8350";
+          const seqHint = recommendedSequence.length > 1 ? `\uFF1B\u6309\u589E\u4EA7\u987A\u5E8F\u5EFA\u8BAE\u5148\u6539\u300C${recommendedSequence[0].stepNames.join("+")}\u300D\uFF08+${formatNumber(recommendedSequence[0].gainPerSec)}\uFF09\uFF0C\u518D\u6539\u300C${recommendedSequence[1].stepNames.join("+")}\u300D` : "";
+          recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u7EFC\u5408\u8FBE\u6807\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D${topCand.meetsAllTargets ? "\u6574\u7EBF\u590D\u7B97\u5DF2\u8FBE\u6807" : `\u5355\u6B65\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}`}\uFF08\u65B0\u589E +${topCand.addedMachinesCount} \u53F0\uFF09${seqHint}\u3002`;
+        }
+      }
+      const allCandidates = [...ranked, ...unsupportedCandidates];
+      const operatingConditionLabel = operatingView === "current_cap" ? "\u5DE5\u51B5\uFF1A\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : operatingView === "post_cap" ? "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C";
+      const operatingConditionDetail = operatingView === "current_cap" ? "\u6309\u5F53\u524D\u5DF2\u5EFA\u53F0\u6570\u653E\u5F00\u6C42\u89E3\u6574\u7EBF\u7406\u8BBA\u4E0A\u9650\uFF0C\u6EE1\u8F7D 100% \u7684\u5DE5\u5E8F\u5373\u4E3A\u5F53\u524D\u74F6\u9888" : operatingView === "post_cap" ? "\u6309\u6269\u5EFA\u540E\u53F0\u6570\u6C42\u89E3\u6574\u7EBF\u65B0\u4E0A\u9650\uFF0C\u6807\u51FA\u8FBE\u6807\u540E\u7684\u4E0B\u4E00\u5904\u74F6\u9888\uFF08\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u6B21\u8BA2\u5355\uFF09" : "\u6309\u8BBE\u5B9A\u76EE\u6807\u51C0\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C\uFF0C\u5C55\u793A\u6BCF\u9053\u5DE5\u5E8F\u5B9E\u9645\u8D1F\u8F7D\u4E0E\u5411\u4E0A\u53D6\u6574/\u5BCC\u4F59\u95F2\u7F6E\u4F59\u91CF";
+      const postOpSolve = allPostTargetsMet ? postTargetRunSolve : postCapSolve;
+      const previewSolvedNodes = operatingView === "current_cap" ? currentCapSolve.nodes : operatingView === "post_cap" ? postCapSolve.nodes : postTargetRunSolve.nodes;
+      return {
+        active: true,
+        isPreview,
+        pendingBuild,
+        operatingView,
+        operatingConditionLabel,
+        operatingConditionDetail,
+        hasAnyBuilt: machineNodes.length > unknownBuiltNodeIds.length,
+        hasUnknownBuilt,
+        unknownBuiltNodeIds,
+        unknownActiveNodeIds,
+        totalBuiltKnown,
+        totalRequired,
+        totalAdded,
+        totalExpanded,
+        estimatedAddedMin,
+        estimatedAddedMax,
+        targets: targetChecks,
+        allCurrentTargetsMet,
+        allPostTargetsMet,
+        postVerified,
+        canConfirmOrder,
+        orderBlockReason,
+        currentOperatingEUt: curOperatingEUt,
+        currentPeakEUt: curPeakEUt,
+        postOperatingEUt: postOpSolve.totalEUtConsumed,
+        postPeakEUt: postCapSolve.peakEUt,
+        nodes,
+        trialRanking,
+        comboTrials,
+        recommendedSequence,
+        externalShortfalls,
+        blockedByExternalSupply,
+        lockConflicts,
+        focusNodeId,
+        focusStepName,
+        candidateFilter,
+        selectedCandidateId: activeCand?.id ?? "full_balance",
+        selectedCandidateTitle: activeCand?.title ?? "\u6574\u7EBF\u914D\u5E73\u6269\u4EA7",
+        recommendationBasis,
+        candidates: allCandidates,
+        incrementalBom: activeBom.incremental,
+        fullBom: activeBom.full,
+        previewSolvedNodes
+      };
     };
   }
   function buildSavedExpansionPlan(sourcePlan, dataset, draft, newName) {
@@ -7651,24 +7685,18 @@ var GTL = (() => {
   }
   function applyConfirmExpansionBuilt(plan, dataset) {
     const analysis = computeExpansionAnalysis(plan, dataset, null);
-    const balSolve = solveProductionPlan({ ...plan, solveMode: "balance" }, {
-      recipesById: dataset.recipesById,
-      machinesById: dataset.machinesById,
-      getResourceName: (k, id) => dataset.getResourceName(k, id)
-    });
+    if (analysis?.hasUnknownBuilt) throw new Error("\u8BF7\u5148\u8865\u586B\u5DF2\u5EFA\u53F0\u6570\uFF0C\u4E0D\u80FD\u628A\u4F30\u7B97\u53F0\u6570\u786E\u8BA4\u4E3A\u5DF2\u5EFA");
+    if (!analysis || !analysis.postVerified) {
+      throw new Error(analysis?.orderBlockReason || "\u6CA1\u6709\u53EF\u786E\u8BA4\u7684\u6269\u5EFA\u65B9\u6848");
+    }
     const nextNodes = plan.nodes.map((n) => {
       if (n.data.nodeType !== "machine") return n;
-      const row = analysis?.nodes[n.id];
-      const fallbackExp = Math.max(
-        n.data.builtCount ?? 0,
-        n.data.plannedCount ?? (balSolve.nodes[n.id]?.ceilMachineCount ?? 0)
-      );
-      const finalBuilt = row ? row.expandedCount : fallbackExp;
+      const row = analysis.nodes[n.id];
       return {
         ...n,
         data: {
           ...n.data,
-          builtCount: finalBuilt,
+          builtCount: row.expandedCount,
           plannedCount: null,
           installedBaseline: null
         }
@@ -8771,11 +8799,12 @@ var GTL = (() => {
         });
       },
       confirmExpansionBuilt: () => {
+        if (get().expansionPreview) throw new Error("\u9884\u89C8\u4E0D\u80FD\u76F4\u63A5\u786E\u8BA4\u5EFA\u6210\uFF0C\u8BF7\u5148\u53E6\u5B58\u65B9\u6848\u6216\u53D6\u6D88\u9884\u89C8");
         const { plans, activePlanId, dataset } = get();
         const cur = plans.find((p) => p.id === activePlanId);
         if (!cur || !dataset) return;
-        set({ expansionPreview: null });
-        mutateActivePlan((plan) => applyConfirmExpansionBuilt(plan, dataset), true);
+        const confirmed = applyConfirmExpansionBuilt(cur, dataset);
+        mutateActivePlan(() => confirmed, true);
       },
       plans: [],
       activePlanId: "",
@@ -9394,6 +9423,7 @@ var GTL = (() => {
   });
 
   // core/entry.ts
+  var readExpansion = createExpansionReader();
   var mem = /* @__PURE__ */ new Map();
   var key = "gtl_planner_snapshot_v3";
   var lastSnapPlans;
@@ -9412,6 +9442,7 @@ var GTL = (() => {
   };
   function init(catalog, recipes, current, backup, kernel2) {
     installKernel(kernel2);
+    readExpansion = createExpansionReader();
     mem.clear();
     lastSnapStr = "";
     lastSnapPlans = null;
@@ -9547,17 +9578,14 @@ var GTL = (() => {
     }
     const catOrder = { machine: 0, energy: 1, laser: 2, maintenance: 3, coil: 4, parallel: 5 };
     const bomItems = [...bomItemMap.values()].sort((a, b) => (catOrder[a.category] ?? 9) - (catOrder[b.category] ?? 9) || b.count - a.count || (a.id < b.id ? -1 : 1));
-    const rawExp = computeExpansionAnalysis(
+    const rawExp = readExpansion(
       p,
       ds,
       s.expansionPreview && s.expansionPreview.planId === p.id ? s.expansionPreview : null,
       { candidateFilter: s.expansionFilter, focusNodeId: s.expansionFocusNodeId, operatingView: s.expansionOperatingView }
     );
     if (rawExp) {
-      for (const c of rawExp.candidates) {
-        delete c.nodeConfigPatches;
-        delete c.nodeExpandedCounts;
-      }
+      rawExp.candidates = rawExp.candidates.map(({ nodeConfigPatches, nodeExpandedCounts, ...card }) => card);
     }
     return {
       plan: p,
@@ -9740,7 +9768,10 @@ var GTL = (() => {
       return view();
     } else if (op === "removeNodes") s.onNodesChange(a[0].map((id) => ({ type: "remove", id })));
     else if (op === "supply") s.options({ supply: { ...p.supply, [a[0]]: a[1] } });
-    else if (["openExpansionPreview", "closeExpansionPreview", "setPreviewTarget", "setPreviewBuiltCount", "fillPreviewBuiltCounts", "selectExpansionCandidate", "setExpansionFilter", "setExpansionFocusNode", "setExpansionOperatingView"].includes(op)) {
+    else if (op === "setExpansionConfirmReuse" && s.expansionPreview) {
+      s.setExpansionConfirmReuse(!!a[0]);
+      return view();
+    } else if (["openExpansionPreview", "closeExpansionPreview", "setPreviewTarget", "setPreviewBuiltCount", "fillPreviewBuiltCounts", "selectExpansionCandidate", "setExpansionFilter", "setExpansionFocusNode", "setExpansionOperatingView"].includes(op)) {
       s[op](...a);
       return view();
     } else if (["setAllMachinesCollapsed", "renamePlan", "switchPlan"].includes(op)) {

@@ -842,11 +842,12 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
     },
 
     confirmExpansionBuilt: () => {
+      if (get().expansionPreview) throw new Error('预览不能直接确认建成，请先另存方案或取消预览');
       const { plans, activePlanId, dataset } = get();
       const cur = plans.find((p) => p.id === activePlanId);
       if (!cur || !dataset) return;
-      set({ expansionPreview: null });
-      mutateActivePlan((plan) => applyConfirmExpansionBuilt(plan, dataset), true);
+      const confirmed = applyConfirmExpansionBuilt(cur, dataset);
+      mutateActivePlan(() => confirmed, true);
     },
 
     plans: [],

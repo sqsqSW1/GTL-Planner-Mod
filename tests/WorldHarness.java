@@ -13,7 +13,8 @@ import java.io.File;
 import static org.lwjgl.glfw.GLFW.*;
 @Mod.EventBusSubscriber(modid="gtlplanner")
 public class WorldHarness {
-    static int count,stage,wait;
+    static int count,stage,wait,guardStage;
+    static long beforeReuse;
     static volatile String origPlanId="",newExpPlanId="",origExportJson="",tempExportJson="";
     static void shot(Minecraft mc,int id){
         Screenshot.m_92295_(new File("."),"world"+id+".png",mc.m_91385_(),c->System.out.println("[WORLD] "+c.getString()));
@@ -332,7 +333,31 @@ public class WorldHarness {
                     press(b,"已有产线智能扩产");
                 }
                 case 76 -> {
-                    check(b.panelMode==BoardScreen.PanelMode.EXPANSION&&BoardScreen.yes(b.expansion,"isPreview"),"entered expansion preview");
+                    check((guardStage==2||b.panelMode==BoardScreen.PanelMode.EXPANSION)&&BoardScreen.yes(b.expansion,"isPreview"),"entered expansion preview");
+                    File plans=Session.DIR.resolve("plans.json").toFile();
+                    if(guardStage==0){
+                        check(BoardScreen.yes(b.expansion,"hasUnknownBuilt"),"empty built counts");
+                        beforeReuse=plans.lastModified();
+                        check(beforeReuse>0,"saved original file");
+                        guardStage++;
+                        b.actionKeepExpansion("setExpansionConfirmReuse",true);
+                        return;
+                    }
+                    if(guardStage==1){
+                        check(beforeReuse==plans.lastModified(),"preview reuse saved file");
+                        check(BoardScreen.yes(BoardScreen.o(b.expansion,"incrementalBom"),"confirmReuseRemoved"),"preview reuse");
+                        for(boolean inc:new boolean[]{true,false}){
+                            b.bomIncrementalOverride=inc;
+                            b.bom();
+                            check(b.rows.stream().anyMatch(r->r.text().contains("未填写已建台数")),"unknown order warning "+inc);
+                        }
+                        guardStage++;
+                        return;
+                    }
+                    shot(mc,76);
+                    System.out.println("[WORLD] PREVIEW REUSE NO WRITE AND BOTH BOM GUARDS PASS");
+                    b.bomIncrementalOverride=null;
+                    b.action("setExpansionConfirmReuse",false);
                     b.actionKeepExpansion("fillPreviewBuiltCounts","from_current_balance");
                 }
                 case 77 -> b.actionKeepExpansion("setPreviewTarget","fluid","gtceu:radox",1440);

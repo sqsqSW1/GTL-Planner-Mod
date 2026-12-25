@@ -2201,8 +2201,9 @@ public final class BoardScreen extends Screen {
         Ae2OrderBridge.OrderPreview preview=Ae2OrderBridge.previewOrder(activeItems,maxSlots);
         List<Ae2OrderBridge.OrderEntry> orderEntries=preview.entries();
         int totalPages=Math.max(1,preview.totalPages());
-        boolean canConfirm=incremental?yes(expansion,"canConfirmOrder"):!orderEntries.isEmpty();
-        String blockReason=incremental?s(expansion,"orderBlockReason"):(orderEntries.isEmpty()?"当前产线暂无可下单的机器或仓室（建造台数为 0）。":"");
+        boolean incomplete=expActive&&(yes(expansion,"hasUnknownBuilt")||!yes(expansion,"postVerified"));
+        boolean canConfirm=!incomplete&&(incremental?yes(expansion,"canConfirmOrder"):!orderEntries.isEmpty());
+        String blockReason=(incremental||incomplete)?s(expansion,"orderBlockReason"):(orderEntries.isEmpty()?"当前产线暂无可下单的机器或仓室（建造台数为 0）。":"");
 
         String viewTag=incremental?"本次新增":"整线总量";
         String machineSummary=incremental&&expActive
@@ -2218,7 +2219,7 @@ public final class BoardScreen extends Screen {
         row(fullSwitchLabel,!incremental?TEAL:WHITE,"切换到整条产线全量建造清单",()->{bomIncrementalOverride=Boolean.FALSE;bom();},null);
         if(expActive){
             row("打开「智能扩产规划」查看缺口、增产顺序与加机/升级对比",BLUE,"返回扩产预览工作台",this::expansionPanel,null);
-            if(!yes(expansion,"isPreview")&&(yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0)){
+            if(!incomplete&&!yes(expansion,"isPreview")&&(yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0)){
                 row("✓ 确认本次扩产设备已在游戏内建成（更新已建台数，防止重复下单）",GOLD,
                     "将各工序已建台数更新为扩建后台数并清除待建标记",()->actionKeepBom("confirmExpansionBuilt"),null);
             }
@@ -2229,12 +2230,14 @@ public final class BoardScreen extends Screen {
             ?"0 种物品 · 0 件（零新增不生成空订单）"
             :(preview.itemTypes()+" 种物品 · 合计 "+preview.totalPieces()+" 件 · 共 "+preview.totalPages()+" 页（每页最多 "+preview.slotsPerPage()+" 种）");
         info("【订单预览】 "+pageSummary);
-        info("【库存口径】 已安装于产线的设备按工序台数先行扣除，与 AE 仓库库存分开核算，避免重复扣减。");
+        String scope=incremental?"已安装设备按工序扣除，未扣除 AE 仓库库存。":"包含全部已建设备，未扣除 AE 仓库库存。只补造缺口请切到「本次新增」。";
+        info("【库存口径】 "+scope);
         list.append("- 订单预览: ").append(pageSummary).append("\n");
-        list.append("- 库存口径: 已安装设备按工序扣除，与 AE 仓库库存分开核算。\n");
+        list.append("- 库存口径: ").append(scope).append("\n");
 
         boolean termOpen=Ae2OrderBridge.hasOpenPatternTerminal();
-        if(incremental&&!canConfirm){
+        if(!canConfirm){
+            list.append("- 暂不可下单 ").append(blockReason).append("\n");
             row("⚠ "+blockReason,orderEntries.isEmpty()?MUTED:GOLD,blockReason,expActive&&yes(expansion,"hasUnknownBuilt")?this::promptFillBuiltMenu:null,null);
         }else if(termOpen&&!orderEntries.isEmpty()){
             for(int p=0;p<totalPages;p++){
@@ -2757,7 +2760,7 @@ public final class BoardScreen extends Screen {
             rx-=36;button("取消",rx,top,36,"取消扩产预览并恢复原方案视图（原方案零修改）",()->action("closeExpansionPreview"),RED,0xff3e171d,RED);
             rx-=57;button("另存方案",rx,top,54,"将当前扩产方案另存为新方案（保留原方案不变，计划新增与已建分开）",this::promptSaveExpansion,TEAL,0xff11423f,WHITE);
         }else{
-            if(pend||num(expansion,"totalAdded")>0){
+            if((pend||num(expansion,"totalAdded")>0)&&yes(expansion,"postVerified")&&!yes(expansion,"hasUnknownBuilt")){
                 rx-=54;button("确认建成",rx,top,54,"确认本次新增设备已在游戏内建成，更新已建台数（避免重复下单）",()->actionKeepExpansion("confirmExpansionBuilt"),GOLD,0xff3f2e12,GOLD);
                 rx-=3;
             }
@@ -2865,7 +2868,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.4.0   /   快捷操作");
+        menu("GTL Planner  0.4.1   /   快捷操作");
         for(String line:List.of(
             "按 E 或点顶部「扩产」进入已有产线的智能扩产预览：对比当前上限、新目标、扩产后上限、剩余缺口与推荐扩建顺序。",
             "扩产预览、切换加机/升级候选与取消均不改写原方案；确认后可「另存方案」，建成后点「确认建成」更新已建台数。",

@@ -1,11 +1,12 @@
 import { installKernel } from './engine/fastSimplex';
-import { computeExpansionAnalysis } from './engine/expansion';
+import { createExpansionReader } from './engine/expansion';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
 import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
 import {linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
+let readExpansion=createExpansionReader();
 const mem=new Map(), key='gtl_planner_snapshot_v3';
 let lastSnapPlans:unknown, lastSnapActive:unknown, lastSnapStr='';
 globalThis.localStorage={
@@ -17,6 +18,7 @@ globalThis.localStorage={
 };
 export function init(catalog,recipes,current,backup,kernel?){
   installKernel(kernel);
+  readExpansion=createExpansionReader();
   mem.clear();lastSnapStr='';lastSnapPlans=null;lastSnapActive=null;
   if(current)mem.set(key,current);
   if(backup)mem.set(key+'_previous',backup);
@@ -130,14 +132,14 @@ function view(){
  }
  const catOrder:Record<string,number>={machine:0,energy:1,laser:2,maintenance:3,coil:4,parallel:5};
  const bomItems=[...bomItemMap.values()].sort((a,b)=>(catOrder[a.category]??9)-(catOrder[b.category]??9)||b.count-a.count||(a.id<b.id?-1:1));
- const rawExp=computeExpansionAnalysis(
+ const rawExp=readExpansion(
    p,
    ds,
    s.expansionPreview&&s.expansionPreview.planId===p.id?s.expansionPreview:null,
    {candidateFilter:s.expansionFilter,focusNodeId:s.expansionFocusNodeId,operatingView:s.expansionOperatingView},
  );
  if(rawExp){
-   for(const c of rawExp.candidates){delete c.nodeConfigPatches;delete c.nodeExpandedCounts;}
+   rawExp.candidates=rawExp.candidates.map(({nodeConfigPatches,nodeExpandedCounts,...card})=>card);
  }
  return {plan:p,solve:sol,expansion:rawExp,detail,names,bom,bomItems,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
  tiers:VOLTAGE_TIERS.map(v=>v.name),coils:GTL_COILS.map(c=>c.name+' '+c.temperature+'K'),amps:AMP_PRESETS,parallel:PARALLEL_PRESETS};
@@ -312,6 +314,7 @@ function dispatch(op,a){
    return view();
  }else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));
  else if(op==='supply')s.options({supply:{...p.supply,[a[0]]:a[1]}});
+ else if(op==='setExpansionConfirmReuse'&&s.expansionPreview){s.setExpansionConfirmReuse(!!a[0]);return view();}
  else if(['openExpansionPreview','closeExpansionPreview','setPreviewTarget','setPreviewBuiltCount','fillPreviewBuiltCounts','selectExpansionCandidate','setExpansionFilter','setExpansionFocusNode','setExpansionOperatingView'].includes(op)){s[op](...a);return view();}
  else if(['setAllMachinesCollapsed','renamePlan','switchPlan'].includes(op)){s[op](...a);return view();}
  else if(['autoWireAll','autoArrange','options','setSolveMode','fillBuiltFromSolved','clearBuiltCounts','setExpansionConfirmReuse','saveExpansionAsNewPlan','confirmExpansionBuilt','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
