@@ -13,7 +13,7 @@ final class WireRouter {
     private final Map<Integer,int[]> columns=new HashMap<>(),rows=new HashMap<>();
     WireRouter(Collection<Rect> cards){this.cards=cards.toArray(Rect[]::new);}
 
-    private boolean clear(int x,int y,int u,int v){
+    boolean clear(int x,int y,int u,int v){
         for(Rect r:cards)if(r.crosses(x,y,u,v))return false;
         return true;
     }
@@ -46,6 +46,21 @@ final class WireRouter {
         // A port buried by overlapping cards has no legal exit. Keep two stubs
         // and a break (NaN separator), never invent a line through a controller.
         return new float[]{x,y,x+4,y,Float.NaN,Float.NaN,u-4,v,u,v};
+    }
+
+    // Route between free points, including ports on the same side of different cards.
+    float[] join(int x,int y,int u,int v,int gap){
+        if((x==u||y==v)&&clear(x,y,u,v))return new float[]{x,y,u,v};
+        if(clear(x,y,x,v)&&clear(x,v,u,v))return new float[]{x,y,x,v,u,v};
+        if(clear(x,y,u,y)&&clear(u,y,u,v))return new float[]{x,y,u,y,u,v};
+        int[] xs=including(columns.computeIfAbsent(gap,g->lines(g,true)),x,u);
+        int[] ys=including(rows.computeIfAbsent(gap,g->lines(g,false)),y,v);
+        return find(xs,ys,x,y,u,v,x,u);
+    }
+    private static int[] including(int[] base,int a,int b){
+        int[] out=Arrays.copyOf(base,base.length+2);
+        out[base.length]=a;out[base.length+1]=b;Arrays.sort(out);
+        return out;
     }
 
     private float[] find(int[] xs,int[] ys,int x,int y,int u,int v,int start,int end){

@@ -156,7 +156,7 @@ export interface PlannerStore {
   deleteNode: (nodeId: string) => void;
   deleteEdge: (edgeId: string) => void;
   autoWireAll: () => void;
-  autoArrange: () => void;
+  autoArrange: (heights?:Record<string,number>) => void;
 
   // Targets & Voiding
   setTargetRate: (
@@ -1285,11 +1285,11 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       );
     },
 
-    autoArrange: () => {
+    autoArrange: (heights) => {
       mutateActivePlan(
         (plan) => ({
           ...plan,
-          nodes: autoLayoutPlan(plan.nodes, plan.edges),
+          nodes: autoLayoutPlan(plan.nodes, plan.edges, heights ?? {}),
         }),
         true,
       );

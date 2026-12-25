@@ -102,7 +102,7 @@ public class TransferQA {
    }
    case 10 -> {shot(mc,"encoded");server(mc,p->{var stack=term.getLogic().getEncodedPatternInv().getStackInSlot(0);log("encoded "+stack+" "+stack.m_41783_());});}
    case 11 -> {
-    // Test v0.5.0 Incremental AE2 Expansion Order (+2 machines, 7 item types, 82 total pieces) from open PatternEncodingTermScreen
+    // Test v0.5.1 Incremental AE2 Expansion Order (+2 machines, 7 item types, 82 total pieces) from open PatternEncodingTermScreen
     server(mc,p->term.getLogic().getEncodedPatternInv().setItemDirect(0,ItemStack.f_41583_));
     BoardScreen.openOrderFromTerminal(mc.f_91080_);
    }
@@ -202,7 +202,7 @@ public class TransferQA {
     });
    }
    case 20 -> {
-    log("ALL v0.5.0 AE2 INCREMENTAL, ZERO-REPEAT & 81/82 PAGING CHECKS PASS");
+    log("ALL v0.5.1 AE2 INCREMENTAL, ZERO-REPEAT & 81/82 PAGING CHECKS PASS");
     mc.m_91395_();
    }
    default -> mc.m_91395_();

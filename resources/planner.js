@@ -8039,7 +8039,7 @@ var GTL = (() => {
       return isCycle === !!e.data.isCycle ? e : { ...e, data: { ...e.data, isCycle } };
     });
   }
-  function autoLayoutPlan(nodes, edges) {
+  function autoLayoutPlan(nodes, edges, heights) {
     const g = new import_dagre.default.graphlib.Graph();
     g.setDefaultEdgeLabel(() => ({}));
     g.setGraph({
@@ -8059,13 +8059,107 @@ var GTL = (() => {
         height: n.measured?.height || (n.type === "machineNode" ? isCollapsedMachine ? 92 : 220 : 100)
       });
     }
+    const material = (e) => e.data.resourceKind + ":" + e.data.resourceId;
+    const counts = /* @__PURE__ */ new Map();
+    for (const e of edges) counts.set(material(e), (counts.get(material(e)) ?? 0) + 1);
     for (const e of edges) {
       if (e.data?.isCycle) continue;
       if (g.hasNode(e.source) && g.hasNode(e.target) && e.source !== e.target) {
-        g.setEdge(e.source, e.target);
+        if (!heights) g.setEdge(e.source, e.target);
+        else if ((counts.get(material(e)) ?? 0) <= 6)
+          g.setEdge(e.source, e.target, { weight: Math.ceil(6 / counts.get(material(e))) });
+      }
+    }
+    if (heights) {
+      const isolated = new Set(layoutNodes.filter((n) => !g.nodeEdges(n.id)?.length).map((n) => n.id));
+      for (const e of edges) {
+        if (e.data.isCycle || e.source === e.target || !g.hasNode(e.source) || !g.hasNode(e.target)) continue;
+        if (!isolated.has(e.source) && !isolated.has(e.target)) continue;
+        g.setEdge(e.source, e.target, { weight: 1 });
+        isolated.delete(e.source);
+        isolated.delete(e.target);
       }
     }
     import_dagre.default.layout(g);
+    if (heights && layoutNodes.length) {
+      const ranks = /* @__PURE__ */ new Map();
+      for (const n of layoutNodes) {
+        const x2 = g.node(n.id).x;
+        if (!ranks.has(x2)) ranks.set(x2, []);
+        ranks.get(x2).push(n);
+      }
+      const cols = Array.from(ranks.keys()).sort((a, b) => a - b).map((x2) => ranks.get(x2));
+      for (const col of cols) col.sort((a, b) => g.node(a.id).y - g.node(b.id).y);
+      const rank = /* @__PURE__ */ new Map(), order = /* @__PURE__ */ new Map();
+      const neighbors = /* @__PURE__ */ new Map();
+      const channels = cols.map(() => /* @__PURE__ */ new Set());
+      const touch = (a, b, weight) => {
+        if (!neighbors.has(a)) neighbors.set(a, []);
+        neighbors.get(a).push([b, weight]);
+      };
+      cols.forEach((col, i) => col.forEach((n, j) => {
+        rank.set(n.id, i);
+        order.set(n.id, (j + 0.5) / col.length);
+      }));
+      for (const e of edges) {
+        const a = rank.get(e.source), b = rank.get(e.target);
+        if (a == null || b == null) continue;
+        const k = material(e), weight = 1 / counts.get(k);
+        touch(e.source, e.target, weight);
+        touch(e.target, e.source, weight);
+        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) channels[i].add(k);
+      }
+      for (let pass = 0; pass < 4; pass++) {
+        const forward = pass % 2 === 0;
+        for (const col of forward ? cols : [...cols].reverse()) {
+          const score = /* @__PURE__ */ new Map();
+          for (const n of col) {
+            let total = order.get(n.id) * 0.2, mass = 0.2;
+            for (const [id, weight] of neighbors.get(n.id) ?? []) {
+              if (forward ? rank.get(id) >= rank.get(n.id) : rank.get(id) <= rank.get(n.id)) continue;
+              total += order.get(id) * weight;
+              mass += weight;
+            }
+            score.set(n.id, total / mass);
+          }
+          col.sort((a, b) => score.get(a.id) - score.get(b.id));
+          col.forEach((n, j) => order.set(n.id, (j + 0.5) / col.length));
+        }
+      }
+      const height = (n) => Math.max(68, heights[n.id] || Math.max(240, n.measured?.height ?? 0));
+      const rows = Math.max(...cols.map((c) => c.length));
+      const rowHeight = new Array(rows).fill(0);
+      const row = (j, count) => Math.floor((j + 0.5) * rows / count);
+      for (const col of cols) col.forEach((n, j) => {
+        const k = row(j, col.length);
+        rowHeight[k] = Math.max(rowHeight[k], height(n));
+      });
+      let x = 80, y = 80;
+      const tops = rowHeight.map((h) => {
+        const top = y;
+        y += h + Math.min(180, 88 + 4 * cols.length);
+        return top;
+      });
+      const positions = /* @__PURE__ */ new Map();
+      cols.forEach((col, i) => {
+        col.forEach((n, j) => positions.set(n.id, { x, y: tops[row(j, col.length)] }));
+        x += 342 + Math.min(330, 148 + channels[i].size * 6);
+      });
+      let offset = 0;
+      const tallest = Math.max(...rowHeight);
+      for (const note of [...noteNodes].sort((a, b) => a.position.y - b.position.y)) {
+        for (const pos of positions.values()) {
+          if (Math.abs(pos.x - note.position.x) < 380 && pos.y + offset < note.position.y + 160 && pos.y + offset + tallest + 32 > note.position.y) {
+            offset = note.position.y + 168;
+            break;
+          }
+        }
+      }
+      return nodes.map((n) => {
+        const pos = positions.get(n.id);
+        return pos ? { ...n, position: { x: pos.x, y: pos.y + offset } } : n;
+      });
+    }
     const repositioned = layoutNodes.map((n) => {
       const pos = g.node(n.id);
       if (!pos) return n;
@@ -9486,11 +9580,11 @@ var GTL = (() => {
           true
         );
       },
-      autoArrange: () => {
+      autoArrange: (heights) => {
         mutateActivePlan(
           (plan) => ({
             ...plan,
-            nodes: autoLayoutPlan(plan.nodes, plan.edges)
+            nodes: autoLayoutPlan(plan.nodes, plan.edges, heights ?? {})
           }),
           true
         );

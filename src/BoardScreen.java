@@ -132,6 +132,20 @@ public final class BoardScreen extends Screen {
     JsonObject state,plan,solve,expansion;
     String message="",title,drag,hoverKey="",lastHoverKey="",hoverWire="",filter="",tip="";
     WireSpatialIndex.IndexedWire hoverWireObj;
+    List<WireSpatialIndex.IndexedWire> branches=List.of();
+    boolean busMode=true;
+    record RouteKey(String edge,String key,String from,String to,MaterialRoutes.Point a,MaterialRoutes.Point b){}
+    List<RouteKey> lastLinks=List.of();
+    List<WireRouter.Rect> lastObstacles=List.of();
+    boolean lastBus;
+    final Map<String,float[]> cachedPaths=new HashMap<>();
+    int focusDepth;
+    Set<String> localNodes=Set.of(),roots=Set.of();
+    final Set<String> sharedEdges=new HashSet<>();
+    double restoreX,restoreY,restoreZoom;
+    final Map<String,int[]> segmentIds=new HashMap<>();
+    final BitSet painted=new BitSet();
+    final Set<String> arrows=new HashSet<>();
     Hit link;
     EditBox input;
     Consumer<String> submit;
@@ -277,16 +291,45 @@ public final class BoardScreen extends Screen {
     int sx(double x){return (int)Math.round(x*zoom+px);}
     int sy(double y){return (int)Math.round(y*zoom+py);}
     Map<String,Object> center(){return Map.of("x",2*toCanvasX((w+left())/2)-145,"y",2*toCanvasY((bottom()+TOP)/2)-68);}
+    boolean shown(String id){return focusDepth==0||localNodes.contains(id);}
+    void resetFocus(){
+        if(focusDepth==0)return;
+        focusDepth=0;localNodes=roots=Set.of();wiresDirty=true;
+        px=restoreX;py=restoreY;zoom=restoreZoom;
+    }
+    void localFocus(int depth){
+        if(depth==0){resetFocus();return;}
+        if(selected.isEmpty()&&roots.isEmpty()){notice("先选中机器，可按住 Shift 多选，再点聚焦");return;}
+        if(focusDepth==0){restoreX=px;restoreY=py;restoreZoom=zoom;}
+        if(!selected.isEmpty())roots=Set.copyOf(selected);
+        focusDepth=depth;
+        rebuildWires();
+        fit();
+    }
+    void toggleBus(){busMode=!busMode;wiresDirty=true;}
+    void arrange(){
+        Map<String,Integer> heights=new HashMap<>();
+        for(Box b:boxes.values())heights.put(b.id,b.height*2);
+        action("autoArrange",heights);
+    }
     void fit(){
         hasViewport=true;
         if(boxes.isEmpty()){zoom=1;px=left()+15;py=TOP+20;return;}
         int x=1000000,y=x,r=-x,b=-x;
-        for(Box n:boxes.values()){x=Math.min(x,n.x);y=Math.min(y,n.y);r=Math.max(r,n.x+n.width);b=Math.max(b,n.y+n.height);}
+        for(Box n:boxes.values()){if(!shown(n.id))continue;x=Math.min(x,n.x);y=Math.min(y,n.y);r=Math.max(r,n.x+n.width);b=Math.max(b,n.y+n.height);}
+        if(focusDepth>0)for(var wire:wires.allWires())if(isWireVisible(wire)){
+            float[] path=wire.pts();
+            for(int i=0;i<path.length;i+=2)if(Float.isFinite(path[i])){
+                x=Math.min(x,(int)path[i]);r=Math.max(r,(int)path[i]);
+                y=Math.min(y,(int)path[i+1]);b=Math.max(b,(int)path[i+1]);
+            }
+        }
         zoom=Math.max(.08,Math.min(1.25,Math.min((w-left()-32.)/(r-x),(bottom()-TOP-30.)/(b-y))));
         px=(w+left()-(x+r)*zoom)/2;py=(bottom()+TOP-(y+b)*zoom)/2;
     }
     void focus(String id){
         Box n=boxes.get(id);if(n==null)return;
+        resetFocus();
         hasViewport=true;
         selected.clear();selected.add(id);adjacencyDirty=true;zoom=1.15;
         px=(w+left()-(n.x*2+n.width)*zoom)/2;py=(bottom()+TOP-(n.y*2+n.height)*zoom)/2;
@@ -307,7 +350,7 @@ public final class BoardScreen extends Screen {
             pending--;
             if(v.has("error")){notice(s(v,"error"));return;}
             boolean reset=state==null||!s(plan,"id").equals(s(o(v,"plan"),"id"))||op.equals("autoArrange");
-            if(reset)bomIncrementalOverride=null;
+            if(reset){resetFocus();bomIncrementalOverride=null;}
             state=v;plan=o(v,"plan");solve=o(v,"solve");expansion=o(v,"expansion");boxes.clear();
             String newest=null;
             for(var n:arr(plan,"nodes")){Box box=new Box(n.getAsJsonObject(),state);boxes.put(box.id,box);newest=box.id;}
@@ -428,8 +471,8 @@ public final class BoardScreen extends Screen {
         button(showLeft?"收起":"总览",6,25,32,"物流总览",()->{showLeft=!showLeft;fit();});
         button("撤销",41,25,30,"Ctrl + Z",()->action("undo"));button("重做",74,25,30,"Ctrl + Y",()->action("redo"));
         button("自动连线",107,25,48,"按物料匹配端口",()->action("autoWireAll"));
-        button("整理",158,25,30,"自动排列机器",()->action("autoArrange"));
-        button("全图",191,25,30,"适应画布  ·  Home",this::fit);
+        button("整理",158,25,30,"自动排列机器，按端口与物料预留走线通道",this::arrange);
+        button("全图",191,25,30,"适应画布  ·  Home",()->{resetFocus();fit();});
         button("定位",224,25,30,"查找节点  ·  Ctrl + F",this::find);
         boolean strict=yes(plan,"strictEdges");
         button(strict?"按连线供料":"AE全局共享",257,25,66,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
@@ -461,7 +504,13 @@ public final class BoardScreen extends Screen {
             status="[扩产预览 · 未改原方案] 已建 "+fmt(num(expansion,"totalBuiltKnown"))+" → "+fmt(num(expansion,"totalExpanded"))+" 台 (+"+fmt(num(expansion,"totalAdded"))+") · "+(yes(expansion,"allPostTargetsMet")?"复算达标":"仍有缺口");
         }
         String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     E 扩产   B 清单   R / U 查 JEI";
-        text(cut(hint,w-65),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:(expPrev||capMode)?AMBER:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
+        button(busMode?"主干线":"逐条线",w-174,h-17,46,"切换同物料主干与独立连线 · G",this::toggleBus,busMode?TEAL:0,busMode?0xff123c3e:0,busMode?TEAL:0);
+        button(focusDepth==0?"聚焦":"聚焦 "+focusDepth+" 层",w-125,h-17,52,"聚焦已选机器及上、下游 · L 切换一层、两层、全图",()->localFocus((focusDepth+1)%3),focusDepth>0?GOLD:0,focusDepth>0?0xff402f12:0,focusDepth>0?GOLD:0);
+        if(focusDepth>0){
+            button("退",w-71,h-17,20,"退出聚焦并恢复视角 · Esc",this::resetFocus);
+            if(System.currentTimeMillis()>=until)hint="局部 "+localNodes.size()+" / "+boxes.size()+" 节点  ·  "+focusDepth+" 层  ·  仅过滤画布，配平与清单仍按整线";
+        }
+        text(cut(hint,w-190),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:(expPrev||capMode)?AMBER:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
     }
     // Match lpSolver.ts. Roundoff on a satisfied target must not show up as a red shortage.
     static boolean hasDeficit(JsonObject row){
@@ -646,8 +695,8 @@ public final class BoardScreen extends Screen {
             }
         }
         JsonObject solvedEdges=o(solve,"edges");
-        var router=new WireRouter(boxes.values().stream().map(b->
-            new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList());
+        var links=new ArrayList<MaterialRoutes.Link>();
+
         for(var entry:arr(plan,"edges")){
             JsonObject e=entry.getAsJsonObject(),d=o(e,"data");
             String src=s(e,"source"),tgt=s(e,"target");
@@ -657,8 +706,49 @@ public final class BoardScreen extends Screen {
             JsonObject res=o(solvedEdges,id);
             double flow=num(res,"flowPerSec");
             boolean cycle=yes(d,"isCycle"),bottleneck=yes(res,"isBottleneck");
-            float[] pts=router.route((int)x1,(int)y1,(int)x2,(int)y2,k);
-            wires.insertPolyline(id,k,src,tgt,flow,cycle,bottleneck,pts);
+            links.add(new MaterialRoutes.Link(id,k,src,tgt,new MaterialRoutes.Point((int)x1,(int)y1),
+                new MaterialRoutes.Point((int)x2,(int)y2),flow,cycle,bottleneck));
+        }
+        if(focusDepth>0){
+            if(!boxes.keySet().containsAll(roots))resetFocus();
+            else{
+                localNodes=MaterialRoutes.neighborhood(links,roots,focusDepth);
+                links.removeIf(e->!shown(e.source())||!shown(e.target()));
+            }
+        }
+        var obstacles=boxes.values().stream().filter(b->shown(b.id)).map(b->
+            new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList();
+        var keys=links.stream().map(e->new RouteKey(e.id(),e.key(),e.source(),e.target(),e.from(),e.to())).toList();
+        // Changes to rates, targets and budgets do not invalidate the geometry.
+        if(busMode==lastBus&&keys.equals(lastLinks)&&obstacles.equals(lastObstacles)){
+            for(var e:links)wires.insertPolyline(e.id(),e.key(),e.source(),e.target(),e.flow(),e.cycle(),
+                e.bottleneck(),cachedPaths.get(e.id()));
+        }else{
+            new MaterialRoutes(obstacles).build(links,busMode,wires);
+            cachedPaths.clear();
+            for(var e:wires.allWires())cachedPaths.put(e.edge(),e.pts());
+            lastLinks=keys;lastBus=busMode;lastObstacles=obstacles;
+        }
+        // Active flows and bottlenecks take precedence on shared segments.
+        wires.allWires().sort(Comparator.comparingInt(w->w.bottleneck()?0:w.flow()>1e-9?1:2));
+        sharedEdges.clear();
+        segmentIds.clear();
+        var ids=new HashMap<String,Map<MaterialRoutes.Segment,Integer>>();
+        Map<Integer,String> owners=new HashMap<>();
+        int next=0;
+        for(var wire:wires.allWires()){
+            var table=ids.computeIfAbsent(wire.key(),k->new HashMap<>());
+            float[] pts=wire.pts();
+            int[] segs=new int[pts.length/2-1];
+            for(int i=0;i<segs.length;i++){
+                var seg=new MaterialRoutes.Segment(new MaterialRoutes.Point((int)pts[2*i],(int)pts[2*i+1]),
+                    new MaterialRoutes.Point((int)pts[2*i+2],(int)pts[2*i+3]));
+                if(!table.containsKey(seg))table.put(seg,next++);
+                segs[i]=table.get(seg);
+                String first=owners.putIfAbsent(segs[i],wire.edge());
+                if(first!=null&&!first.equals(wire.edge())){sharedEdges.add(first);sharedEdges.add(wire.edge());}
+            }
+            segmentIds.put(wire.edge(),segs);
         }
         wiresDirty=false;
         adjacencyDirty=true;
@@ -674,10 +764,25 @@ public final class BoardScreen extends Screen {
         adjacencyDirty=false;
     }
     boolean isWireVisible(WireSpatialIndex.IndexedWire w){
-        return !(zeroFlowMode==2&&w.flow()<=1e-9);
+        return shown(w.source())&&shown(w.target())&&!(zeroFlowMode==2&&w.flow()<=1e-9);
     }
     String nodeTitle(String id){
         Box b=boxes.get(id);return b==null?id:s(b.info,"name");
+    }
+    void chooseBranch(){
+        menu("选择要断开的分支  /  "+name(hoverWireObj.key()));
+        row("取消 · 保留所有连接",this::closePanel);
+        var order=new ArrayList<>(boxes.keySet());
+        for(var wire:branches){
+            String label="#"+(1+order.indexOf(wire.source()))+" "+nodeTitle(wire.source())+
+                " → #"+(1+order.indexOf(wire.target()))+" "+nodeTitle(wire.target())+"   "+rate(wire.key(),wire.flow());
+            row(label,WHITE,label+"\n"+wire.source()+" → "+wire.target(),()->{
+                menu("确认断开这一条连接？");
+                row(label,RED,"仅断开此分支，可用 Ctrl + Z 撤销",()->action("deleteEdge",wire.edge()),wire.key());
+                row("取消",this::closePanel);
+            },wire.key());
+        }
+        row("取消",this::closePanel);
     }
     String edgeTip(WireSpatialIndex.IndexedWire w){
         StringBuilder sb=new StringBuilder();
@@ -693,6 +798,11 @@ public final class BoardScreen extends Screen {
             float[] pts=wire.pts();
             for(int i=0;i+3<pts.length;i+=2){
                 if(!Float.isFinite(pts[i]+pts[i+2]))continue;
+                if(busMode){
+                    int seg=segmentIds.get(wire.edge())[i/2];
+                    if(painted.get(seg))continue;
+                    painted.set(seg);
+                }
                 int ax=sx(pts[i]),ay=sy(pts[i+1]),bx=sx(pts[i+2]),by=sy(pts[i+3]);
                 if(Math.max(ax,bx)<l-20||Math.min(ax,bx)>w+20||Math.max(ay,by)<TOP-20||Math.min(ay,by)>bottom()+20)continue;
                 if(ay==by&&Math.abs(ax-bx)>32&&wire.cycle()){
@@ -703,7 +813,7 @@ public final class BoardScreen extends Screen {
                     segment(ax,ay,bx,by,c,thickness);
                 }
             }
-            if(showArrow){
+            if(showArrow&&(!busMode||arrows.add(wire.key()+"|"+wire.target()))){
                 int tx=sx(pts[pts.length-2]),ty=sy(pts[pts.length-1]);
                 drawArrow(tx-2,ty,1,c);
             }
@@ -745,6 +855,7 @@ public final class BoardScreen extends Screen {
     }
     boolean isOverBox(double cx,double cy){
         for(Box b:boxes.values()){
+            if(!shown(b.id))continue;
             if(cx>=b.x&&cx<=b.x+b.width&&cy>=b.y&&cy<=b.y+b.height)return true;
         }
         return false;
@@ -755,14 +866,14 @@ public final class BoardScreen extends Screen {
         for(int i=(int)(px%gap);i<w;i+=gap)for(int j=(int)(py%gap);j<bottom();j+=gap)fill(i,j,i+1,j+1,0xff243949);
         var pose=g.m_280168_();
         g.m_280588_((int)viewport.toRawX(l),(int)viewport.toRawY(TOP),(int)viewport.toRawX(w),(int)viewport.toRawY(bottom()));
-        if(wiresDirty && (drag==null||wires.allWires().size()<=60))rebuildWires();
+        if(wiresDirty && (drag==null||wires.allWires().size()<=24))rebuildWires();
         if(adjacencyDirty)refreshAdjacency();
 
         boolean hasSelection=!selected.isEmpty();
         final String queryMat=!lastHoverKey.isEmpty()&&!"power".equals(lastHoverKey)?lastHoverKey:"";
         String activeMat=queryMat;
 
-        hoverWire="";hoverWireObj=null;
+        hoverWire="";hoverWireObj=null;branches=List.of();
         double cmx=toCanvasX(mx),cmy=toCanvasY(my);
         if(title==null&&drag==null&&link==null&&!pan.isPanning()&&mx>=l&&my>=TOP&&my<bottom()&&!isOverBox(cmx,cmy)){
             double pickRadius=Math.min(24.0,Math.max(4.5/zoom,3.0));
@@ -775,6 +886,13 @@ public final class BoardScreen extends Screen {
             if(hoverWireObj!=null){
                 hoverWire=hoverWireObj.edge();
                 tip=edgeTip(hoverWireObj);
+                if(busMode){
+                    double best=ConnectionRenderer.distanceToPolylineSquared(hoverWireObj.pts(),cmx,cmy,pickRadius);
+                    branches=wires.queryCandidates(cmx,cmy,pickRadius).stream()
+                        .filter(e->isWireVisible(e)&&e.key().equals(hoverWireObj.key())&&
+                            ConnectionRenderer.distanceToPolylineSquared(e.pts(),cmx,cmy,pickRadius)<=best+.001).toList();
+                    if(branches.size()>1)tip=name(hoverWireObj.key())+" · "+branches.size()+" 条共享连接\n右键查看并选择要断开的分支";
+                }
                 if(activeMat.isEmpty()&&!"power".equals(hoverWireObj.key()))activeMat=hoverWireObj.key();
             }
         }
@@ -782,6 +900,7 @@ public final class BoardScreen extends Screen {
         List<WireSpatialIndex.IndexedWire> foreground=new ArrayList<>();
         List<WireSpatialIndex.IndexedWire> labeledBg=new ArrayList<>();
 
+        painted.clear();arrows.clear();
         for(var wire:wires.allWires()){
             if(!isWireVisible(wire))continue;
             if(drag!=null && wiresDirty)continue;
@@ -801,25 +920,29 @@ public final class BoardScreen extends Screen {
             boolean dense=wires.allWires().size()>60;
             if(dense&&!anyFocus&&!isZero)drawColor=blendBg(baseColor,.55f);
             drawWire(wire,drawColor,1,!anyFocus&&!isZero&&zoom>.58,l);
-            if(!dense&&zoom>.72&&!anyFocus&&(!isZero||zeroFlowMode==0))labeledBg.add(wire);
+            if((!busMode||!sharedEdges.contains(wire.edge()))&&!dense&&zoom>.72&&!anyFocus&&(!isZero||zeroFlowMode==0))labeledBg.add(wire);
         }
         for(var wire:labeledBg)drawWireLabel(wire,color(wire.key()),false);
 
+        painted.clear();arrows.clear();
         for(var wire:foreground){
-            if(hoverWireObj!=null&&hoverWireObj.edge().equals(wire.edge()))continue;
+            if(hoverWireObj!=null&&branches.size()<2&&hoverWireObj.edge().equals(wire.edge()))continue;
             boolean isSelEdge=hasSelection&&(selected.contains(wire.source())||selected.contains(wire.target()));
             int c=wire.bottleneck()?RED:color(wire.key());
             int thick=(zoom<.35&&!isSelEdge)?1:2;
             drawWire(wire,c,thick,isSelEdge||zoom>.3,l);
-            if(zoom>.45)drawWireLabel(wire,c,false);
+            if(zoom>.45&&(!busMode||!sharedEdges.contains(wire.edge())))drawWireLabel(wire,c,false);
         }
-        if(hoverWireObj!=null){
+        if(hoverWireObj!=null&&branches.size()<2){
+            painted.clear();arrows.clear();
             drawWire(hoverWireObj,color(hoverWireObj.key()),zoom<.35?2:3,true,l);
+            painted.clear();
             drawWire(hoverWireObj,WHITE,1,false,l);
-            if(zoom>.35)drawWireLabel(hoverWireObj,WHITE,true);
+            if(zoom>.35&&branches.size()<2)drawWireLabel(hoverWireObj,WHITE,true);
         }
 
         for(Box b:boxes.values()){
+            if(!shown(b.id))continue;
             int x=sx(b.x),y=sy(b.y),a=sx(b.x+b.width)-x,height=sy(b.y+b.height)-y;
             if(x>w||x+a<l||y>bottom()||y+height<TOP)continue;
             pose.m_85836_();pose.m_85837_(x,y,0);pose.m_85841_((float)zoom,(float)zoom,1);
@@ -2882,7 +3005,9 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.5.0   /   快捷操作");
+        menu("GTL Planner  0.5.1   /   快捷操作");
+        row("G  主干线 / 逐条线    右键主干可选择分支",()->{closePanel();toggleBus();});
+        row("L  选中机器后聚焦一层 / 两层    Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);});
         for(String line:List.of(
             "按 E 或点顶部「扩产」进入已有产线的智能扩产预览：对比当前上限、新目标、扩产后上限、剩余缺口与推荐扩建顺序。",
             "扩产预览、切换加机/升级候选与取消均不改写原方案；确认后可「另存方案」，建成后点「确认建成」更新已建台数。",
@@ -2935,8 +3060,8 @@ public final class BoardScreen extends Screen {
             if(button==0&&t.left!=null){t.left.run();return true;}
         }
         if(x>=left()&&y>=TOP&&y<bottom()){
-            if(button==1&&!hoverWire.isEmpty()){action("deleteEdge",hoverWire);return true;}
-            if(!selected.isEmpty()){selected.clear();adjacencyDirty=true;}
+            if(button==1&&!hoverWire.isEmpty()){if(branches.size()>1)chooseBranch();else action("deleteEdge",hoverWire);return true;}
+            if(focusDepth==0&&!selected.isEmpty()){selected.clear();adjacencyDirty=true;}
             pan.startPan(x,y);
         }
         return true;
@@ -2990,6 +3115,7 @@ public final class BoardScreen extends Screen {
         if(key==GLFW_KEY_ESCAPE){
             if(activeDropdown!=null){closeDropdown();return true;}
             if(title!=null){closePanel();return true;}
+            if(focusDepth>0){resetFocus();return true;}
             m_7379_();return true;
         }
         if(key==GLFW_KEY_PAGE_UP||key==GLFW_KEY_PAGE_DOWN){
@@ -3007,7 +3133,9 @@ public final class BoardScreen extends Screen {
         }
         if(title!=null){if(key==GLFW_KEY_DOWN)scroll++;if(key==GLFW_KEY_UP)scroll--;return true;}
         switch(key){
-            case GLFW_KEY_HOME->fit();
+            case GLFW_KEY_HOME->{resetFocus();fit();}
+            case GLFW_KEY_G->toggleBus();
+            case GLFW_KEY_L->localFocus((focusDepth+1)%3);
             case GLFW_KEY_B->bom();
             case GLFW_KEY_E->startOrOpenExpansion();
             case GLFW_KEY_F->{if(m_96637_())find();else search("");}

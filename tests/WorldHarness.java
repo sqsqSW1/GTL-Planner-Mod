@@ -179,7 +179,47 @@ public class WorldHarness {
             return;
         }
         if(stage==7&&mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
-            shot(mc,stage++);System.out.println("[WORLD] full count "+b.boxes.size()+" saved="+BoardScreen.yes(b.state,"diskSaved"));b.action("save");return;
+            shot(mc,7);
+            check(b.wires.allWires().size()==310&&b.busMode&&!b.sharedEdges.isEmpty(),"initial buses");
+            System.out.println("[WORLD] full count "+b.boxes.size()+" shared="+b.sharedEdges.size());
+            press(b,"自动排列机器");stage=140;return;
+        }
+        if(stage>=140&&stage<=145&&mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
+            shot(mc,stage);
+            System.out.println("[WORLD] ROUTES "+stage+" depth="+b.focusDepth+" local="+b.localNodes.size()+" wires="+b.wires.allWires().size()+" shared="+b.sharedEdges.size());
+            switch(stage){
+                case 140 -> {
+                    check(b.wires.allWires().size()==310,"arranged links");
+                    var seed=b.boxes.values().stream().filter(n->{
+                        var near=b.wires.allWires().stream().filter(wire->wire.source().equals(n.id)||wire.target().equals(n.id)).toList();
+                        return near.size()>=3&&near.size()<=5&&near.stream().anyMatch(wire->b.sharedEdges.contains(wire.edge()));
+                    }).findFirst().orElseThrow();
+                    b.selected.clear();b.selected.add(seed.id);b.adjacencyDirty=true;
+                    press(b,"聚焦已选机器");
+                }
+                case 141 -> {
+                    check(b.focusDepth==1&&b.localNodes.size()>1&&b.localNodes.size()<71,"focus one");
+                    press(b,"聚焦已选机器");
+                }
+                case 142 -> {
+                    check(b.focusDepth==2&&b.localNodes.size()>1&&b.localNodes.size()<71,"focus two");
+                    press(b,"退出聚焦");
+                }
+                case 143 -> {
+                    check(b.focusDepth==0&&b.wires.allWires().size()==310,"restore focus");
+                    b.selected.clear();b.adjacencyDirty=true;press(b,"切换同物料主干");
+                }
+                case 144 -> {
+                    check(!b.busMode&&b.wires.allWires().size()==310,"individual wires");
+                    press(b,"切换同物料主干");
+                }
+                case 145 -> {
+                    check(b.busMode&&b.wires.allWires().size()==310,"restore bus");
+                    System.out.println("[WORLD] BUS FOCUS LAYOUT PASS");
+                    b.action("undo");stage=8;return;
+                }
+            }
+            stage++;return;
         }
         if(stage==8 && mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
             System.out.println("[WORLD] save check diskSaved="+BoardScreen.yes(b.state,"diskSaved"));

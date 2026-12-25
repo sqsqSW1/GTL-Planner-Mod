@@ -59,7 +59,146 @@ public class UiLogicTest {
         System.out.println("REFLOW PASS "+checks+" pane layouts across 9 window sizes, GUI scales and 7 zoom settings");
     }
 
+    static WireSpatialIndex measure(JsonObject res,boolean merge,String label){
+            var plan=res.getAsJsonObject("plan");
+            var solve=res.getAsJsonObject("solve");
+            // Build canvas-space wire index exactly like BoardScreen.rebuildWires()
+            Map<String, BoardScreen.Box> boxes = new LinkedHashMap<>();
+            for (var el : plan.getAsJsonArray("nodes")) {
+                BoardScreen.Box b = new BoardScreen.Box(el.getAsJsonObject(), res);
+                boxes.put(b.id, b);
+            }
+            WireSpatialIndex fullIdx = new WireSpatialIndex();
+            JsonObject solvedEdges = solve.getAsJsonObject("edges");
+            var rects=boxes.values().stream().map(b->new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList();
+            var router=new MaterialRoutes(rects);
+            var links=new ArrayList<MaterialRoutes.Link>();
+            if(label.startsWith("arranged"))for(var a:rects)for(var b:rects)if(a!=b)
+                req(a.r()<=b.l()||a.l()>=b.r()||a.b()<=b.t()||a.t()>=b.b(),"card collision");
+            int gaps=0,crossings=0;
+            long startNs=System.nanoTime();
+            for (var el : plan.getAsJsonArray("edges")) {
+                JsonObject e = el.getAsJsonObject(), d = e.getAsJsonObject("data");
+                String src = e.get("source").getAsString(), tgt = e.get("target").getAsString();
+                BoardScreen.Box a = boxes.get(src), b = boxes.get(tgt);
+                String id = e.get("id").getAsString();
+                String rk = d.get("resourceKind").getAsString();
+                String k = rk.equals("power") ? "power" : rk + ":" + d.get("resourceId").getAsString();
+                float x1 = a.x + a.width, y1 = a.portY(true, k), x2 = b.x, y2 = b.portY(false, k);
+                JsonObject er = solvedEdges.has(id) ? solvedEdges.getAsJsonObject(id) : new JsonObject();
+                double flow = er.has("flowPerSec") ? er.get("flowPerSec").getAsDouble() : 0;
+                boolean cycle = d.has("isCycle") && d.get("isCycle").getAsBoolean();
+                boolean bottle = er.has("isBottleneck") && er.get("isBottleneck").getAsBoolean();
+                links.add(new MaterialRoutes.Link(id,k,src,tgt,new MaterialRoutes.Point((int)x1,(int)y1),
+                    new MaterialRoutes.Point((int)x2,(int)y2),flow,cycle,bottle));
+            }
+            router.build(links,merge,fullIdx);
+            var seed=Set.of(links.get(0).source());
+            var near=MaterialRoutes.neighborhood(links,seed,1);
+            var far=MaterialRoutes.neighborhood(links,seed,2);
+            req(near.size()>1&&far.containsAll(near)&&far.size()<71,"local neighborhood");
+            long time=System.nanoTime()-startNs;
+            Map<String,Set<MaterialRoutes.Segment>> geometry=new HashMap<>();
+            for(var wire:fullIdx.allWires()){
+                float[] path=wire.pts();
+                req(path[0]==boxes.get(wire.source()).x+171 && path[path.length-2]==boxes.get(wire.target()).x,"port X");
+                req(path[1]==boxes.get(wire.source()).portY(true,wire.key())&&path[path.length-1]==boxes.get(wire.target()).portY(false,wire.key()),"port Y");
+                req(path[path.length-4]<path[path.length-2],"arrow direction");
+                for(int i=0;i+3<path.length;i+=2){
+                    if(!Float.isFinite(path[i])){gaps++;continue;}
+                    if(!Float.isFinite(path[i+2]))continue;
+                    int x=(int)path[i],y=(int)path[i+1],u=(int)path[i+2],v=(int)path[i+3];
+                    req(x==u||y==v,"diagonal segment");
+                    if(x!=u||y!=v)geometry.computeIfAbsent(wire.key(),k->new HashSet<>()).add(
+                        new MaterialRoutes.Segment(new MaterialRoutes.Point(x,y),new MaterialRoutes.Point(u,v)));
+                    for(var rect:rects)if(rect.crosses(x,y,u,v))crossings++;
+                }
+
+            }
+            // Union collinear intervals per material before scoring. A common
+            // trunk traversed by 80 logical edges must count only once.
+            for(var entry:geometry.entrySet()){
+                Map<String,List<MaterialRoutes.Segment>> lines=new HashMap<>();
+                for(var seg:entry.getValue()){
+                    String key=seg.a().x()==seg.b().x()?"v"+seg.a().x():"h"+seg.a().y();
+                    lines.computeIfAbsent(key,k->new ArrayList<>()).add(seg);
+                }
+                entry.getValue().clear();
+                for(var line:lines.values()){
+                    line.sort(Comparator.comparingInt(e->e.a().x()+e.a().y()));
+                    var last=line.get(0);
+                    for(int i=1;i<line.size();i++){
+                        var seg=line.get(i);
+                        if(seg.a().x()>last.b().x()||seg.a().y()>last.b().y()){
+                            entry.getValue().add(last);last=seg;
+                        }else if(seg.b().x()>last.b().x()||seg.b().y()>last.b().y()){
+                            last=new MaterialRoutes.Segment(last.a(),seg.b());
+                        }
+                    }
+                    entry.getValue().add(last);
+                }
+            }
+            Set<String> crosses=new HashSet<>();
+            int length=0,overlap=0;
+            for(var c:geometry.entrySet())for(var a:c.getValue()){
+                length+=a.a().distance(a.b());
+                for(var d:geometry.entrySet())if(c.getKey().compareTo(d.getKey())<0)for(var b:d.getValue()){
+                    boolean vertical=a.a().x()==a.b().x();
+                    if(vertical==(b.a().x()==b.b().x())){
+                        if(vertical?a.a().x()!=b.a().x():a.a().y()!=b.a().y())continue;
+                        overlap+=Math.max(0,vertical?Math.min(a.b().y(),b.b().y())-Math.max(a.a().y(),b.a().y()):
+                            Math.min(a.b().x(),b.b().x())-Math.max(a.a().x(),b.a().x()));
+                    }else{
+                        var ver=vertical?a:b;var hor=vertical?b:a;
+                        int x=ver.a().x(),y=hor.a().y();
+                        if(x>=hor.a().x()&&x<=hor.b().x()&&y>=ver.a().y()&&y<=ver.b().y())
+                            crosses.add(c.getKey()+"|"+d.getKey()+"|"+x+","+y);
+                    }
+                }
+            }
+            System.out.println(label+" routeMs="+time/1e6+" gaps="+gaps+" through="+crossings+
+                " intersections="+crosses.size()+" overlap="+overlap+" uniqueSegmentLength="+length+
+                " width="+rects.stream().mapToInt(WireRouter.Rect::r).max().orElse(0)+" height="+rects.stream().mapToInt(WireRouter.Rect::b).max().orElse(0));
+            if(label.startsWith("arranged"))req(crosses.size()<600&&overlap<1500,"platinum lane congestion");
+            if(!label.startsWith("prior"))req(gaps==0 && crossings==0,"full platinum routing");
+            return fullIdx;
+    }
+    static void checkBus(){
+        List<MaterialRoutes.Link> links=new ArrayList<>();
+        var start=new MaterialRoutes.Point(171,30);
+        for(int i=0;i<10;i++)links.add(new MaterialRoutes.Link("edge"+i,"fluid:water","a","b"+i,
+            start,new MaterialRoutes.Point(420,30+100*i),i,false,i==5));
+        links.add(new MaterialRoutes.Link("other","fluid:water","c","d",
+            new MaterialRoutes.Point(171,1200),new MaterialRoutes.Point(420,1200),10,false,false));
+        links.add(new MaterialRoutes.Link("back","fluid:salt","b1","a",
+            new MaterialRoutes.Point(591,130),new MaterialRoutes.Point(0,45),1,true,false));
+        var rects=new ArrayList<WireRouter.Rect>();
+        rects.add(new WireRouter.Rect(0,0,171,80));
+        for(int i=0;i<10;i++)rects.add(new WireRouter.Rect(420,i*100,591,i*100+80));
+        var index=new WireSpatialIndex();
+        var routes=new MaterialRoutes(rects);
+        routes.build(links,true,index);
+        eq(12,index.allWires().size(),"all branches and return preserved");
+        eq(11,MaterialRoutes.neighborhood(links,Set.of("a"),2).size(),"isolated same material");
+        eq(2,MaterialRoutes.neighborhood(links,Set.of("b2"),1).size(),"one step");
+        eq(11,MaterialRoutes.neighborhood(links,Set.of("b2"),2).size(),"two steps");
+        eq(13,MaterialRoutes.neighborhood(links,Set.of("a","c"),1).size(),"multiple roots");
+        var onBus=index.queryCandidates(174,30,1).stream().filter(w->
+            ConnectionRenderer.distanceToPolylineSquared(w.pts(),174,30,1)<.01).toList();
+        eq(10,onBus.size(),"ten logical edges at one shared trunk");
+        for(int i=0;i<10;i++){
+            var leaf=index.findNearest(417,30+100*i,1,null,null);
+            req(leaf!=null && leaf.target().equals("b"+i)&&leaf.flow()==i,"branch "+i);
+        }
+        var repeat=new WireSpatialIndex();
+        routes.build(links,true,repeat);
+        for(int i=0;i<links.size();i++)req(Arrays.equals(index.allWires().get(i).pts(),
+            repeat.allWires().get(i).pts()),"deterministic bus");
+        System.out.println("BUS PASS 10-way branch picking, independent water network, return, multi-root, two depths");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkBus();
         checkLayout();
         eq(1, BoardScreen.pageCount(0,96), "empty page");
         eq(1, BoardScreen.pageCount(96,96), "exact page");
@@ -169,42 +308,20 @@ public class UiLogicTest {
             eq(310, plan.getAsJsonArray("edges").size(), "full platinum edges");
             eq(95, solve.get("totalMachineCount").getAsInt(), "full platinum machine count");
 
-            // Build canvas-space wire index exactly like BoardScreen.rebuildWires()
-            Map<String, BoardScreen.Box> boxes = new LinkedHashMap<>();
-            for (var el : plan.getAsJsonArray("nodes")) {
-                BoardScreen.Box b = new BoardScreen.Box(el.getAsJsonObject(), res);
-                boxes.put(b.id, b);
+            measure(res,false,"separate");
+            Path prior=Path.of("work/prior-arrange.json");
+            if(Files.exists(prior))measure(JsonParser.parseString(Files.readString(prior)).getAsJsonObject(),false,"prior arrange");
+            var fullIdx=measure(res,true,"bus");
+            Map<String,Integer> heights=new LinkedHashMap<>();
+            for(var e:plan.getAsJsonArray("nodes")){
+                var card=new BoardScreen.Box(e.getAsJsonObject(),res);
+                heights.put(card.id,card.height*2);
             }
-            WireSpatialIndex fullIdx = new WireSpatialIndex();
-            JsonObject solvedEdges = solve.getAsJsonObject("edges");
-            var rects=boxes.values().stream().map(b->new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList();
-            var router=new WireRouter(rects);
-            int gaps=0,crossings=0;
-            long startNs=System.nanoTime();
-            for (var el : plan.getAsJsonArray("edges")) {
-                JsonObject e = el.getAsJsonObject(), d = e.getAsJsonObject("data");
-                String src = e.get("source").getAsString(), tgt = e.get("target").getAsString();
-                BoardScreen.Box a = boxes.get(src), b = boxes.get(tgt);
-                String id = e.get("id").getAsString();
-                String rk = d.get("resourceKind").getAsString();
-                String k = rk.equals("power") ? "power" : rk + ":" + d.get("resourceId").getAsString();
-                float x1 = a.x + a.width, y1 = a.portY(true, k), x2 = b.x, y2 = b.portY(false, k);
-                JsonObject er = solvedEdges.has(id) ? solvedEdges.getAsJsonObject(id) : new JsonObject();
-                double flow = er.has("flowPerSec") ? er.get("flowPerSec").getAsDouble() : 0;
-                boolean cycle = d.has("isCycle") && d.get("isCycle").getAsBoolean();
-                boolean bottle = er.has("isBottleneck") && er.get("isBottleneck").getAsBoolean();
-                float[] path=router.route((int)x1,(int)y1,(int)x2,(int)y2,k);
-                for(int i=0;i+3<path.length;i+=2){
-                    if(!Float.isFinite(path[i])){gaps++;continue;}
-                    if(!Float.isFinite(path[i+2]))continue;
-                    int x=(int)path[i],y=(int)path[i+1],u=(int)path[i+2],v=(int)path[i+3];
-                    req(x==u||y==v,"diagonal segment");
-                    for(var rect:rects)if(rect.crosses(x,y,u,v))crossings++;
-                }
-                fullIdx.insertPolyline(id,k,src,tgt,flow,cycle,bottle,path);
-            }
-            System.out.println("Platinum routes: ms="+(System.nanoTime()-startNs)/1e6+" gaps="+gaps+" crossings="+crossings);
-            req(gaps==0 && crossings==0,"full platinum routing");
+            var arranged=JsonParser.parseString(engine.call(new Gson().toJson(new Object[]{"autoArrange",heights}))).getAsJsonObject();
+            req(arranged.getAsJsonObject("plan").get("edges").equals(plan.get("edges")),"arrange changed edges");
+            measure(arranged,true,"arranged bus");
+            var undone=JsonParser.parseString(engine.call("[\"undo\"]")).getAsJsonObject();
+            req(undone.getAsJsonObject("plan").get("nodes").equals(plan.get("nodes")),"arrange undo");
             eq(310, fullIdx.allWires().size(), "all 310 wires indexed");
 
             // Categorize: forward, reverse, longest (cross-screen), and active vs zero-flow
