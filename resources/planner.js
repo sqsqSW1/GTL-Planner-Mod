@@ -3797,6 +3797,239 @@ var GTL = (() => {
     return { status, result: NaN, variables: [] };
   }
 
+  // core/engine/hatches.ts
+  var TIER_MAP = {
+    ulv: 0,
+    lv: 1,
+    mv: 2,
+    hv: 3,
+    ev: 4,
+    iv: 5,
+    luv: 6,
+    zpm: 7,
+    uv: 8,
+    uhv: 9,
+    uev: 10,
+    uiv: 11,
+    uxv: 12,
+    opv: 13,
+    max: 14
+  };
+  var TIER_KEYS = [
+    "ulv",
+    "lv",
+    "mv",
+    "hv",
+    "ev",
+    "iv",
+    "luv",
+    "zpm",
+    "uv",
+    "uhv",
+    "uev",
+    "uiv",
+    "uxv",
+    "opv",
+    "max"
+  ];
+  var MAINT_ORDER = [
+    "gtceu:maintenance_hatch",
+    "gtceu:configurable_maintenance_hatch",
+    "gtceu:auto_maintenance_hatch",
+    "gtceu:auto_configuration_maintenance_hatch",
+    "gtceu:cleaning_maintenance_hatch",
+    "gtceu:cleaning_configuration_maintenance_hatch",
+    "gtceu:cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:sterile_cleaning_maintenance_hatch",
+    "gtceu:sterile_configuration_cleaning_maintenance_hatch",
+    "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch",
+    "gtceu:law_cleaning_maintenance_hatch",
+    "gtceu:law_configuration_cleaning_maintenance_hatch",
+    "gtceu:law_cleaning_gravity_configuration_maintenance_hatch"
+  ];
+  var cache = /* @__PURE__ */ new WeakMap();
+  function parseHatchOption(id, name) {
+    const local = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+    if (local.includes("maintenance_hatch")) {
+      const orderIdx = MAINT_ORDER.indexOf(id);
+      return {
+        id,
+        name,
+        category: "maintenance",
+        tier: orderIdx >= 0 ? orderIdx : 99,
+        tierName: "",
+        amps: 0,
+        wireless: false
+      };
+    }
+    if (local.includes("laser_target_hatch")) {
+      const m = local.match(/^([a-z]+)_(\d+)a_(?:wireless_)?laser_target_hatch$/);
+      if (!m || !(m[1] in TIER_MAP)) return null;
+      const tier = TIER_MAP[m[1]];
+      return {
+        id,
+        name,
+        category: "laser",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? m[1].toUpperCase(),
+        amps: Number(m[2]),
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    if (local.includes("energy_input_hatch") || local.includes("substation_input_hatch")) {
+      let tierStr = "";
+      let amps = 2;
+      let m = local.match(/^([a-z]+)_energy_input_hatch(?:_(\d+)a)?$/);
+      if (m) {
+        tierStr = m[1];
+        amps = m[2] ? Number(m[2]) : 2;
+      } else if (m = local.match(/^([a-z]+)_substation_input_hatch_(\d+)a$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else if (m = local.match(/^([a-z]+)_(\d+)a_wireless_energy_input_hatch$/)) {
+        tierStr = m[1];
+        amps = Number(m[2]);
+      } else {
+        return null;
+      }
+      if (!(tierStr in TIER_MAP)) return null;
+      const tier = TIER_MAP[tierStr];
+      return {
+        id,
+        name,
+        category: "energy",
+        tier,
+        tierName: VOLTAGE_TIERS[tier]?.name ?? tierStr.toUpperCase(),
+        amps,
+        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
+      };
+    }
+    return null;
+  }
+  function getHatchCatalog(catalog) {
+    const hit = cache.get(catalog);
+    if (hit) return hit;
+    const energy = [];
+    const laser2 = [];
+    const maintenance = [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const id in catalog.items) {
+      if (!id.includes("energy_input_hatch") && !id.includes("substation_input_hatch") && !id.includes("laser_target_hatch") && !id.includes("maintenance_hatch")) {
+        continue;
+      }
+      const item = catalog.items[id];
+      const opt = parseHatchOption(id, item.n || id);
+      if (!opt) continue;
+      byId.set(id, opt);
+      if (opt.category === "energy") energy.push(opt);
+      else if (opt.category === "laser") laser2.push(opt);
+      else maintenance.push(opt);
+    }
+    energy.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    laser2.sort((a, b) => {
+      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.amps !== b.amps) return a.amps - b.amps;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    maintenance.sort((a, b) => a.tier - b.tier || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const res = { energy, laser: laser2, maintenance, byId };
+    cache.set(catalog, res);
+    return res;
+  }
+  var DEFAULT_COIL_COUNTS = {
+    "gtceu:electric_blast_furnace": 16,
+    "gtceu:cracker": 16,
+    "gtceu:large_pyrolyse_oven": 72,
+    "gtceu:large_cracker": 84,
+    "gtceu:alloy_blast_smelter": 16,
+    "gtceu:vacuum_drying_furnace": 16,
+    "gtceu:pyrolyse_oven": 9,
+    "gtceu:multi_smelter": 8,
+    "gtceu:chemical_plant": 27,
+    "gtceu:large_chemical_plant": 27,
+    "gtceu:petrochemical_plant": 27,
+    "gtceu:mega_blast_furnace": 192,
+    "gtceu:mega_alloy_blast_smelter": 192,
+    "gtceu:advanced_multi_smelter": 16
+  };
+  function defaultCoilCount(machine) {
+    if (!machine?.supportsCoil) return 0;
+    return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
+  }
+  function linkedPower(cfg) {
+    let tier = -1, count = 0, amps = 0, power = 0;
+    const terms = [];
+    for (const cat of ["energy", "laser"]) {
+      const src = cat === "energy" ? cfg.energyLinked : cfg.laserLinked;
+      if (!src) continue;
+      const { id, count: qty } = src;
+      const opt = parseHatchOption(id, "");
+      if (!opt || opt.category !== cat) continue;
+      if (opt.tier > tier) {
+        tier = opt.tier;
+        count = 0;
+      }
+      if (opt.tier === tier) count += qty;
+      amps += opt.amps * qty;
+      power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
+      terms.push(qty + "\xD7" + opt.tierName + " " + opt.amps + "A");
+    }
+    return tier < 0 ? null : { tier, count: Math.min(2, count), amps, power, terms: terms.join(" + ") };
+  }
+  function parallelHatch(limit) {
+    for (let i = 5; i < TIER_KEYS.length; i++) if (limit <= 4 ** (i - 2)) return "gtceu:" + TIER_KEYS[i] + "_parallel_hatch";
+  }
+  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
+    if (!machine || !machine.multi) return {};
+    const hc = getHatchCatalog(catalog);
+    const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
+    const tk = TIER_KEYS[tier] ?? "iv";
+    const amps = cfg.amps / (cfg.hatchCount ?? 1);
+    const patch = {};
+    if ((cfg.amps ?? 4) >= 256) {
+      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
+      if (exactLaser) {
+        patch.laserHatchId = exactLaser.id;
+        patch.laserHatchCount = 1;
+        patch.energyHatchId = null;
+        patch.energyHatchCount = 0;
+      }
+    } else {
+      const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
+      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
+      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
+      if (exactEnergy) {
+        patch.energyHatchId = exactEnergy.id;
+        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
+        patch.laserHatchId = null;
+        patch.laserHatchCount = 0;
+      }
+    }
+    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
+    if (machine.id === "gtceu:qft") {
+      if (patch.laserHatchCount) {
+        patch.energyHatchId = "gtceu:" + tk + "_energy_input_hatch";
+        patch.energyHatchCount = 1;
+      }
+      patch.maintenanceHatchId = null;
+      patch.maintenanceHatchCount = 0;
+    } else if (maint) {
+      patch.maintenanceHatchId = maint.id;
+      patch.maintenanceHatchCount = 1;
+    }
+    if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
+      const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
+      if (cnt > 0) patch.coilCount = cnt;
+    }
+    return patch;
+  }
+
   // core/engine/gtlPhysics.ts
   var VOLTAGE_TIERS = [
     {
@@ -3943,6 +4176,11 @@ var GTL = (() => {
     67108864
   ];
   var MAX_VALID_AMPS = 67108864;
+  function formatAmpsBadge(a) {
+    if (a >= 1048576 && a % 1048576 === 0) return `${a / 1048576}MA`;
+    if (a >= 1024 && a % 1024 === 0) return `${a / 1024}kA`;
+    return `${a}A`;
+  }
   var PARALLEL_PRESETS = [
     1,
     4,
@@ -4472,239 +4710,6 @@ var GTL = (() => {
     return finish(ticks, par, sub);
   }
 
-  // core/engine/hatches.ts
-  var TIER_MAP = {
-    ulv: 0,
-    lv: 1,
-    mv: 2,
-    hv: 3,
-    ev: 4,
-    iv: 5,
-    luv: 6,
-    zpm: 7,
-    uv: 8,
-    uhv: 9,
-    uev: 10,
-    uiv: 11,
-    uxv: 12,
-    opv: 13,
-    max: 14
-  };
-  var TIER_KEYS = [
-    "ulv",
-    "lv",
-    "mv",
-    "hv",
-    "ev",
-    "iv",
-    "luv",
-    "zpm",
-    "uv",
-    "uhv",
-    "uev",
-    "uiv",
-    "uxv",
-    "opv",
-    "max"
-  ];
-  var MAINT_ORDER = [
-    "gtceu:maintenance_hatch",
-    "gtceu:configurable_maintenance_hatch",
-    "gtceu:auto_maintenance_hatch",
-    "gtceu:auto_configuration_maintenance_hatch",
-    "gtceu:cleaning_maintenance_hatch",
-    "gtceu:cleaning_configuration_maintenance_hatch",
-    "gtceu:cleaning_gravity_configuration_maintenance_hatch",
-    "gtceu:sterile_cleaning_maintenance_hatch",
-    "gtceu:sterile_configuration_cleaning_maintenance_hatch",
-    "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch",
-    "gtceu:law_cleaning_maintenance_hatch",
-    "gtceu:law_configuration_cleaning_maintenance_hatch",
-    "gtceu:law_cleaning_gravity_configuration_maintenance_hatch"
-  ];
-  var cache = /* @__PURE__ */ new WeakMap();
-  function parseHatchOption(id, name) {
-    const local = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
-    if (local.includes("maintenance_hatch")) {
-      const orderIdx = MAINT_ORDER.indexOf(id);
-      return {
-        id,
-        name,
-        category: "maintenance",
-        tier: orderIdx >= 0 ? orderIdx : 99,
-        tierName: "",
-        amps: 0,
-        wireless: false
-      };
-    }
-    if (local.includes("laser_target_hatch")) {
-      const m = local.match(/^([a-z]+)_(\d+)a_(?:wireless_)?laser_target_hatch$/);
-      if (!m || !(m[1] in TIER_MAP)) return null;
-      const tier = TIER_MAP[m[1]];
-      return {
-        id,
-        name,
-        category: "laser",
-        tier,
-        tierName: VOLTAGE_TIERS[tier]?.name ?? m[1].toUpperCase(),
-        amps: Number(m[2]),
-        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
-      };
-    }
-    if (local.includes("energy_input_hatch") || local.includes("substation_input_hatch")) {
-      let tierStr = "";
-      let amps = 2;
-      let m = local.match(/^([a-z]+)_energy_input_hatch(?:_(\d+)a)?$/);
-      if (m) {
-        tierStr = m[1];
-        amps = m[2] ? Number(m[2]) : 2;
-      } else if (m = local.match(/^([a-z]+)_substation_input_hatch_(\d+)a$/)) {
-        tierStr = m[1];
-        amps = Number(m[2]);
-      } else if (m = local.match(/^([a-z]+)_(\d+)a_wireless_energy_input_hatch$/)) {
-        tierStr = m[1];
-        amps = Number(m[2]);
-      } else {
-        return null;
-      }
-      if (!(tierStr in TIER_MAP)) return null;
-      const tier = TIER_MAP[tierStr];
-      return {
-        id,
-        name,
-        category: "energy",
-        tier,
-        tierName: VOLTAGE_TIERS[tier]?.name ?? tierStr.toUpperCase(),
-        amps,
-        wireless: local.includes("wireless") || id.startsWith("gtmthings:")
-      };
-    }
-    return null;
-  }
-  function getHatchCatalog(catalog) {
-    const hit = cache.get(catalog);
-    if (hit) return hit;
-    const energy = [];
-    const laser2 = [];
-    const maintenance = [];
-    const byId = /* @__PURE__ */ new Map();
-    for (const id in catalog.items) {
-      if (!id.includes("energy_input_hatch") && !id.includes("substation_input_hatch") && !id.includes("laser_target_hatch") && !id.includes("maintenance_hatch")) {
-        continue;
-      }
-      const item = catalog.items[id];
-      const opt = parseHatchOption(id, item.n || id);
-      if (!opt) continue;
-      byId.set(id, opt);
-      if (opt.category === "energy") energy.push(opt);
-      else if (opt.category === "laser") laser2.push(opt);
-      else maintenance.push(opt);
-    }
-    energy.sort((a, b) => {
-      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.amps !== b.amps) return a.amps - b.amps;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    });
-    laser2.sort((a, b) => {
-      if (a.wireless !== b.wireless) return a.wireless ? 1 : -1;
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.amps !== b.amps) return a.amps - b.amps;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    });
-    maintenance.sort((a, b) => a.tier - b.tier || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const res = { energy, laser: laser2, maintenance, byId };
-    cache.set(catalog, res);
-    return res;
-  }
-  var DEFAULT_COIL_COUNTS = {
-    "gtceu:electric_blast_furnace": 16,
-    "gtceu:cracker": 16,
-    "gtceu:large_pyrolyse_oven": 72,
-    "gtceu:large_cracker": 84,
-    "gtceu:alloy_blast_smelter": 16,
-    "gtceu:vacuum_drying_furnace": 16,
-    "gtceu:pyrolyse_oven": 9,
-    "gtceu:multi_smelter": 8,
-    "gtceu:chemical_plant": 27,
-    "gtceu:large_chemical_plant": 27,
-    "gtceu:petrochemical_plant": 27,
-    "gtceu:mega_blast_furnace": 192,
-    "gtceu:mega_alloy_blast_smelter": 192,
-    "gtceu:advanced_multi_smelter": 16
-  };
-  function defaultCoilCount(machine) {
-    if (!machine?.supportsCoil) return 0;
-    return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
-  }
-  function linkedPower(cfg) {
-    let tier = -1, count = 0, amps = 0, power = 0;
-    const terms = [];
-    for (const cat of ["energy", "laser"]) {
-      const src = cat === "energy" ? cfg.energyLinked : cfg.laserLinked;
-      if (!src) continue;
-      const { id, count: qty } = src;
-      const opt = parseHatchOption(id, "");
-      if (!opt || opt.category !== cat) continue;
-      if (opt.tier > tier) {
-        tier = opt.tier;
-        count = 0;
-      }
-      if (opt.tier === tier) count += qty;
-      amps += opt.amps * qty;
-      power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
-      terms.push(qty + "\xD7" + opt.tierName + " " + opt.amps + "A");
-    }
-    return tier < 0 ? null : { tier, count: Math.min(2, count), amps, power, terms: terms.join(" + ") };
-  }
-  function parallelHatch(limit) {
-    for (let i = 5; i < TIER_KEYS.length; i++) if (limit <= 4 ** (i - 2)) return "gtceu:" + TIER_KEYS[i] + "_parallel_hatch";
-  }
-  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
-    if (!machine || !machine.multi) return {};
-    const hc = getHatchCatalog(catalog);
-    const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
-    const tk = TIER_KEYS[tier] ?? "iv";
-    const amps = cfg.amps / (cfg.hatchCount ?? 1);
-    const patch = {};
-    if ((cfg.amps ?? 4) >= 256) {
-      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
-      if (exactLaser) {
-        patch.laserHatchId = exactLaser.id;
-        patch.laserHatchCount = 1;
-        patch.energyHatchId = null;
-        patch.energyHatchCount = 0;
-      }
-    } else {
-      const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
-      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
-      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
-      if (exactEnergy) {
-        patch.energyHatchId = exactEnergy.id;
-        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
-        patch.laserHatchId = null;
-        patch.laserHatchCount = 0;
-      }
-    }
-    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
-    if (machine.id === "gtceu:qft") {
-      if (patch.laserHatchCount) {
-        patch.energyHatchId = "gtceu:" + tk + "_energy_input_hatch";
-        patch.energyHatchCount = 1;
-      }
-      patch.maintenanceHatchId = null;
-      patch.maintenanceHatchCount = 0;
-    } else if (maint) {
-      patch.maintenanceHatchId = maint.id;
-      patch.maintenanceHatchCount = 1;
-    }
-    if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
-      const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
-      if (cnt > 0) patch.coilCount = cnt;
-    }
-    return patch;
-  }
-
   // core/engine/materials.ts
   function indexIngredients(catalog, recipes) {
     const tags = /* @__PURE__ */ new Map();
@@ -4859,498 +4864,6 @@ var GTL = (() => {
     };
   }
 
-  // core/engine/layout.ts
-  var import_dagre = __toESM(require_dagre(), 1);
-  function markFeedback(edges) {
-    const graph = /* @__PURE__ */ new Map();
-    return edges.map((e) => {
-      if (e.data.resourceKind === "power") return e;
-      const pending = [e.target], seen = /* @__PURE__ */ new Set();
-      while (pending.length) {
-        const id = pending.pop();
-        if (seen.has(id)) continue;
-        seen.add(id);
-        if (id === e.source) break;
-        for (const to of graph.get(id) ?? []) pending.push(to);
-      }
-      const isCycle = seen.has(e.source);
-      if (!isCycle) {
-        if (!graph.has(e.source)) graph.set(e.source, []);
-        graph.get(e.source).push(e.target);
-      }
-      return isCycle === !!e.data.isCycle ? e : { ...e, data: { ...e.data, isCycle } };
-    });
-  }
-  function autoLayoutPlan(nodes, edges) {
-    const g = new import_dagre.default.graphlib.Graph();
-    g.setDefaultEdgeLabel(() => ({}));
-    g.setGraph({
-      rankdir: "LR",
-      nodesep: 68,
-      ranksep: 130,
-      edgesep: 30,
-      marginx: 40,
-      marginy: 40
-    });
-    const layoutNodes = nodes.filter((n) => n.type !== "noteNode");
-    const noteNodes = nodes.filter((n) => n.type === "noteNode");
-    for (const n of layoutNodes) {
-      const isCollapsedMachine = n.data.nodeType === "machine" && n.data.collapsed;
-      g.setNode(n.id, {
-        width: n.measured?.width || (n.type === "machineNode" ? 360 : 220),
-        height: n.measured?.height || (n.type === "machineNode" ? isCollapsedMachine ? 92 : 220 : 100)
-      });
-    }
-    for (const e of edges) {
-      if (e.data?.isCycle) continue;
-      if (g.hasNode(e.source) && g.hasNode(e.target) && e.source !== e.target) {
-        g.setEdge(e.source, e.target);
-      }
-    }
-    import_dagre.default.layout(g);
-    const repositioned = layoutNodes.map((n) => {
-      const pos = g.node(n.id);
-      if (!pos) return n;
-      const w = pos.width;
-      const h = pos.height;
-      return {
-        ...n,
-        position: {
-          x: Math.round(pos.x - w / 2),
-          y: Math.round(pos.y - h / 2)
-        }
-      };
-    });
-    return [...repositioned, ...noteNodes];
-  }
-
-  // core/store/validation.ts
-  function check(test, msg) {
-    if (!test) throw Error(msg);
-  }
-  var text = (v) => typeof v === "string" && v.length > 0;
-  var int = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
-  var rate = (v) => Number.isFinite(v) && v >= 0;
-  var resource = (k) => typeof k === "string" && /^(item|fluid):.+/.test(k);
-  function validatePlan(p, ds, legacy = false) {
-    check(
-      p && text(p.id) && text(p.name) && Array.isArray(p.nodes) && Array.isArray(p.edges),
-      "\u65B9\u6848\u540D\u79F0\u3001\u8282\u70B9\u6216\u8FDE\u7EBF\u683C\u5F0F\u65E0\u6548"
-    );
-    check(p.version == null || [1, 2, 3].includes(p.version), "\u4E0D\u652F\u6301\u7684\u65B9\u6848\u7248\u672C");
-    check(p.description == null || typeof p.description === "string", "\u65B9\u6848\u63CF\u8FF0\u683C\u5F0F\u65E0\u6548");
-    check(
-      int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === "boolean") && (p.solveMode == null || ["balance", "capacity"].includes(p.solveMode)),
-      "\u79D1\u6280\u9636\u6BB5\u6216\u914D\u5E73\u6A21\u5F0F\u9519\u8BEF"
-    );
-    check(
-      !p.supply || typeof p.supply === "object" && Object.entries(p.supply).every(
-        ([k, v]) => resource(k) && ["internal", "auto", "external"].includes(v)
-      ),
-      "\u4F9B\u6599\u6A21\u5F0F\u9519\u8BEF"
-    );
-    const ids2 = /* @__PURE__ */ new Set(), ports = /* @__PURE__ */ new Set();
-    const port = (id, side, k) => ports.add(id + "\0" + side + "\0" + k);
-    for (const n of p.nodes) {
-      const d = n?.data;
-      check(
-        d && text(n.id) && !ids2.has(n.id) && n.type === d.nodeType + "Node" && Number.isFinite(n.position?.x) && Number.isFinite(n.position?.y),
-        "\u8282\u70B9\u7F3A\u5931\u3001\u91CD\u590D\u6216\u4F4D\u7F6E\u65E0\u6548"
-      );
-      ids2.add(n.id);
-      if (d.nodeType === "machine") {
-        const r = ds.recipesById.get(d.recipeId);
-        if (d.machineId === "minecraft:furnace" && r) {
-          if (r.t === "minecraft:blasting") d.machineId = "minecraft:blast_furnace";
-          if (r.t === "minecraft:smoking") d.machineId = "minecraft:smoker";
-          if (r.t === "minecraft:campfire_cooking") d.machineId = "minecraft:campfire";
-        }
-        const m = ds.machinesById.get(d.machineId);
-        check(r && m && m.types.includes(r.t), "\u673A\u578B\u6216\u914D\u65B9\u4E0D\u5339\u914D " + d.recipeId);
-        check(
-          d.customLabel == null || typeof d.customLabel === "string",
-          "\u673A\u5668\u6807\u7B7E\u65E0\u6548"
-        );
-        check(
-          d.collapsed == null || typeof d.collapsed === "boolean",
-          "\u673A\u5668\u6298\u53E0\u72B6\u6001\u65E0\u6548"
-        );
-        if (legacy && fixedTier(m)) {
-          d.voltageTier = m.tier;
-          d.amps = nativeAmps(m);
-          d.parallelLimit = 1;
-        }
-        if (legacy) {
-          d.ocModeOverride = "auto";
-          d.subtickEnabled = true;
-        }
-        check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
-            (v) => v == null || typeof v === "boolean"
-          ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
-          "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
-        );
-        for (const cat of ["energy", "laser"]) {
-          const src = cat === "energy" ? d.energyLinked : d.laserLinked;
-          if (src != null)
-            check(!fixedTier(m) && int(src.count, 1, cat === "energy" ? 2 : 1) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
-        }
-        const supply = linkedPower(d);
-        if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier && d.hatchCount === supply.count, "\u540C\u6B65\u4F9B\u7535\u53C2\u6570\u4E0D\u5339\u914D");
-        for (const [index, id] of Object.entries(d.inputChoices ?? {}))
-          check(r.ii?.[Number(index)]?.alts?.includes(id), "\u65E0\u6548\u7684\u66FF\u4EE3\u6750\u6599");
-        const actual = resolveInputs(r, d);
-        for (const [side, kind, ings] of [
-          ["in", "item", actual.ii],
-          ["in", "fluid", r.fi],
-          ["out", "item", r.io],
-          ["out", "fluid", r.fo]
-        ])
-          for (const ing of ings ?? []) if (ing.ch !== 0) port(n.id, side, kind + ":" + ing.id);
-        if (m.id.includes("antientropy")) port(n.id, "in", "item:kubejs:dust_cryotheum");
-        if (m.id.includes("space_infinity_integrated"))
-          port(n.id, "in", "fluid:gtceu:stellar_energy_rocket_fuel");
-        if (m.ocProfile === "steam") port(n.id, "in", "fluid:gtceu:steam");
-        if (m.id.endsWith("_combustion_engine"))
-          for (const k of ["lubricant", "oxygen", "liquid_oxygen"]) port(n.id, "in", "fluid:gtceu:" + k);
-        port(n.id, r.eup && !r.eu ? "out" : "in", "power");
-      } else if (d.nodeType === "utility") {
-        check(
-          ["source", "generator", "target", "sink"].includes(d.utilityKind) && ["power", "item", "fluid"].includes(d.resourceKind) && text(d.resourceId) && rate(d.ratePerSec) && d.utilityKind === "generator" === (d.resourceKind === "power"),
-          "\u975E\u914D\u65B9\u8282\u70B9\u65E0\u6548"
-        );
-        port(
-          n.id,
-          ["generator", "source"].includes(d.utilityKind) ? "out" : "in",
-          d.resourceKind === "power" ? "power" : d.resourceKind + ":" + d.resourceId
-        );
-      } else
-        check(
-          d.nodeType === "note" && typeof d.body === "string" && typeof d.title === "string" && ["amber", "cyan", "emerald", "rose", "violet"].includes(d.color),
-          "\u4FBF\u7B7E\u683C\u5F0F\u65E0\u6548"
-        );
-    }
-    for (const e of p.edges) {
-      check(e?.data && text(e.id) && !ids2.has(e.id) && e.source !== e.target, "\u8FDE\u7EBF\u683C\u5F0F\u65E0\u6548");
-      ids2.add(e.id);
-      const k = e.data.resourceKind === "power" ? "power" : e.data.resourceKind + ":" + e.data.resourceId;
-      for (const [id, side, h] of [
-        [e.source, "out", e.sourceHandle],
-        [e.target, "in", e.targetHandle]
-      ])
-        check(
-          ports.has(id + "\0" + side + "\0" + k) && (!h || h === side + ":" + k),
-          "\u8FDE\u7EBF\u7AEF\u53E3\u6216\u7269\u6599\u4E0D\u5339\u914D " + k
-        );
-      e.sourceHandle = "out:" + k;
-      e.targetHandle = "in:" + k;
-    }
-    p.targets ??= [];
-    check(
-      Array.isArray(p.targets) && p.targets.every(
-        (t) => resource(t.key) && t.key === t.resourceKind + ":" + t.resourceId && rate(t.ratePerSec) && ["output", "input"].includes(t.mode)
-      ),
-      "\u76EE\u6807\u683C\u5F0F\u65E0\u6548"
-    );
-    check(
-      !p.voidedResources || Array.isArray(p.voidedResources) && p.voidedResources.every(resource),
-      "\u9500\u6BC1\u5217\u8868\u9519\u8BEF"
-    );
-    p.edges = markFeedback(p.edges);
-    p.version = 3;
-    return p;
-  }
-
-  // core/host.ts
-  function create(factory) {
-    let state;
-    const setState = (patch) => {
-      state = { ...state, ...typeof patch === "function" ? patch(state) : patch };
-    };
-    const getState = () => state;
-    state = factory(setState, getState);
-    return { setState, getState };
-  }
-  function applyNodeChanges(changes, nodes) {
-    return changes.reduce((rows, c) => c.type === "remove" ? rows.filter((n) => n.id !== c.id) : rows.map((n) => n.id === c.id && c.position ? { ...n, position: c.position } : n), nodes);
-  }
-  var applyEdgeChanges = applyNodeChanges;
-
-  // core/engine/dataset.ts
-  var normalize = (s) => {
-    for (let i = 0; i < s.length; i++) {
-      if (s.charCodeAt(i) > 127) return s.normalize("NFKC").toLowerCase();
-    }
-    return s.toLowerCase();
-  };
-  var GtlDataset = class {
-    catalog;
-    recipes;
-    recipesById;
-    machinesById;
-    machinesByRecipeType;
-    recipesByOutput;
-    recipesByInput;
-    recipesByType;
-    _searchableEntries = null;
-    constructor(catalog, recipes) {
-      this.catalog = catalog;
-      indexIngredients(catalog, recipes);
-      this.recipes = recipes;
-      this.recipesById = /* @__PURE__ */ new Map();
-      this.machinesById = /* @__PURE__ */ new Map();
-      this.machinesByRecipeType = /* @__PURE__ */ new Map();
-      this.recipesByOutput = /* @__PURE__ */ new Map();
-      this.recipesByInput = /* @__PURE__ */ new Map();
-      this.recipesByType = /* @__PURE__ */ new Map();
-      const rawMachines = catalog.machines;
-      for (let i = 0; i < rawMachines.length; i++) {
-        const m = machineRules(rawMachines[i]);
-        this.machinesById.set(m.id, m);
-        const types = m.types;
-        for (let j = 0; j < types.length; j++) {
-          const rt = types[j];
-          let list = this.machinesByRecipeType.get(rt);
-          if (!list) {
-            list = [];
-            this.machinesByRecipeType.set(rt, list);
-          }
-          list.push(m);
-        }
-      }
-      for (const list of this.machinesByRecipeType.values()) {
-        list.sort((a, b) => {
-          if (a.multi !== b.multi) return a.multi ? -1 : 1;
-          if (a.tier !== b.tier) return a.tier - b.tier;
-          return a.n < b.n ? -1 : a.n > b.n ? 1 : 0;
-        });
-      }
-      const pushUnique = (map, key2, r) => {
-        let arr = map.get(key2);
-        if (!arr) {
-          map.set(key2, [r]);
-        } else if (arr[arr.length - 1] !== r) {
-          arr.push(r);
-        }
-      };
-      for (let idx = 0; idx < recipes.length; idx++) {
-        const r = recipes[idx];
-        this.recipesById.set(r.id, r);
-        let typeArr = this.recipesByType.get(r.t);
-        if (!typeArr) {
-          this.recipesByType.set(r.t, [r]);
-        } else {
-          typeArr.push(r);
-        }
-        const io = r.io;
-        if (io) {
-          for (let j = 0; j < io.length; j++) pushUnique(this.recipesByOutput, "item:" + io[j].id, r);
-        }
-        const fo = r.fo;
-        if (fo) {
-          for (let j = 0; j < fo.length; j++) pushUnique(this.recipesByOutput, "fluid:" + fo[j].id, r);
-        }
-        const ii = r.ii;
-        if (ii) {
-          for (let j = 0; j < ii.length; j++) {
-            const inp = ii[j];
-            pushUnique(this.recipesByInput, "item:" + inp.id, r);
-            const alts = inp.alts;
-            if (alts) {
-              for (let k = 0; k < alts.length; k++) pushUnique(this.recipesByInput, "item:" + alts[k], r);
-            }
-          }
-        }
-        const fi = r.fi;
-        if (fi) {
-          for (let j = 0; j < fi.length; j++) pushUnique(this.recipesByInput, "fluid:" + fi[j].id, r);
-        }
-      }
-    }
-    get searchableEntries() {
-      if (this._searchableEntries) return this._searchableEntries;
-      const entries = [];
-      const items = this.catalog.items;
-      for (const id in items) {
-        const item = items[id];
-        const k = "item:" + id;
-        const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
-        const uCnt = this.recipesByInput.get(k)?.length ?? 0;
-        if (rCnt === 0 && uCnt === 0) continue;
-        const name = item.n || id;
-        const normName = normalize(name);
-        const colon = id.indexOf(":");
-        const formula = item.f;
-        entries.push({
-          kind: "item",
-          id,
-          mod: colon > 0 ? id.slice(0, colon) : "",
-          name,
-          normName,
-          formula,
-          color: item.c,
-          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
-          recipeCount: rCnt,
-          usageCount: uCnt
-        });
-      }
-      const fluids = this.catalog.fluids;
-      for (const id in fluids) {
-        const fl = fluids[id];
-        const k = "fluid:" + id;
-        const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
-        const uCnt = this.recipesByInput.get(k)?.length ?? 0;
-        if (rCnt === 0 && uCnt === 0) continue;
-        const name = fl.n || id;
-        const normName = normalize(name);
-        const colon = id.indexOf(":");
-        const formula = fl.f;
-        entries.push({
-          kind: "fluid",
-          id,
-          mod: colon > 0 ? id.slice(0, colon) : "",
-          name,
-          normName,
-          formula,
-          color: fl.c,
-          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
-          recipeCount: rCnt,
-          usageCount: uCnt
-        });
-      }
-      entries.sort((a, b) => b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount));
-      this._searchableEntries = entries;
-      return entries;
-    }
-    getItem(id) {
-      return this.catalog.items[id];
-    }
-    getFluid(id) {
-      return this.catalog.fluids[id];
-    }
-    getResourceName(kind, id) {
-      if (kind === "power") return "\u7535\u529B (EU/t)";
-      if (kind === "fluid") return this.catalog.fluids[id]?.n ?? id.split(":").pop() ?? id;
-      return this.catalog.items[id]?.n ?? id.split(":").pop() ?? id;
-    }
-    getResourceFormula(kind, id) {
-      if (kind === "fluid") return this.catalog.fluids[id]?.f;
-      if (kind === "item") return this.catalog.items[id]?.f;
-      return void 0;
-    }
-    getRecipeType(id) {
-      return this.catalog.recipeTypes[id];
-    }
-    getRecipeTypeName(id) {
-      if (id === "minecraft:crafting") return "\u5DE5\u4F5C\u53F0\u5408\u6210";
-      if (id === "minecraft:smelting") return "\u7194\u7089\u70E7\u70BC";
-      return this.catalog.recipeTypes[id]?.n ?? id.split(":").pop() ?? id;
-    }
-    getMachinesForRecipeType(recipeTypeId) {
-      return this.machinesByRecipeType.get(recipeTypeId) ?? [];
-    }
-    candidates(r, maxTier = 14) {
-      const power = r.eu ?? r.eup ?? 0;
-      const rt = Number(r.data?.euTier ?? getTierForVoltage(power));
-      const maxV = getTierVoltage(maxTier);
-      const baseList = this.getMachinesForRecipeType(r.t).filter((m) => {
-        if (retired(m) || m.tier > maxTier || rt > maxTier) return false;
-        if (m.ocProfile === "steam") return rt <= (m.multi ? 2 : 1);
-        if (fixedTier(m)) {
-          if (m.tier < rt) return false;
-          if (!fusion(m) && m.ocProfile !== "crafting" && power > getTierVoltage(m.tier) * nativeAmps(m))
-            return false;
-        }
-        if (fusion(m) && 16e7 * 2 ** (m.tier - 6) < Number(r.data?.eu_to_start)) return false;
-        if (nanoTier(m) && nanoTier(m) < Number(r.data?.nano_forge_tier)) return false;
-        return true;
-      });
-      const consumeEu = r.eu ?? 0;
-      if (consumeEu <= 0) return baseList;
-      const poweredList = baseList.filter((m) => {
-        if (fixedTier(m) || !m.multi) return true;
-        const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
-        return consumeEu <= maxV * maxAmps;
-      });
-      return poweredList.length > 0 ? poweredList : baseList;
-    }
-    getDefaultMachineForRecipe(r, maxTier = 14) {
-      const list = this.candidates(r, maxTier);
-      const reqTemp = Number(r.data?.ebf_temp || 0);
-      return list.find((m) => m.id === r.t && !(m.id === "gtceu:electric_blast_furnace" && reqTemp > 96200)) ?? list.find((m) => fusion(m) || nanoTier(m) > 0) ?? list.find((m) => !m.multi && m.ocProfile !== "steam") ?? list.find((m) => m.ocProfile === "gcym") ?? list.find((m) => m.ocProfile !== "steam") ?? list[0];
-    }
-    getRecipesProducing(kind, id) {
-      return this.recipesByOutput.get(`${kind}:${id}`) ?? [];
-    }
-    getRecipesUsing(kind, id) {
-      return this.recipesByInput.get(`${kind}:${id}`) ?? [];
-    }
-    // A dataset is immutable. Keep only the last query, so switching kinds or
-    // paging never rescans the catalog or retains a history of user searches.
-    lastSearch;
-    searchResources(query, filterKind = "all", limit = 180) {
-      return this.searchPage(query, filterKind, 0, limit).rows;
-    }
-    searchPage(query, kind, page, size) {
-      const raw = normalize(query.trim());
-      if (this.lastSearch?.raw !== raw) {
-        const all = this.matchResources(raw);
-        const item = [], fluid = [];
-        for (const entry of all) (entry.kind === "item" ? item : fluid).push(entry);
-        this.lastSearch = { raw, all, item, fluid };
-      }
-      const matches = this.lastSearch[kind];
-      size = Math.max(1, Math.trunc(size) || 1);
-      const last = Math.max(0, Math.ceil(matches.length / size) - 1);
-      page = Math.min(last, Math.max(0, Math.trunc(page) || 0));
-      return { total: matches.length, page, rows: matches.slice(page * size, (page + 1) * size) };
-    }
-    matchResources(raw) {
-      if (!raw) return this.searchableEntries;
-      const exactMode = raw.startsWith("=") && raw.length > 1;
-      const cleaned = exactMode ? raw.slice(1).trim() : raw;
-      const tokens = cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
-      const exact = [], prefix = [], other = [];
-      for (const entry of this.searchableEntries) {
-        if (exactMode) {
-          if (entry.normName !== cleaned && entry.id.toLowerCase() !== cleaned) continue;
-        } else if (tokens.length > 0) {
-          let match = true;
-          for (const tok of tokens) {
-            if (tok.startsWith("@") && tok.length > 1) {
-              if (!entry.mod.includes(tok.slice(1))) {
-                match = false;
-                break;
-              }
-              continue;
-            }
-            if (!entry.searchBlob.includes(tok) && !(tok === "ptfe" && entry.id.includes("polytetrafluoroethylene"))) {
-              match = false;
-              break;
-            }
-          }
-          if (!match) continue;
-        }
-        if (exactMode || entry.normName === cleaned) exact.push(entry);
-        else if (entry.normName.startsWith(cleaned)) prefix.push(entry);
-        else other.push(entry);
-      }
-      return exact.concat(prefix, other);
-    }
-  };
-  async function loadGtlDataset() {
-    const [catRes, recRes] = await Promise.all([
-      fetch("/data/gtl-catalog.json"),
-      fetch("/data/gtl-recipes.json")
-    ]);
-    if (!catRes.ok || !recRes.ok) {
-      throw new Error(`\u52A0\u8F7D GTL 1.4.5.5 \u6570\u636E\u96C6\u5931\u8D25 (HTTP ${catRes.status}/${recRes.status})`);
-    }
-    const catalog = await catRes.json();
-    const recipes = await recRes.json();
-    return new GtlDataset(catalog, recipes);
-  }
-
   // core/engine/lpSolver.ts
   var EPS = 1e-7;
   function resourceKey(kind, id) {
@@ -5362,11 +4875,12 @@ var GTL = (() => {
     }
     return { kind: "item", id: key2.startsWith("item:") ? key2.slice(5) : key2 };
   }
-  function solveProductionPlan(plan, ctx) {
+  function solveProductionPlan(plan, ctx, opts) {
     const warnings = [];
     const voidedSet = new Set(plan.voidedResources ?? []);
     const solveMode = plan.solveMode === "capacity" ? "capacity" : "balance";
     const capacityMode = solveMode === "capacity";
+    const enforceBuiltCaps = capacityMode || !!opts?.respectBuiltCaps;
     const machineNodes = plan.nodes.filter(
       (n) => n.data.nodeType === "machine"
     );
@@ -5578,7 +5092,7 @@ var GTL = (() => {
         col.set(key2, 1);
         if (pin == null && speed > 0) col.set("preview", -1 / speed);
       }
-      if (capacityMode && speed > 0 && cfg.builtCount != null) {
+      if (enforceBuiltCaps && speed > 0 && cfg.builtCount != null) {
         const capKey = "cap_m_" + id;
         constraints.set(capKey, { max: cfg.builtCount * speed });
         col.set(capKey, 1);
@@ -6142,6 +5656,2536 @@ var GTL = (() => {
     };
   }
 
+  // core/engine/expansion.ts
+  var EPS2 = 1e-6;
+  var CAT_ORDER = {
+    machine: 0,
+    energy: 1,
+    laser: 2,
+    maintenance: 3,
+    coil: 4,
+    parallel: 5
+  };
+  function snapshotInstalledBaseline(cfg) {
+    return {
+      machineId: cfg.machineId,
+      voltageTier: cfg.voltageTier,
+      amps: cfg.amps,
+      hatchCount: cfg.hatchCount,
+      parallelLimit: cfg.parallelLimit,
+      coilIndex: cfg.coilIndex,
+      coilCount: cfg.coilCount,
+      energyHatchId: cfg.energyHatchId ?? null,
+      energyHatchCount: cfg.energyHatchCount ?? 0,
+      laserHatchId: cfg.laserHatchId ?? null,
+      laserHatchCount: cfg.laserHatchCount ?? 0,
+      maintenanceHatchId: cfg.maintenanceHatchId ?? null,
+      maintenanceHatchCount: cfg.maintenanceHatchCount ?? 0,
+      energyLinked: cfg.energyLinked ? { ...cfg.energyLinked } : null,
+      laserLinked: cfg.laserLinked ? { ...cfg.laserLinked } : null
+    };
+  }
+  function applyBaselineToConfig(cfg, base) {
+    return {
+      ...cfg,
+      machineId: base.machineId,
+      voltageTier: base.voltageTier,
+      amps: base.amps,
+      hatchCount: base.hatchCount ?? 1,
+      parallelLimit: base.parallelLimit,
+      coilIndex: base.coilIndex,
+      coilCount: base.coilCount,
+      energyHatchId: base.energyHatchId ?? null,
+      energyHatchCount: base.energyHatchCount ?? 0,
+      laserHatchId: base.laserHatchId ?? null,
+      laserHatchCount: base.laserHatchCount ?? 0,
+      maintenanceHatchId: base.maintenanceHatchId ?? null,
+      maintenanceHatchCount: base.maintenanceHatchCount ?? 0,
+      energyLinked: base.energyLinked ? { ...base.energyLinked } : null,
+      laserLinked: base.laserLinked ? { ...base.laserLinked } : null
+    };
+  }
+  function getMachinePartsSpec(cfg, machine, dataset) {
+    const parts = [];
+    if (cfg.machineId) {
+      parts.push({ id: cfg.machineId, category: "machine", perMachine: 1 });
+    }
+    const m = machine ? machineRules(machine) : void 0;
+    if (!m?.multi) return parts;
+    if (m.supportsParallelHatch && cfg.parallelLimit > 1) {
+      const ph = parallelHatch(cfg.parallelLimit);
+      if (ph && dataset.catalog.items[ph]) {
+        parts.push({ id: ph, category: "parallel", perMachine: 1 });
+      }
+    }
+    if (cfg.energyHatchId && (cfg.energyHatchCount ?? 0) > 0) {
+      parts.push({ id: cfg.energyHatchId, category: "energy", perMachine: cfg.energyHatchCount });
+    }
+    if (cfg.laserHatchId && (cfg.laserHatchCount ?? 0) > 0) {
+      parts.push({ id: cfg.laserHatchId, category: "laser", perMachine: cfg.laserHatchCount });
+    }
+    if (cfg.maintenanceHatchId && (cfg.maintenanceHatchCount ?? 0) > 0) {
+      parts.push({
+        id: cfg.maintenanceHatchId,
+        category: "maintenance",
+        perMachine: cfg.maintenanceHatchCount
+      });
+    }
+    const coilObj = GTL_COILS[cfg.coilIndex] ?? GTL_COILS[0];
+    const coilBlocks = cfg.coilCount != null ? cfg.coilCount : m.supportsCoil ? defaultCoilCount(m) : 0;
+    if (m.supportsCoil && coilBlocks > 0 && coilObj) {
+      parts.push({ id: coilObj.itemId, category: "coil", perMachine: coilBlocks });
+    }
+    return parts;
+  }
+  function isConfigHardwareChanged(oldCfg, newCfg) {
+    return oldCfg.machineId !== newCfg.machineId || oldCfg.voltageTier !== newCfg.voltageTier || oldCfg.amps !== newCfg.amps || (oldCfg.hatchCount ?? 1) !== (newCfg.hatchCount ?? 1) || oldCfg.parallelLimit !== newCfg.parallelLimit || oldCfg.coilIndex !== newCfg.coilIndex || (oldCfg.coilCount ?? 0) !== (newCfg.coilCount ?? 0) || (oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) || (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) || (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null) || (oldCfg.laserHatchCount ?? 0) !== (newCfg.laserHatchCount ?? 0) || (oldCfg.maintenanceHatchId ?? null) !== (newCfg.maintenanceHatchId ?? null) || (oldCfg.maintenanceHatchCount ?? 0) !== (newCfg.maintenanceHatchCount ?? 0);
+  }
+  function describeHardwareUpgrade(oldCfg, newCfg) {
+    const parts = [];
+    if (oldCfg.voltageTier !== newCfg.voltageTier || oldCfg.amps !== newCfg.amps) {
+      parts.push(
+        `${getTierName(oldCfg.voltageTier)} ${formatAmpsBadge(oldCfg.amps)} \u2192 ${getTierName(newCfg.voltageTier)} ${formatAmpsBadge(newCfg.amps)}`
+      );
+    }
+    if (oldCfg.parallelLimit !== newCfg.parallelLimit) {
+      parts.push(`\u5E76\u884C\u4E0A\u9650 ${oldCfg.parallelLimit} \u2192 ${newCfg.parallelLimit}`);
+    }
+    if (oldCfg.coilIndex !== newCfg.coilIndex) {
+      const oc = GTL_COILS[oldCfg.coilIndex]?.name ?? String(oldCfg.coilIndex);
+      const nc = GTL_COILS[newCfg.coilIndex]?.name ?? String(newCfg.coilIndex);
+      parts.push(`${oc} \u2192 ${nc}`);
+    }
+    if (!parts.length && ((oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) || (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) || (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null))) {
+      parts.push("\u66F4\u6362\u4F9B\u7535\u4ED3\u5BA4");
+    }
+    return parts.length ? parts.join(" \xB7 ") : void 0;
+  }
+  function computeBomDiffAndFull(steps, dataset, confirmReuseRemoved) {
+    const craftMap = /* @__PURE__ */ new Map();
+    const reuseMap = /* @__PURE__ */ new Map();
+    const removedMap = /* @__PURE__ */ new Map();
+    const fullMap = /* @__PURE__ */ new Map();
+    const missingWarnings = {};
+    const uncoveredNotes = [
+      "\u672A\u8986\u76D6\u7ED3\u6784\u4EF6\uFF1A\u591A\u65B9\u5757\u5916\u58F3\u65B9\u5757\u3001\u6846\u67B6\u3001\u8F93\u5165/\u8F93\u51FA\u603B\u7EBF\u3001\u8F93\u5165/\u8F93\u51FA\u4ED3\u3001\u6D88\u58F0\u4ED3\u53CA\u5916\u90E8\u7BA1\u9053\u7EBF\u7F06\u672A\u8BA1\u5165\uFF0C\u8BF7\u5728\u6E38\u620F\u5185\u7ED3\u5408\u591A\u65B9\u5757\u9884\u89C8\u51C6\u5907\u3002"
+    ];
+    const pushEntry = (map, category, id, count, src) => {
+      if (!id || count <= 0) return;
+      const key2 = `${category}|${id}`;
+      const existing = map.get(key2);
+      if (existing) {
+        existing.count += count;
+        existing.sources.push(src);
+      } else {
+        map.set(key2, {
+          id,
+          name: dataset.getResourceName("item", id),
+          category,
+          count,
+          sources: [src],
+          traceText: ""
+        });
+      }
+    };
+    for (const st of steps) {
+      const oldM = dataset.machinesById.get(st.oldCfg.machineId);
+      const newM = dataset.machinesById.get(st.newCfg.machineId);
+      const mRules = newM ? machineRules(newM) : void 0;
+      const oldCount = Math.max(0, Math.round(st.oldCount));
+      const newCount = Math.max(0, Math.round(st.newCount));
+      const machineDelta = Math.max(0, newCount - oldCount);
+      const upgraded = isConfigHardwareChanged(st.oldCfg, st.newCfg);
+      if (mRules?.multi && (newCount > 0 || machineDelta > 0)) {
+        const missingParts = [];
+        const hasPowerHatch = st.newCfg.energyHatchId && (st.newCfg.energyHatchCount ?? 0) > 0 || st.newCfg.laserHatchId && (st.newCfg.laserHatchCount ?? 0) > 0;
+        if (!hasPowerHatch) missingParts.push("\u80FD\u6E90\u4ED3/\u6FC0\u5149\u4ED3");
+        if (mRules.supportsCoil && !(st.newCfg.coilCount && st.newCfg.coilCount > 0)) {
+          missingParts.push("\u5355\u673A\u7EBF\u5708\u5757\u6570\uFF08\u5DF2\u6309\u63A8\u8350\u7ED3\u6784\u6570\u6838\u7B97\u6216\u53EF\u4E00\u952E\u914D\u4ED3\uFF09");
+        }
+        if (missingParts.length > 0) {
+          missingWarnings[st.nodeId] = `\u672A\u663E\u5F0F\u914D\u7F6E ${missingParts.join("\u3001")}`;
+        }
+      }
+      const oldSpecs = oldCount > 0 ? getMachinePartsSpec(st.oldCfg, oldM, dataset) : [];
+      const newSpecs = newCount > 0 ? getMachinePartsSpec(st.newCfg, newM, dataset) : [];
+      for (const sp of newSpecs) {
+        const qty = newCount * sp.perMachine;
+        pushEntry(fullMap, sp.category, sp.id, qty, {
+          nodeId: st.nodeId,
+          stepName: st.stepName,
+          recipeId: st.recipeId,
+          machineDelta: newCount,
+          count: qty
+        });
+      }
+      const oldByKey = /* @__PURE__ */ new Map();
+      for (const sp of oldSpecs) {
+        const k = `${sp.category}|${sp.id}`;
+        const prev = oldByKey.get(k);
+        oldByKey.set(k, { spec: sp, qty: (prev?.qty ?? 0) + oldCount * sp.perMachine });
+      }
+      const newByKey = /* @__PURE__ */ new Map();
+      for (const sp of newSpecs) {
+        const k = `${sp.category}|${sp.id}`;
+        const prev = newByKey.get(k);
+        newByKey.set(k, { spec: sp, qty: (prev?.qty ?? 0) + newCount * sp.perMachine });
+      }
+      const allKeys = /* @__PURE__ */ new Set([...oldByKey.keys(), ...newByKey.keys()]);
+      for (const k of allKeys) {
+        const oEntry = oldByKey.get(k);
+        const nEntry = newByKey.get(k);
+        const sp = nEntry?.spec ?? oEntry?.spec;
+        const oldQty = oEntry?.qty ?? 0;
+        const newQty = nEntry?.qty ?? 0;
+        const retained = Math.min(oldQty, newQty);
+        const toCraft = Math.max(0, newQty - oldQty);
+        const removed = Math.max(0, oldQty - newQty);
+        if (toCraft > 0) {
+          pushEntry(craftMap, sp.category, sp.id, toCraft, {
+            nodeId: st.nodeId,
+            stepName: st.stepName,
+            recipeId: st.recipeId,
+            machineDelta,
+            count: toCraft,
+            note: upgraded && machineDelta === 0 ? "\u5347\u7EA7\u8865\u9020" : void 0
+          });
+        }
+        if (removed > 0) {
+          pushEntry(removedMap, sp.category, sp.id, removed, {
+            nodeId: st.nodeId,
+            stepName: st.stepName,
+            recipeId: st.recipeId,
+            machineDelta: 0,
+            count: removed,
+            note: "\u5347\u7EA7\u6362\u4E0B"
+          });
+        }
+        if (retained > 0 && upgraded) {
+          pushEntry(reuseMap, sp.category, sp.id, retained, {
+            nodeId: st.nodeId,
+            stepName: st.stepName,
+            recipeId: st.recipeId,
+            machineDelta: 0,
+            count: retained,
+            note: "\u539F\u673A\u4FDD\u7559\u590D\u7528"
+          });
+        }
+      }
+    }
+    let potentialCrossReuseCount = 0;
+    const removedByItemId = /* @__PURE__ */ new Map();
+    for (const rItem of removedMap.values()) {
+      const arr = removedByItemId.get(rItem.id) ?? [];
+      arr.push(rItem);
+      removedByItemId.set(rItem.id, arr);
+    }
+    for (const [cKey, cItem] of [...craftMap.entries()]) {
+      const matchingRemoved = removedByItemId.get(cItem.id);
+      if (!matchingRemoved?.length) continue;
+      const availRemoved = matchingRemoved.reduce((acc, x) => acc + x.count, 0);
+      const overlap = Math.min(cItem.count, availRemoved);
+      if (overlap <= 0) continue;
+      potentialCrossReuseCount += overlap;
+      if (confirmReuseRemoved) {
+        cItem.count -= overlap;
+        cItem.sources.push({
+          nodeId: "",
+          stepName: "\u6362\u4E0B\u90E8\u4EF6\u62B5\u6263",
+          recipeId: "",
+          machineDelta: 0,
+          count: -overlap,
+          note: "\u5DF2\u786E\u8BA4\u8DE8\u5DE5\u5E8F\u590D\u7528\u62B5\u6263"
+        });
+        if (cItem.count <= 0) craftMap.delete(cKey);
+        let remToDeduct = overlap;
+        for (const rEntry of matchingRemoved) {
+          const take = Math.min(rEntry.count, remToDeduct);
+          rEntry.count -= take;
+          remToDeduct -= take;
+        }
+        pushEntry(reuseMap, cItem.category, cItem.id, overlap, {
+          nodeId: "",
+          stepName: "\u8DE8\u5DE5\u5E8F\u6362\u4E0B\u590D\u7528",
+          recipeId: "",
+          machineDelta: 0,
+          count: overlap,
+          note: "\u5DF2\u786E\u8BA4\u590D\u7528\u62B5\u6263"
+        });
+      }
+    }
+    for (const [rk, rv] of [...removedMap.entries()]) {
+      if (rv.count <= 0) removedMap.delete(rk);
+    }
+    const finalizeList = (map) => {
+      const list = [...map.values()].filter((x) => x.count > 0);
+      for (const item of list) {
+        item.traceText = item.sources.map(
+          (s) => s.count < 0 ? `${s.stepName} (${s.count})` : `${s.stepName} +${s.count}${s.note ? ` [${s.note}]` : ""}`
+        ).join("\u3001");
+      }
+      list.sort(
+        (a, b) => (CAT_ORDER[a.category] ?? 9) - (CAT_ORDER[b.category] ?? 9) || b.count - a.count || (a.id < b.id ? -1 : 1)
+      );
+      return list;
+    };
+    const partsToCraft = finalizeList(craftMap);
+    const partsReusable = finalizeList(reuseMap);
+    const partsRemoved = finalizeList(removedMap);
+    const fullItems = finalizeList(fullMap);
+    const missingSteps = Object.values(missingWarnings);
+    if (missingSteps.length > 0) {
+      uncoveredNotes.push(
+        `\u6709 ${missingSteps.length} \u9053\u591A\u65B9\u5757\u5DE5\u5E8F\u5C1A\u672A\u5B8C\u6574\u914D\u7F6E\u4ED3\u5BA4\uFF08\u53EF\u5728\u6E05\u5355\u9875\u70B9\u51FB\u300C\u4E00\u952E\u8865\u5168\u9ED8\u8BA4\u4ED3\u5BA4\u4E0E\u7EBF\u5708\u300D\u81EA\u52A8\u8865\u9F50\uFF09\u3002`
+      );
+    }
+    const countDistinctItemIds = (items) => new Set(items.map((x) => x.id)).size;
+    const countTotalPieces = (items) => items.reduce((a, x) => a + x.count, 0);
+    return {
+      incremental: {
+        partsToCraft,
+        partsReusable,
+        partsRemoved,
+        potentialCrossReuseCount,
+        confirmReuseRemoved,
+        orderItemTypes: countDistinctItemIds(partsToCraft),
+        orderTotalPieces: countTotalPieces(partsToCraft),
+        uncoveredNotes
+      },
+      full: {
+        items: fullItems,
+        orderItemTypes: countDistinctItemIds(fullItems),
+        orderTotalPieces: countTotalPieces(fullItems),
+        uncoveredNotes
+      },
+      missingWarnings
+    };
+  }
+  function collectEffectiveOutputTargets(plan, overrideOutputTargets) {
+    const out = /* @__PURE__ */ new Map();
+    const add = (k, v) => {
+      if (v > 0) out.set(k, (out.get(k) ?? 0) + v);
+    };
+    const srcTargets = overrideOutputTargets ?? (plan.targets ?? []).filter((t) => t.mode === "output");
+    for (const t of srcTargets) {
+      if (t.mode === "output") add(t.key, t.ratePerSec);
+    }
+    for (const n of plan.nodes) {
+      if (n.data.nodeType === "utility" && n.data.utilityKind === "target" && n.data.resourceKind !== "power") {
+        add(resourceKey(n.data.resourceKind, n.data.resourceId), n.data.ratePerSec);
+      }
+    }
+    return out;
+  }
+  function mergeTargetsWithOutputOverrides(planTargets, overrideOutputs) {
+    if (!overrideOutputs) return planTargets;
+    const inputs = (planTargets ?? []).filter((t) => t.mode === "input");
+    return [...inputs, ...overrideOutputs.filter((t) => t.mode === "output" && t.ratePerSec > 0)];
+  }
+  function evaluateTargetsUnderBuiltCaps(planWithBuilt, outputTargetsMap, ctx) {
+    const capSolve = solveProductionPlan({ ...planWithBuilt, solveMode: "capacity" }, ctx);
+    const verified = capSolve.status !== "infeasible" && capSolve.status !== "unbounded" && capSolve.status !== "empty";
+    const maxByTarget = /* @__PURE__ */ new Map();
+    const deficitByTarget = /* @__PURE__ */ new Map();
+    const metByTarget = /* @__PURE__ */ new Map();
+    if (outputTargetsMap.size === 0) {
+      for (const po of capSolve.capacity?.primaryOutputs ?? []) {
+        maxByTarget.set(po.key, po.ratePerSec);
+        deficitByTarget.set(po.key, 0);
+        metByTarget.set(po.key, verified);
+      }
+      return {
+        capSolve,
+        cappedBalanceSolve: null,
+        maxByTarget,
+        deficitByTarget,
+        metByTarget,
+        allMet: verified && (capSolve.capacity?.primaryOutputs.length ?? 0) > 0,
+        verified
+      };
+    }
+    let cappedBalanceSolve = null;
+    const capScale = capSolve.capacity?.maxScale ?? 0;
+    if (outputTargetsMap.size === 1 || !verified || capScale >= 1 - 1e-6) {
+      for (const [k, tRate] of outputTargetsMap) {
+        const po = capSolve.capacity?.primaryOutputs.find((x) => x.key === k);
+        const resRow = capSolve.resources.find((x) => x.key === k);
+        const net = verified ? Math.max(0, po?.ratePerSec ?? resRow?.netPerSec ?? 0) : 0;
+        const def = Math.max(0, tRate - net);
+        const tol = Math.max(1e-8, tRate * 1e-6);
+        maxByTarget.set(k, net);
+        deficitByTarget.set(k, def <= tol ? 0 : def);
+        metByTarget.set(k, verified && def <= tol);
+      }
+    } else {
+      cappedBalanceSolve = solveProductionPlan(
+        { ...planWithBuilt, solveMode: "balance" },
+        ctx,
+        { respectBuiltCaps: true }
+      );
+      const balOk = cappedBalanceSolve.status !== "infeasible" && cappedBalanceSolve.status !== "unbounded" && cappedBalanceSolve.status !== "empty";
+      for (const [k, tRate] of outputTargetsMap) {
+        const balRow = balOk ? cappedBalanceSolve.resources.find((x) => x.key === k) : void 0;
+        const po = capSolve.capacity?.primaryOutputs.find((x) => x.key === k);
+        let achieved = Math.max(0, balRow?.netPerSec ?? po?.ratePerSec ?? 0);
+        if (outputTargetsMap.size <= 8) {
+          const { kind, id } = parseResourceKey(k);
+          const singleInputs = (planWithBuilt.targets ?? []).filter((t) => t.mode === "input");
+          const singleCap = solveProductionPlan(
+            {
+              ...planWithBuilt,
+              solveMode: "capacity",
+              nodes: planWithBuilt.nodes.filter(
+                (n) => !(n.data.nodeType === "utility" && n.data.utilityKind === "target")
+              ),
+              targets: [...singleInputs, { key: k, resourceKind: kind, resourceId: id, ratePerSec: tRate, mode: "output" }]
+            },
+            ctx
+          );
+          if (singleCap.status === "optimal" || singleCap.status === "feasible") {
+            const singleMax = singleCap.capacity?.primaryOutputs[0]?.ratePerSec ?? 0;
+            if (achieved >= tRate - Math.max(1e-8, tRate * 1e-6)) {
+              achieved = Math.max(achieved, singleMax);
+            }
+          }
+        }
+        const def = Math.max(0, balRow ? tRate - Math.max(0, balRow.netPerSec) : tRate - achieved);
+        const tol = Math.max(1e-8, tRate * 1e-6);
+        maxByTarget.set(k, achieved);
+        deficitByTarget.set(k, def <= tol ? 0 : def);
+        metByTarget.set(k, balOk && def <= tol);
+      }
+    }
+    const allMet = verified && [...metByTarget.values()].every(Boolean);
+    return {
+      capSolve,
+      cappedBalanceSolve,
+      maxByTarget,
+      deficitByTarget,
+      metByTarget,
+      allMet,
+      verified
+    };
+  }
+  function buildUpgradedVoltageConfigs(cfg, machine, recipe, dataset, maxTier) {
+    const m = machineRules(machine);
+    const results = [];
+    if (fixedTier(m)) return results;
+    const curPhys = computeMachinePhysics(recipe, m, cfg);
+    if (!curPhys.valid) return results;
+    const hc = getHatchCatalog(dataset.catalog);
+    const curTier = cfg.voltageTier;
+    if (curTier <= maxTier) {
+      const curCount = Math.max(1, Math.min(2, cfg.hatchCount ?? cfg.energyHatchCount ?? 1));
+      const ampCandidates = m.multi ? [16, 64, ...laser(m) ? [256, 1024, 4096] : []] : [];
+      for (const perHatchAmps of ampCandidates) {
+        const isLaser = perHatchAmps >= 256;
+        const qty = isLaser ? 1 : curCount;
+        const totalAmps = perHatchAmps * qty;
+        if (totalAmps <= cfg.amps) continue;
+        const hatchOpt = isLaser ? hc.laser.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps) : hc.energy.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps);
+        if (!hatchOpt) continue;
+        const patch = isLaser ? {
+          voltageTier: curTier,
+          amps: totalAmps,
+          hatchCount: 1,
+          laserHatchId: hatchOpt.id,
+          laserHatchCount: 1,
+          laserLinked: { id: hatchOpt.id, count: 1 },
+          energyHatchId: m.id === "gtceu:qft" ? cfg.energyHatchId : null,
+          energyHatchCount: m.id === "gtceu:qft" ? cfg.energyHatchCount ?? 1 : 0,
+          energyLinked: m.id === "gtceu:qft" ? cfg.energyLinked : null
+        } : {
+          voltageTier: curTier,
+          amps: totalAmps,
+          hatchCount: qty,
+          energyHatchId: hatchOpt.id,
+          energyHatchCount: qty,
+          energyLinked: { id: hatchOpt.id, count: qty },
+          laserHatchId: null,
+          laserHatchCount: 0,
+          laserLinked: null
+        };
+        const testPhys = computeMachinePhysics(recipe, m, { ...cfg, ...patch });
+        if (testPhys.valid && testPhys.craftsPerSec > curPhys.craftsPerSec * (1 + EPS2)) {
+          results.push({
+            label: `\u6269\u5BB9\u4F9B\u7535\u81F3 ${getTierName(curTier)} ${formatAmpsBadge(totalAmps)}\uFF08${qty}\xD7${hatchOpt.name}\uFF09`,
+            condition: `\u4FDD\u6301 ${getTierName(curTier)} \u7535\u538B\u7B49\u7EA7\uFF0C\u5C06\u4F9B\u7535\u4ED3\u66F4\u6362\u4E3A ${qty}\xD7${hatchOpt.name} \u5E76\u63A5\u5165\u8DB3\u989D\u7535\u6D41`,
+            patch
+          });
+          break;
+        }
+      }
+    }
+    let prevSpeed = curPhys.craftsPerSec;
+    for (let nextTier = curTier + 1; nextTier <= Math.min(maxTier, curTier + 2); nextTier++) {
+      const curCount = Math.max(1, Math.min(2, cfg.hatchCount ?? cfg.energyHatchCount ?? 1));
+      const baseNext = {
+        ...cfg,
+        voltageTier: nextTier,
+        energyLinked: null,
+        laserLinked: null
+      };
+      const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext);
+      const patch = {
+        voltageTier: nextTier,
+        amps: cfg.amps,
+        hatchCount: curCount,
+        ...suggested,
+        // Preserve maintenance & coil count from existing config
+        maintenanceHatchId: cfg.maintenanceHatchId,
+        maintenanceHatchCount: cfg.maintenanceHatchCount,
+        coilCount: cfg.coilCount
+      };
+      if (patch.energyHatchId && (patch.energyHatchCount ?? 0) > 0) {
+        patch.energyLinked = { id: patch.energyHatchId, count: patch.energyHatchCount };
+        patch.laserLinked = null;
+      } else if (patch.laserHatchId && (patch.laserHatchCount ?? 0) > 0) {
+        patch.laserLinked = { id: patch.laserHatchId, count: patch.laserHatchCount };
+        patch.energyLinked = null;
+      }
+      const sup = linkedPower({ ...cfg, ...patch });
+      if (sup) {
+        patch.voltageTier = sup.tier;
+        patch.amps = sup.amps;
+        patch.hatchCount = sup.count;
+      }
+      const testPhys = computeMachinePhysics(recipe, m, { ...cfg, ...patch });
+      if (testPhys.valid && testPhys.craftsPerSec > prevSpeed * (1 + EPS2)) {
+        const hatchDesc = patch.laserHatchId && (patch.laserHatchCount ?? 0) > 0 ? `${patch.laserHatchCount}\xD7${dataset.getResourceName("item", patch.laserHatchId)}` : patch.energyHatchId && (patch.energyHatchCount ?? 0) > 0 ? `${patch.energyHatchCount}\xD7${dataset.getResourceName("item", patch.energyHatchId)}` : `${getTierName(nextTier)} \u4F9B\u7535`;
+        results.push({
+          label: `\u5347\u538B\u81F3 ${getTierName(nextTier)} ${formatAmpsBadge(patch.amps ?? cfg.amps)}`,
+          condition: `\u9700\u63D0\u4F9B ${getTierName(nextTier)} \u7535\u7F51\u4F9B\u7535\u5E76\u66F4\u6362\u5DF2\u5EFA\u8BBE\u5907\u7684\u4F9B\u7535\u4ED3\u4E3A ${hatchDesc}`,
+          patch
+        });
+        prevSpeed = testPhys.craftsPerSec;
+      }
+    }
+    return results;
+  }
+  function computeExpansionAnalysis(plan, dataset, draft = null, uiPrefs) {
+    if (!plan || !dataset) return null;
+    const isPreview = !!draft && draft.planId === plan.id;
+    const pendingBuild = !!plan.expansionMeta?.pendingBuild;
+    const planHasBuilt = plan.nodes.some(
+      (n) => n.data.nodeType === "machine" && (n.data.builtCount != null || n.data.installedBaseline != null || n.data.plannedCount != null)
+    );
+    if (!isPreview && !pendingBuild && !planHasBuilt) {
+      return null;
+    }
+    const ctx = {
+      recipesById: dataset.recipesById,
+      machinesById: dataset.machinesById,
+      getResourceName: (kind, id) => dataset.getResourceName(kind, id)
+    };
+    const operatingView = (isPreview ? draft?.operatingView : uiPrefs?.operatingView) ?? "target";
+    const candidateFilter = (isPreview ? draft?.candidateFilter : uiPrefs?.candidateFilter) ?? "balanced";
+    const confirmReuseRemoved = (isPreview ? draft?.confirmReuseRemoved : plan.expansionMeta?.confirmReuseRemoved) ?? false;
+    const effectiveTargets = isPreview ? mergeTargetsWithOutputOverrides(plan.targets ?? [], draft.targets) : plan.targets ?? [];
+    const outputTargetsMap = collectEffectiveOutputTargets(plan, isPreview ? draft.targets : void 0);
+    const machineNodes = plan.nodes.filter(
+      (n) => n.data.nodeType === "machine"
+    );
+    const unknownBuiltNodeIds = [];
+    const installedNodes = plan.nodes.map((n) => {
+      if (n.data.nodeType !== "machine") return n;
+      const rawBuilt = isPreview && Object.prototype.hasOwnProperty.call(draft.builtOverrides, n.id) ? draft.builtOverrides[n.id] : n.data.builtCount ?? null;
+      if (rawBuilt == null) unknownBuiltNodeIds.push(n.id);
+      const baseCfg = n.data.installedBaseline ? applyBaselineToConfig(n.data, n.data.installedBaseline) : n.data;
+      return {
+        ...n,
+        data: {
+          ...baseCfg,
+          builtCount: rawBuilt,
+          installedBaseline: null,
+          plannedCount: null
+        }
+      };
+    });
+    const installedPlanForTargetBalance = {
+      ...plan,
+      solveMode: "balance",
+      targets: effectiveTargets,
+      nodes: installedNodes
+    };
+    const baselineBalanceSolve = solveProductionPlan(installedPlanForTargetBalance, ctx);
+    const currentEval = evaluateTargetsUnderBuiltCaps(
+      { ...installedPlanForTargetBalance, solveMode: "capacity" },
+      outputTargetsMap,
+      ctx
+    );
+    const currentCapSolve = currentEval.capSolve;
+    const stepLabelOf = (nodeId, cfg, idx) => {
+      const baseName = cfg.customLabel || dataset.machinesById.get(cfg.machineId)?.n || cfg.machineId;
+      const sameMachineCount = machineNodes.filter((x) => x.data.machineId === cfg.machineId).length;
+      if (!cfg.customLabel && sameMachineCount > 1) {
+        const rShort = cfg.recipeId.includes("/") ? cfg.recipeId.slice(cfg.recipeId.lastIndexOf("/") + 1) : cfg.recipeId;
+        return `${baseName} (#${idx + 1} ${rShort})`;
+      }
+      return baseName;
+    };
+    const stepNamesById = /* @__PURE__ */ new Map();
+    machineNodes.forEach((n, idx) => {
+      const instNode = installedNodes.find((x) => x.id === n.id);
+      const cfg = instNode?.data ?? n.data;
+      stepNamesById.set(n.id, stepLabelOf(n.id, cfg, idx));
+    });
+    const externalShortfalls = [];
+    const hasCappedInputs = effectiveTargets.some((t) => t.mode === "input") || plan.nodes.some((n) => n.data.nodeType === "utility" && n.data.utilityKind === "source");
+    if (hasCappedInputs && outputTargetsMap.size > 0) {
+      const uncappedTargets = effectiveTargets.filter((t) => t.mode !== "input");
+      const uncappedNodes = installedPlanForTargetBalance.nodes.map(
+        (n) => n.data.nodeType === "utility" && n.data.utilityKind === "source" ? { ...n, data: { ...n.data, ratePerSec: 1e15 } } : n
+      );
+      const refBal = solveProductionPlan(
+        { ...installedPlanForTargetBalance, targets: uncappedTargets, nodes: uncappedNodes, solveMode: "balance" },
+        ctx
+      );
+      const capByKey = /* @__PURE__ */ new Map();
+      for (const t of effectiveTargets) {
+        if (t.mode === "input") capByKey.set(t.key, (capByKey.get(t.key) ?? 0) + t.ratePerSec);
+      }
+      for (const n of plan.nodes) {
+        if (n.data.nodeType === "utility" && n.data.utilityKind === "source" && n.data.resourceKind !== "power") {
+          const k = resourceKey(n.data.resourceKind, n.data.resourceId);
+          capByKey.set(k, (capByKey.get(k) ?? 0) + n.data.ratePerSec);
+        }
+      }
+      for (const [k, capVal] of capByKey) {
+        const rRow = refBal.resources.find((r) => r.key === k);
+        const reqImport = rRow?.imported ?? Math.max(0, -(rRow?.netPerSec ?? 0));
+        const tol = Math.max(1e-7, capVal * 1e-6);
+        if (reqImport > capVal + tol) {
+          const { kind, id } = parseResourceKey(k);
+          externalShortfalls.push({
+            key: k,
+            resourceKind: kind,
+            resourceId: id,
+            name: dataset.getResourceName(kind, id),
+            currentCap: capVal,
+            requiredRate: reqImport,
+            shortfall: reqImport - capVal
+          });
+        }
+      }
+    }
+    const lockConflicts = [];
+    const pinnedMachineNodes = installedNodes.filter(
+      (n) => n.data.nodeType === "machine" && n.data.pinnedCount != null
+    );
+    for (const pn of pinnedMachineNodes) {
+      const pin = pn.data.pinnedCount;
+      const built = pn.data.builtCount;
+      const sName = stepNamesById.get(pn.id) ?? pn.id;
+      if (built != null && built < pin - EPS2) {
+        lockConflicts.push({
+          nodeId: pn.id,
+          stepName: sName,
+          pinnedCount: pin,
+          builtCount: built,
+          reason: `\u5DF2\u9501\u5B9A\u6EE1\u8F7D \xD7${formatNumber(pin)} \u53F0\uFF0C\u4F46\u5F53\u524D\u5DF2\u5EFA\u4EC5 ${formatNumber(built)} \u53F0\uFF08\u7B49\u5F0F\u7EA6\u675F\u4E0E\u5F53\u524D\u5DF2\u5EFA\u4E0A\u9650\u51B2\u7A81\uFF0C\u9700\u8865\u5EFA\u6216\u7531\u73A9\u5BB6\u89E3\u9501\uFF09`
+        });
+      }
+    }
+    if (pinnedMachineNodes.length > 0) {
+      const balHasDeficit = baselineBalanceSolve.resources.some(
+        (r) => r.targetRate != null && (r.deficit ?? 0) > Math.max(1e-8, r.targetRate * 1e-6)
+      );
+      if (baselineBalanceSolve.status === "infeasible" || balHasDeficit) {
+        for (const pn of pinnedMachineNodes) {
+          if (lockConflicts.some((c) => c.nodeId === pn.id)) continue;
+          const unpinnedNodes = installedPlanForTargetBalance.nodes.map(
+            (n) => n.id === pn.id && n.data.nodeType === "machine" ? { ...n, data: { ...n.data, pinnedCount: null } } : n
+          );
+          const testSolve = solveProductionPlan(
+            { ...installedPlanForTargetBalance, nodes: unpinnedNodes, solveMode: "balance" },
+            ctx
+          );
+          const prevTotalDef = baselineBalanceSolve.resources.reduce((a, r) => a + (r.deficit ?? 0), 0);
+          const nextTotalDef = testSolve.resources.reduce((a, r) => a + (r.deficit ?? 0), 0);
+          if (baselineBalanceSolve.status === "infeasible" && testSolve.status !== "infeasible" || balHasDeficit && nextTotalDef < prevTotalDef - 1e-5) {
+            lockConflicts.push({
+              nodeId: pn.id,
+              stepName: stepNamesById.get(pn.id) ?? pn.id,
+              pinnedCount: pn.data.pinnedCount,
+              builtCount: pn.data.builtCount ?? null,
+              reason: baselineBalanceSolve.status === "infeasible" ? `\u5DE5\u5E8F\u9501\u5B9A\u6EE1\u8F7D \xD7${formatNumber(pn.data.pinnedCount)} \u53F0\u4E0E\u5176\u4ED6\u9501\u5B9A/\u81EA\u4EA7\u7269\u6599\u5B88\u6052\u51B2\u7A81\uFF0C\u8BF7\u5B9A\u4F4D\u5361\u7247\u5E76\u51B3\u5B9A\u662F\u5426\u89E3\u9501` : `\u5DE5\u5E8F\u9501\u5B9A\u6EE1\u8F7D \xD7${formatNumber(pn.data.pinnedCount)} \u53F0\u9650\u5236\u4E86\u6574\u7EBF\u4EA7\u91CF\u4E0A\u9650\uFF0C\u5BFC\u81F4\u65B0\u76EE\u6807\u65E0\u6CD5\u8FBE\u6210\uFF0C\u662F\u5426\u89E3\u9501\u7531\u73A9\u5BB6\u51B3\u5B9A`
+            });
+          }
+        }
+        if (baselineBalanceSolve.status === "infeasible" && lockConflicts.length === 0) {
+          const allUnpinned = installedPlanForTargetBalance.nodes.map(
+            (n) => n.data.nodeType === "machine" ? { ...n, data: { ...n.data, pinnedCount: null } } : n
+          );
+          const testAll = solveProductionPlan(
+            { ...installedPlanForTargetBalance, nodes: allUnpinned, solveMode: "balance" },
+            ctx
+          );
+          if (testAll.status !== "infeasible") {
+            for (const pn of pinnedMachineNodes) {
+              lockConflicts.push({
+                nodeId: pn.id,
+                stepName: stepNamesById.get(pn.id) ?? pn.id,
+                pinnedCount: pn.data.pinnedCount,
+                builtCount: pn.data.builtCount ?? null,
+                reason: `\u591A\u5F20\u9501\u5B9A\u5361\u7247\uFF08\u542B\u672C\u5DE5\u5E8F \xD7${formatNumber(pn.data.pinnedCount)} \u53F0\uFF09\u7684\u6EE1\u8F7D\u901F\u7387\u4E92\u4E0D\u517C\u5BB9\uFF0C\u8BF7\u7531\u73A9\u5BB6\u51B3\u5B9A\u89E3\u9501\u54EA\u5F20\u5361\u7247`
+              });
+            }
+          }
+        }
+      }
+    }
+    const primaryTargetKey = [...outputTargetsMap.keys()][0] ?? currentCapSolve.capacity?.primaryOutputs[0]?.key ?? "";
+    const getPrimaryMax = (ev) => primaryTargetKey ? ev.maxByTarget.get(primaryTargetKey) ?? 0 : 0;
+    const getTotalDeficit = (ev) => [...ev.deficitByTarget.values()].reduce((a, b) => a + b, 0);
+    const curPrimaryMax = getPrimaryMax(currentEval);
+    const curTotalDef = getTotalDeficit(currentEval);
+    const trialRanking = [];
+    const comboTrials = [];
+    const runTrialIncrement = (incNodeIds, isCombo) => {
+      const incSet = new Set(incNodeIds);
+      const trialNodes = installedNodes.map((n) => {
+        if (n.data.nodeType !== "machine" || !incSet.has(n.id)) return n;
+        if (n.data.builtCount == null || n.data.pinnedCount != null) return null;
+        return { ...n, data: { ...n.data, builtCount: n.data.builtCount + 1 } };
+      });
+      if (trialNodes.some((x) => x === null)) return null;
+      const ev = evaluateTargetsUnderBuiltCaps(
+        { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: "capacity" },
+        outputTargetsMap,
+        ctx
+      );
+      if (!ev.verified) return null;
+      const afterMax = getPrimaryMax(ev);
+      const afterDef = getTotalDeficit(ev);
+      const gain = afterMax - curPrimaryMax;
+      const defRed = Math.max(0, curTotalDef - afterDef);
+      const names = incNodeIds.map((id) => stepNamesById.get(id) ?? id);
+      return {
+        nodeIds: incNodeIds,
+        stepNames: names,
+        addedMachines: incNodeIds.length,
+        isCombo,
+        label: isCombo ? `\u7EC4\u5408\u6269\u5EFA\uFF1A${names.map((x) => `${x}+1`).join("\u3001")}` : `${names[0]} +1 \u53F0`,
+        beforeMaxRate: curPrimaryMax,
+        afterMaxRate: afterMax,
+        gainPerSec: Math.abs(gain) <= 1e-7 ? 0 : gain,
+        deficitReduction: defRed <= 1e-7 ? 0 : defRed,
+        remainingDeficit: primaryTargetKey ? ev.deficitByTarget.get(primaryTargetKey) ?? afterDef : afterDef,
+        meetsAllTargets: ev.allMet,
+        nextBottlenecks: ev.capSolve.capacity?.bottlenecks ?? []
+      };
+    };
+    if (currentEval.verified) {
+      const curBnIds = new Set(
+        (currentCapSolve.capacity?.bottlenecks ?? []).filter((b) => b.kind === "machine").map((b) => b.id)
+      );
+      for (const n of installedNodes) {
+        if (n.data.nodeType !== "machine") continue;
+        if (n.data.builtCount == null || n.data.pinnedCount != null) continue;
+        const sn = baselineBalanceSolve.nodes[n.id];
+        if (sn && !sn.physics.valid) continue;
+        const tr = runTrialIncrement([n.id], false);
+        if (tr) trialRanking.push(tr);
+      }
+      trialRanking.sort((a, b) => {
+        if (Math.abs(b.deficitReduction - a.deficitReduction) > 1e-6) {
+          return b.deficitReduction - a.deficitReduction;
+        }
+        if (Math.abs(b.gainPerSec - a.gainPerSec) > 1e-6) {
+          return b.gainPerSec - a.gainPerSec;
+        }
+        const aBn = curBnIds.has(a.nodeIds[0]) ? 1 : 0;
+        const bBn = curBnIds.has(b.nodeIds[0]) ? 1 : 0;
+        if (bBn !== aBn) return bBn - aBn;
+        return 0;
+      });
+      const bestSingleGain = trialRanking[0] ? Math.max(trialRanking[0].gainPerSec, trialRanking[0].deficitReduction) : 0;
+      if (!currentEval.allMet && bestSingleGain <= 1e-6) {
+        const candidateBnIds = installedNodes.filter(
+          (n) => n.data.nodeType === "machine" && n.data.builtCount != null && n.data.pinnedCount == null && (curBnIds.has(n.id) || (currentCapSolve.nodes[n.id]?.utilization ?? 0) >= 0.9999)
+        ).map((n) => n.id);
+        for (let i = 0; i < Math.min(candidateBnIds.length, 8); i++) {
+          for (let j = i + 1; j < Math.min(candidateBnIds.length, 8); j++) {
+            const combo = runTrialIncrement([candidateBnIds[i], candidateBnIds[j]], true);
+            if (combo && (combo.gainPerSec > 1e-6 || combo.deficitReduction > 1e-6)) {
+              comboTrials.push(combo);
+            }
+          }
+        }
+        if (comboTrials.length === 0 && candidateBnIds.length > 2) {
+          const allCombo = runTrialIncrement(candidateBnIds, true);
+          if (allCombo && (allCombo.gainPerSec > 1e-6 || allCombo.deficitReduction > 1e-6)) {
+            comboTrials.push(allCombo);
+          }
+        }
+        comboTrials.sort(
+          (a, b) => b.deficitReduction / b.addedMachines - a.deficitReduction / a.addedMachines || b.gainPerSec - a.gainPerSec
+        );
+      }
+    }
+    const hasActiveInputBottleneck = (currentCapSolve.capacity?.bottlenecks ?? []).some(
+      (b) => b.kind === "input"
+    );
+    const anyPositiveMachineTrial = trialRanking.some((t) => t.gainPerSec > 1e-6 || t.deficitReduction > 1e-6) || comboTrials.length > 0;
+    const blockedByExternalSupply = !currentEval.allMet && !anyPositiveMachineTrial && (hasActiveInputBottleneck || externalShortfalls.length > 0);
+    const recommendedSequence = [];
+    if (currentEval.verified && !currentEval.allMet && !blockedByExternalSupply) {
+      const workCounts = /* @__PURE__ */ new Map();
+      for (const n of installedNodes) {
+        if (n.data.nodeType === "machine" && n.data.builtCount != null) {
+          workCounts.set(n.id, n.data.builtCount);
+        }
+      }
+      let workEval = currentEval;
+      for (let stepNum = 1; stepNum <= 24 && !workEval.allMet; stepNum++) {
+        const workMax = getPrimaryMax(workEval);
+        const workDef = getTotalDeficit(workEval);
+        let bestIds = null;
+        let bestEv = null;
+        let bestScore = 0;
+        let bestIsCombo = false;
+        for (const n of installedNodes) {
+          if (n.data.nodeType !== "machine" || n.data.pinnedCount != null) continue;
+          const curC = workCounts.get(n.id);
+          if (curC == null) continue;
+          const trialNodes = installedNodes.map(
+            (x) => x.data.nodeType === "machine" ? {
+              ...x,
+              data: {
+                ...x.data,
+                builtCount: workCounts.has(x.id) ? workCounts.get(x.id) + (x.id === n.id ? 1 : 0) : null
+              }
+            } : x
+          );
+          const ev = evaluateTargetsUnderBuiltCaps(
+            { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: "capacity" },
+            outputTargetsMap,
+            ctx
+          );
+          if (!ev.verified) continue;
+          const defRed = Math.max(0, workDef - getTotalDeficit(ev));
+          const gain = Math.max(0, getPrimaryMax(ev) - workMax);
+          const needMore = curC < (baselineBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0) ? 1e-4 : 0;
+          const score = (outputTargetsMap.size > 1 ? defRed : gain) + needMore;
+          if ((defRed > 1e-6 || gain > 1e-6) && score > bestScore) {
+            bestScore = score;
+            bestIds = [n.id];
+            bestEv = ev;
+            bestIsCombo = false;
+          }
+        }
+        if (!bestIds) {
+          const wBns = (workEval.capSolve.capacity?.bottlenecks ?? []).filter((b) => b.kind === "machine").map((b) => b.id).filter((id) => {
+            const nd = installedNodes.find((x) => x.id === id);
+            return nd?.data.nodeType === "machine" && nd.data.pinnedCount == null;
+          });
+          const combosToTry = [];
+          for (let i = 0; i < Math.min(wBns.length, 6); i++) {
+            for (let j = i + 1; j < Math.min(wBns.length, 6); j++) {
+              combosToTry.push([wBns[i], wBns[j]]);
+            }
+          }
+          if (wBns.length > 2) combosToTry.push(wBns);
+          for (const cIds of combosToTry) {
+            const cSet = new Set(cIds);
+            const trialNodes = installedNodes.map(
+              (x) => x.data.nodeType === "machine" ? {
+                ...x,
+                data: {
+                  ...x.data,
+                  builtCount: workCounts.has(x.id) ? workCounts.get(x.id) + (cSet.has(x.id) ? 1 : 0) : null
+                }
+              } : x
+            );
+            const ev = evaluateTargetsUnderBuiltCaps(
+              { ...installedPlanForTargetBalance, nodes: trialNodes, solveMode: "capacity" },
+              outputTargetsMap,
+              ctx
+            );
+            if (!ev.verified) continue;
+            const defRed = Math.max(0, workDef - getTotalDeficit(ev));
+            const gain = Math.max(0, getPrimaryMax(ev) - workMax);
+            const score = (outputTargetsMap.size > 1 ? defRed : gain) / cIds.length;
+            if ((defRed > 1e-6 || gain > 1e-6) && score > bestScore) {
+              bestScore = score;
+              bestIds = cIds;
+              bestEv = ev;
+              bestIsCombo = true;
+            }
+          }
+        }
+        if (!bestIds || !bestEv) break;
+        const fromCounts = bestIds.map((id) => workCounts.get(id) ?? 0);
+        const toCounts = fromCounts.map((c) => c + 1);
+        bestIds.forEach((id, idx) => workCounts.set(id, toCounts[idx]));
+        const afterMax = getPrimaryMax(bestEv);
+        const remDef = primaryTargetKey ? bestEv.deficitByTarget.get(primaryTargetKey) ?? getTotalDeficit(bestEv) : getTotalDeficit(bestEv);
+        recommendedSequence.push({
+          stepNumber: stepNum,
+          nodeIds: bestIds,
+          stepNames: bestIds.map((id) => stepNamesById.get(id) ?? id),
+          fromCounts,
+          toCounts,
+          addedMachines: bestIds.length,
+          isCombo: bestIsCombo,
+          beforeMaxRate: workMax,
+          afterMaxRate: afterMax,
+          gainPerSec: afterMax - workMax,
+          remainingDeficit: remDef,
+          meetsAllTargets: bestEv.allMet,
+          nextBottlenecks: bestEv.capSolve.capacity?.bottlenecks ?? [],
+          note: bestEv.allMet ? "\u5DF2\u8FBE\u6807\uFF0C\u540E\u7EED\u74F6\u9888\u65E0\u9700\u52A0\u5165\u672C\u6B21\u8BA2\u5355" : void 0
+        });
+        workEval = bestEv;
+      }
+    }
+    const curMachineBns = (currentCapSolve.capacity?.bottlenecks ?? []).filter(
+      (b) => b.kind === "machine"
+    );
+    let focusNodeId = (isPreview ? draft?.focusNodeId : uiPrefs?.focusNodeId) ?? null;
+    if (!focusNodeId || !machineNodes.some((n) => n.id === focusNodeId)) {
+      focusNodeId = curMachineBns[0]?.id ?? trialRanking.find((t) => t.gainPerSec > 0)?.nodeIds[0] ?? machineNodes.find((n) => {
+        const inst = installedNodes.find((x) => x.id === n.id)?.data;
+        const req = baselineBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
+        return inst?.builtCount != null && req > inst.builtCount;
+      })?.id ?? machineNodes[0]?.id ?? null;
+    }
+    const focusStepName = focusNodeId ? stepNamesById.get(focusNodeId) ?? focusNodeId : "";
+    const curOperatingEUt = currentCapSolve.totalEUtConsumed;
+    const curPeakEUt = currentCapSolve.peakEUt;
+    const curInputsByKey = /* @__PURE__ */ new Map();
+    for (const r of currentCapSolve.netInputs) {
+      curInputsByKey.set(r.key, Math.abs(r.netPerSec));
+    }
+    const makeCandidate = (id, kind, kindLabel, nodeId, stepName, title, requiredCondition, nodeConfigPatches, explicitCounts) => {
+      const candNodesForBal = installedNodes.map((n) => {
+        if (n.data.nodeType !== "machine") return n;
+        const p = nodeConfigPatches[n.id];
+        return p ? { ...n, data: { ...n.data, ...p } } : n;
+      });
+      const candBal = solveProductionPlan(
+        { ...installedPlanForTargetBalance, nodes: candNodesForBal, solveMode: "balance" },
+        ctx
+      );
+      const expandedCounts = {};
+      let addedMachinesCount = 0;
+      const candNodesWithCaps = candNodesForBal.map((n) => {
+        if (n.data.nodeType !== "machine") return n;
+        const instNode = installedNodes.find((x) => x.id === n.id);
+        const built = instNode.data.builtCount;
+        let expCount;
+        if (explicitCounts && Object.prototype.hasOwnProperty.call(explicitCounts, n.id)) {
+          expCount = explicitCounts[n.id];
+        } else if (kind === "full_balance") {
+          const req = candBal.nodes[n.id]?.ceilMachineCount ?? 0;
+          expCount = built != null ? built + Math.max(0, req - built) : req;
+        } else {
+          expCount = built ?? (candBal.nodes[n.id]?.ceilMachineCount ?? 0);
+        }
+        expandedCounts[n.id] = expCount;
+        if (built != null) addedMachinesCount += Math.max(0, expCount - built);
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            builtCount: built == null && kind !== "full_balance" ? null : expCount
+          }
+        };
+      });
+      const ev = evaluateTargetsUnderBuiltCaps(
+        { ...installedPlanForTargetBalance, nodes: candNodesWithCaps, solveMode: "capacity" },
+        outputTargetsMap,
+        ctx
+      );
+      const opSolve = ev.allMet ? solveProductionPlan(
+        { ...installedPlanForTargetBalance, nodes: candNodesWithCaps, solveMode: "balance" },
+        ctx,
+        { respectBuiltCaps: true }
+      ) : ev.cappedBalanceSolve ?? ev.capSolve;
+      const operatingEUt = opSolve.totalEUtConsumed;
+      const peakEUt = ev.capSolve.peakEUt;
+      const inputChanges = [];
+      const seenInKeys = /* @__PURE__ */ new Set([
+        ...curInputsByKey.keys(),
+        ...opSolve.netInputs.map((r) => r.key)
+      ]);
+      for (const ik of seenInKeys) {
+        const beforeR = curInputsByKey.get(ik) ?? 0;
+        const afterRow = opSolve.netInputs.find((r) => r.key === ik);
+        const afterR = afterRow ? Math.abs(afterRow.netPerSec) : 0;
+        if (Math.abs(afterR - beforeR) > Math.max(1e-6, beforeR * 1e-5)) {
+          const { kind: rk, id: rid } = parseResourceKey(ik);
+          inputChanges.push({
+            key: ik,
+            name: dataset.getResourceName(rk, rid),
+            resourceKind: rk,
+            beforeRate: beforeR,
+            afterRate: afterR,
+            deltaRate: afterR - beforeR
+          });
+        }
+      }
+      const bomSteps = machineNodes.map((origN) => {
+        const inst = installedNodes.find((x) => x.id === origN.id).data;
+        const cand = candNodesForBal.find((x) => x.id === origN.id).data;
+        return {
+          nodeId: origN.id,
+          stepName: stepNamesById.get(origN.id) ?? origN.id,
+          recipeId: cand.recipeId,
+          oldCount: inst.builtCount ?? 0,
+          newCount: expandedCounts[origN.id] ?? 0,
+          oldCfg: inst,
+          newCfg: cand
+        };
+      });
+      const bomDiff = computeBomDiffAndFull(bomSteps, dataset, confirmReuseRemoved);
+      const afterMax = getPrimaryMax(ev);
+      const remDef = primaryTargetKey ? ev.deficitByTarget.get(primaryTargetKey) ?? getTotalDeficit(ev) : getTotalDeficit(ev);
+      return {
+        id,
+        kind,
+        kindLabel,
+        nodeId,
+        stepName,
+        title,
+        supported: true,
+        requiredCondition,
+        meetsAllTargets: ev.allMet,
+        postVerified: ev.verified,
+        beforeMaxRate: curPrimaryMax,
+        afterMaxRate: afterMax,
+        netGainPerSec: Math.abs(afterMax - curPrimaryMax) <= 1e-7 ? 0 : afterMax - curPrimaryMax,
+        remainingDeficit: remDef,
+        addedMachinesCount,
+        operatingEUt,
+        deltaOperatingEUt: operatingEUt - curOperatingEUt,
+        peakEUt,
+        deltaPeakEUt: peakEUt - curPeakEUt,
+        inputChanges,
+        partsToCraft: bomDiff.incremental.partsToCraft,
+        partsReusable: bomDiff.incremental.partsReusable,
+        partsRemoved: bomDiff.incremental.partsRemoved,
+        nextBottlenecks: ev.capSolve.capacity?.bottlenecks ?? [],
+        recommended: false,
+        nodeConfigPatches,
+        nodeExpandedCounts: expandedCounts
+      };
+    };
+    const makeUnsupported = (id, kind, kindLabel, nodeId, stepName, title, incompatibleReason) => ({
+      id,
+      kind,
+      kindLabel,
+      nodeId,
+      stepName,
+      title,
+      supported: false,
+      incompatibleReason,
+      requiredCondition: incompatibleReason,
+      meetsAllTargets: false,
+      postVerified: false,
+      beforeMaxRate: curPrimaryMax,
+      afterMaxRate: curPrimaryMax,
+      netGainPerSec: 0,
+      remainingDeficit: curTotalDef,
+      addedMachinesCount: 0,
+      operatingEUt: curOperatingEUt,
+      deltaOperatingEUt: 0,
+      peakEUt: curPeakEUt,
+      deltaPeakEUt: 0,
+      inputChanges: [],
+      partsToCraft: [],
+      partsReusable: [],
+      partsRemoved: [],
+      nextBottlenecks: [],
+      recommended: false
+    });
+    const supportedCandidates = [];
+    const unsupportedCandidates = [];
+    if (!isPreview && plan.nodes.some((n) => n.data.nodeType === "machine" && (n.data.installedBaseline != null || n.data.plannedCount != null))) {
+      const savedPatches = {};
+      const savedCounts = {};
+      for (const n of plan.nodes) {
+        if (n.data.nodeType !== "machine") continue;
+        if (n.data.installedBaseline) {
+          const { installedBaseline: _ib, builtCount: _bc, plannedCount: _pc, ...rest } = n.data;
+          savedPatches[n.id] = rest;
+        }
+        const req = solveProductionPlan({ ...plan, solveMode: "balance" }, ctx).nodes[n.id]?.ceilMachineCount ?? 0;
+        const b = n.data.builtCount ?? 0;
+        savedCounts[n.id] = n.data.plannedCount != null ? Math.max(b, n.data.plannedCount) : b + Math.max(0, req - b);
+      }
+      supportedCandidates.push(
+        makeCandidate(
+          "saved_plan",
+          "full_balance",
+          "\u5DF2\u9009\u6269\u5EFA\u65B9\u6848",
+          null,
+          "\u6574\u7EBF\u6269\u5EFA",
+          plan.expansionMeta?.selectedCandidateLabel || "\u5F53\u524D\u5DF2\u4FDD\u5B58\u6269\u5EFA\u65B9\u6848",
+          "\u6309\u53E6\u5B58\u7684\u6269\u5EFA\u65B9\u6848\u914D\u7F6E\u4E0E\u65B0\u589E\u53F0\u6570\u6267\u884C",
+          savedPatches,
+          savedCounts
+        )
+      );
+    }
+    supportedCandidates.push(
+      makeCandidate(
+        "full_balance",
+        "full_balance",
+        "\u6574\u7EBF\u914D\u5E73\u52A0\u673A",
+        null,
+        "\u6574\u7EBF\u914D\u5E73",
+        "\u6309\u76EE\u6807\u914D\u5E73\u8865\u9F50\u5168\u90E8\u7F3A\u53E3\u673A\u5668\uFF08\u4FDD\u7559\u539F\u673A\u914D\u7F6E\uFF09",
+        "\u65E0\u9700\u6539\u52A8\u73B0\u6709\u8BBE\u5907\u7535\u538B/\u5E76\u884C/\u7EBF\u5708\uFF0C\u4EC5\u65B0\u5EFA\u7F3A\u53E3\u673A\u5668\u53CA\u914D\u5957\u4ED3\u5BA4",
+        {}
+      )
+    );
+    if (focusNodeId) {
+      const focusInst = installedNodes.find((n) => n.id === focusNodeId);
+      if (focusInst && focusInst.data.nodeType === "machine") {
+        const cfg = focusInst.data;
+        const r = resolveInputs(dataset.recipesById.get(cfg.recipeId), cfg);
+        const rawM = dataset.machinesById.get(cfg.machineId);
+        const m = rawM ? machineRules(rawM) : void 0;
+        const curPhys = r && m ? computeMachinePhysics(r, m, cfg) : null;
+        const maxTier = plan.maxTier ?? 14;
+        const built = cfg.builtCount;
+        if (cfg.pinnedCount != null) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `add_machine:${focusNodeId}:locked`,
+              "add_machine",
+              "\u52A0\u673A\u5668",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} +1 \u53F0`,
+              `\u8BE5\u5DE5\u5E8F\u5DF2\u8BBE\u7F6E\u6EE1\u8F7D\u9501\u5B9A \xD7${formatNumber(cfg.pinnedCount)} \u53F0\uFF0C\u9700\u7531\u73A9\u5BB6\u5148\u89E3\u9501\u540E\u624D\u80FD\u589E\u52A0\u53F0\u6570`
+            )
+          );
+        } else if (built == null) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `add_machine:${focusNodeId}:unknown`,
+              "add_machine",
+              "\u52A0\u673A\u5668",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} +1 \u53F0`,
+              "\u8BE5\u5DE5\u5E8F\u5C1A\u672A\u586B\u5199\u5DF2\u5EFA\u53F0\u6570\uFF08\u7A7A\u503C\u672A\u77E5\uFF09\uFF0C\u8BF7\u5148\u586B\u5165\u5DF2\u5EFA\u53F0\u6570\u540E\u518D\u8BD5\u7B97\u5355\u6B65\u52A0\u673A"
+            )
+          );
+        } else {
+          const countsPlus1 = {};
+          for (const mn of installedNodes) {
+            if (mn.data.nodeType === "machine" && mn.data.builtCount != null) {
+              countsPlus1[mn.id] = mn.data.builtCount + (mn.id === focusNodeId ? 1 : 0);
+            }
+          }
+          supportedCandidates.push(
+            makeCandidate(
+              `step_add:${focusNodeId}:1`,
+              "add_machine",
+              "\u52A0\u673A\u5668",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u5355\u6B65 +1 \u53F0\uFF08${formatNumber(built)} \u2192 ${formatNumber(built + 1)} \u53F0\uFF09`,
+              `\u65B0\u589E 1 \u53F0 ${m?.n ?? cfg.machineId} \u53CA\u5176\u914D\u5957\u4ED3\u5BA4/\u7EBF\u5708\uFF0C\u5176\u4F59\u5DE5\u5E8F\u4FDD\u6301\u5F53\u524D\u5DF2\u5EFA\u53F0\u6570`,
+              {},
+              countsPlus1
+            )
+          );
+        }
+        if (!m || !r || !curPhys?.valid) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_voltage:${focusNodeId}:invalid`,
+              "upgrade_voltage",
+              "\u5347\u538B/\u6269\u5BB9\u4F9B\u7535",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u5347\u538B`,
+              curPhys?.error || "\u5F53\u524D\u8BBE\u5907\u914D\u65B9\u6216\u7269\u7406\u53C2\u6570\u65E0\u6548"
+            )
+          );
+        } else if (fixedTier(m)) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_voltage:${focusNodeId}:fixed`,
+              "upgrade_voltage",
+              "\u5347\u538B/\u6269\u5BB9\u4F9B\u7535",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u5347\u538B`,
+              `\u5355\u65B9\u5757\u6216\u56FA\u5B9A\u7B49\u7EA7\u673A\u578B\uFF08\u56FA\u5B9A ${getTierName(m.tier)}\uFF09\uFF0C\u4E0D\u652F\u6301\u539F\u4F4D\u5347\u538B\uFF0C\u9700\u66F4\u6362\u9AD8\u9636\u673A\u578B\u6216\u52A0\u673A\u5668`
+            )
+          );
+        } else if (built === 0) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_voltage:${focusNodeId}:zero`,
+              "upgrade_voltage",
+              "\u5347\u538B/\u6269\u5BB9\u4F9B\u7535",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u5347\u538B`,
+              "\u8BE5\u5DE5\u5E8F\u5F53\u524D\u5DF2\u5EFA 0 \u53F0\uFF08\u672A\u5EFA\uFF09\uFF0C\u65E0\u5DF2\u88C5\u8BBE\u5907\u53EF\u539F\u4F4D\u5347\u538B\uFF0C\u8BF7\u5148\u5EFA\u9020\u8BBE\u5907"
+            )
+          );
+        } else {
+          const voltOpts = buildUpgradedVoltageConfigs(cfg, m, r, dataset, maxTier);
+          if (voltOpts.length === 0) {
+            const reason = cfg.voltageTier >= 14 ? "\u5DF2\u8FBE\u6700\u9AD8\u7535\u538B\u7B49\u7EA7 MAX \u4E14\u5F53\u524D\u4F9B\u7535\u5DF2\u8DD1\u6EE1\u5355\u673A\u8017\u65F6/\u5E76\u884C\u4E0A\u9650" : cfg.voltageTier >= maxTier ? `\u5DF2\u8FBE\u672C\u65B9\u6848\u79D1\u6280\u4E0A\u9650 ${getTierName(maxTier)}\uFF08\u8C03\u9AD8\u65B9\u6848\u79D1\u6280\u4E0A\u9650\u540E\u53EF\u7EE7\u7EED\u5347\u538B\uFF09` : "\u5F53\u524D\u5355\u673A\u5DF2\u8FBE 1 tick \u6700\u77ED\u8017\u65F6\u4E14\u65E0\u4E9A\u523B\u5E76\u884C\u6216\u53D7\u5E76\u884C\u4ED3\u9650\u5236\uFF0C\u5355\u7EAF\u5347\u538B\u65E0\u6CD5\u63D0\u9AD8\u4EA7\u7387";
+            unsupportedCandidates.push(
+              makeUnsupported(
+                `upgrade_voltage:${focusNodeId}:maxed`,
+                "upgrade_voltage",
+                "\u5347\u538B/\u6269\u5BB9\u4F9B\u7535",
+                focusNodeId,
+                focusStepName,
+                `${focusStepName} \u5347\u538B`,
+                reason
+              )
+            );
+          } else {
+            voltOpts.forEach((vo, idx) => {
+              const cand = makeCandidate(
+                `upgrade_voltage:${focusNodeId}:${idx}`,
+                "upgrade_voltage",
+                "\u5347\u538B/\u6269\u5BB9\u4F9B\u7535",
+                focusNodeId,
+                focusStepName,
+                `${focusStepName} ${vo.label}`,
+                vo.condition,
+                { [focusNodeId]: vo.patch }
+              );
+              const redundant = supportedCandidates.some(
+                (prev) => prev.kind === "upgrade_voltage" && prev.nodeId === focusNodeId && prev.meetsAllTargets === cand.meetsAllTargets && Math.abs(prev.afterMaxRate - cand.afterMaxRate) <= 1e-4 && prev.operatingEUt <= cand.operatingEUt + 1
+              );
+              if (!redundant) supportedCandidates.push(cand);
+            });
+          }
+        }
+        if (!m || !r || !curPhys?.valid) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_parallel:${focusNodeId}:invalid`,
+              "upgrade_parallel",
+              "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u63D0\u9AD8\u5355\u673A\u5E76\u884C`,
+              "\u5F53\u524D\u8BBE\u5907\u914D\u7F6E\u65E0\u6548"
+            )
+          );
+        } else if (!m.multi || !m.supportsParallelHatch) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_parallel:${focusNodeId}:unsupported`,
+              "upgrade_parallel",
+              "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u63D0\u9AD8\u5355\u673A\u5E76\u884C`,
+              "\u8BE5\u673A\u578B\u4E0D\u652F\u6301\u5916\u63A5\u5E76\u884C\u63A7\u5236\u4ED3\uFF08\u5E76\u884C\u5EA6\u7531\u673A\u578B/\u7EBF\u5708/\u914D\u65B9\u56FA\u5B9A\uFF09"
+            )
+          );
+        } else if (built === 0) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_parallel:${focusNodeId}:zero`,
+              "upgrade_parallel",
+              "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u63D0\u9AD8\u5355\u673A\u5E76\u884C`,
+              "\u8BE5\u5DE5\u5E8F\u5F53\u524D\u5DF2\u5EFA 0 \u53F0\uFF08\u672A\u5EFA\uFF09\uFF0C\u65E0\u5DF2\u88C5\u8BBE\u5907\u53EF\u5347\u7EA7\u5E76\u884C\u4ED3"
+            )
+          );
+        } else {
+          const maxAllowedPar = maxParallel(maxTier);
+          const nextPresets = PARALLEL_PRESETS.filter(
+            (p) => p > cfg.parallelLimit && p <= maxAllowedPar
+          );
+          if (nextPresets.length === 0) {
+            unsupportedCandidates.push(
+              makeUnsupported(
+                `upgrade_parallel:${focusNodeId}:maxed`,
+                "upgrade_parallel",
+                "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+                focusNodeId,
+                focusStepName,
+                `${focusStepName} \u63D0\u9AD8\u5355\u673A\u5E76\u884C`,
+                `\u5355\u673A\u5E76\u884C\u4E0A\u9650\u5DF2\u8FBE\u5F53\u524D\u79D1\u6280\u4E0A\u9650\u5141\u8BB8\u7684\u6700\u5927\u503C\uFF08${cfg.parallelLimit}\uFF09`
+              )
+            );
+          } else {
+            let addedParCand = 0;
+            let lastParReason = "";
+            for (const nextPar of nextPresets) {
+              const testPhys = computeMachinePhysics(r, m, { ...cfg, parallelLimit: nextPar });
+              if (testPhys.valid && testPhys.craftsPerSec > curPhys.craftsPerSec * (1 + EPS2)) {
+                const phId = parallelHatch(nextPar);
+                const phName = phId ? dataset.getResourceName("item", phId) : `\u5E76\u884C ${nextPar}`;
+                supportedCandidates.push(
+                  makeCandidate(
+                    `upgrade_parallel:${focusNodeId}:${nextPar}`,
+                    "upgrade_parallel",
+                    "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+                    focusNodeId,
+                    focusStepName,
+                    `${focusStepName} \u5E76\u884C\u4E0A\u9650 ${cfg.parallelLimit} \u2192 ${nextPar}\uFF08${phName}\uFF09`,
+                    `\u9700\u4E3A\u5DF2\u5EFA\u8BBE\u5907\u66F4\u6362\u4E3A ${phName}\uFF0C\u5E76\u786E\u4FDD\u8F93\u5165/\u8F93\u51FA\u4ED3\u5355\u6279\u5BB9\u91CF\u8DB3\u4EE5\u5BB9\u7EB3 ${testPhys.totalParallel} \u5E76\u884C\u541E\u5410`,
+                    { [focusNodeId]: { parallelLimit: nextPar } }
+                  )
+                );
+                addedParCand++;
+                if (addedParCand >= 2) break;
+              } else {
+                if ((cfg.availableCrafts ?? 0) > 0 && cfg.availableCrafts <= cfg.parallelLimit) {
+                  lastParReason = `\u53D7\u300C\u6BCF\u6279\u53EF\u7528\u914D\u65B9\u5957\u6570\u300D\uFF08${cfg.availableCrafts} \u5957\uFF09\u9650\u5236\uFF0C\u9700\u5148\u653E\u5BBD\u6BCF\u6279\u5957\u6570\u9650\u5236`;
+                } else {
+                  lastParReason = `\u5F53\u524D\u4F9B\u7535\u9884\u7B97\uFF08${getTierName(cfg.voltageTier)} ${formatAmpsBadge(cfg.amps)}\uFF09\u4EC5\u591F\u9A71\u52A8 ${curPhys.hatchParallel} \u8DEF\u5E76\u884C\uFF08\u672A\u8DD1\u6EE1\u73B0\u6709\u4E0A\u9650 ${cfg.parallelLimit}\uFF09\uFF0C\u5355\u6362\u66F4\u5927\u5E76\u884C\u4ED3\u4E0D\u63D0\u901F\uFF0C\u9700\u5148\u5347\u538B\u6216\u6269\u5BB9\u4F9B\u7535`;
+                }
+              }
+            }
+            if (addedParCand === 0) {
+              unsupportedCandidates.push(
+                makeUnsupported(
+                  `upgrade_parallel:${focusNodeId}:power_capped`,
+                  "upgrade_parallel",
+                  "\u63D0\u9AD8\u5355\u673A\u5E76\u884C",
+                  focusNodeId,
+                  focusStepName,
+                  `${focusStepName} \u63D0\u9AD8\u5355\u673A\u5E76\u884C`,
+                  lastParReason || "\u63D0\u9AD8\u5E76\u884C\u4ED3\u4E0A\u9650\u672A\u5E26\u6765\u5355\u673A\u4EA7\u7387\u63D0\u5347"
+                )
+              );
+            }
+          }
+        }
+        if (!m || !r || !curPhys?.valid) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_coil:${focusNodeId}:invalid`,
+              "upgrade_coil",
+              "\u6362\u7EBF\u5708",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u6362\u7EBF\u5708`,
+              "\u5F53\u524D\u8BBE\u5907\u914D\u7F6E\u65E0\u6548"
+            )
+          );
+        } else if (!m.multi || !m.supportsCoil) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_coil:${focusNodeId}:unsupported`,
+              "upgrade_coil",
+              "\u6362\u7EBF\u5708",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u6362\u7EBF\u5708`,
+              "\u8BE5\u673A\u578B\u65E0\u52A0\u70ED\u7EBF\u5708\u7ED3\u6784\uFF0C\u4E0D\u652F\u6301\u901A\u8FC7\u66F4\u6362\u7EBF\u5708\u63D0\u901F\u6216\u8282\u80FD"
+            )
+          );
+        } else if (built === 0) {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_coil:${focusNodeId}:zero`,
+              "upgrade_coil",
+              "\u6362\u7EBF\u5708",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u6362\u7EBF\u5708`,
+              "\u8BE5\u5DE5\u5E8F\u5F53\u524D\u5DF2\u5EFA 0 \u53F0\uFF08\u672A\u5EFA\uFF09\uFF0C\u65E0\u5DF2\u88C5\u8BBE\u5907\u53EF\u66F4\u6362\u7EBF\u5708"
+            )
+          );
+        } else if (m.id === "gtceu:dimensionally_transcendent_plasma_forge" && r.t === "gtceu:stellar_forge") {
+          unsupportedCandidates.push(
+            makeUnsupported(
+              `upgrade_coil:${focusNodeId}:uruium_only`,
+              "upgrade_coil",
+              "\u6362\u7EBF\u5708",
+              focusNodeId,
+              focusStepName,
+              `${focusStepName} \u6362\u7EBF\u5708`,
+              "\u8D85\u7EF4\u5EA6\u7B49\u79BB\u5B50\u953B\u7089\u8FD0\u884C\u6052\u661F\u70ED\u80FD\u7194\u70BC\u914D\u65B9\u65F6\u56FA\u5B9A\u8981\u6C42\u8D85\u7EA7\u70ED\u5BB9\u7EBF\u5708 (273K)"
+            )
+          );
+        } else {
+          const coilBlocks = cfg.coilCount && cfg.coilCount > 0 ? cfg.coilCount : defaultCoilCount(m);
+          const seenPerf = /* @__PURE__ */ new Set();
+          const fasterCoils = [];
+          const greenerCoils = [];
+          for (const c of GTL_COILS) {
+            if (c.index === cfg.coilIndex) continue;
+            const ph = computeMachinePhysics(r, m, { ...cfg, coilIndex: c.index });
+            if (!ph.valid) continue;
+            const perfKey = `${ph.craftsPerSec.toPrecision(8)}|${ph.actualEUt}`;
+            if (seenPerf.has(perfKey)) continue;
+            seenPerf.add(perfKey);
+            if (ph.craftsPerSec > curPhys.craftsPerSec * (1 + EPS2)) {
+              fasterCoils.push({ coil: c, speed: ph.craftsPerSec, eut: ph.actualEUt });
+            } else if (ph.craftsPerSec >= curPhys.craftsPerSec * (1 - EPS2) && ph.actualEUt < curPhys.actualEUt * (1 - EPS2)) {
+              greenerCoils.push({ coil: c, speed: ph.craftsPerSec, eut: ph.actualEUt });
+            }
+          }
+          const pickedCoils = [];
+          if (fasterCoils.length > 0) {
+            pickedCoils.push(fasterCoils[0].coil);
+            if (fasterCoils.length > 1) pickedCoils.push(fasterCoils[fasterCoils.length - 1].coil);
+          }
+          if (greenerCoils.length > 0) {
+            greenerCoils.sort((a, b) => a.eut - b.eut);
+            if (!pickedCoils.some((x) => x.index === greenerCoils[0].coil.index)) {
+              pickedCoils.push(greenerCoils[0].coil);
+            }
+          }
+          if (pickedCoils.length === 0) {
+            const curCoilName = GTL_COILS[cfg.coilIndex]?.name ?? "\u5F53\u524D\u7EBF\u5708";
+            unsupportedCandidates.push(
+              makeUnsupported(
+                `upgrade_coil:${focusNodeId}:maxed`,
+                "upgrade_coil",
+                "\u6362\u7EBF\u5708",
+                focusNodeId,
+                focusStepName,
+                `${focusStepName} \u6362\u7EBF\u5708`,
+                `\u5F53\u524D\u300C${curCoilName}\u300D\u5DF2\u8FBE\u8BE5\u673A\u578B/\u914D\u65B9\u7684\u6700\u9AD8\u6709\u6548\u7EBF\u5708\u63D0\u901F\u4E0E\u8282\u80FD\u6863\u4F4D\uFF0C\u6362\u5176\u4ED6\u7EBF\u5708\u65E0\u989D\u5916\u6536\u76CA`
+              )
+            );
+          } else {
+            for (const c of pickedCoils) {
+              supportedCandidates.push(
+                makeCandidate(
+                  `upgrade_coil:${focusNodeId}:${c.index}`,
+                  "upgrade_coil",
+                  "\u6362\u7EBF\u5708",
+                  focusNodeId,
+                  focusStepName,
+                  `${focusStepName} \u6362\u4E3A ${c.name} (${c.temperature}K)`,
+                  `\u9700\u5C06\u5DF2\u5EFA\u8BBE\u5907\u7EBF\u5708\u66FF\u6362\u4E3A ${c.name}\uFF08\u5355\u673A \xD7${coilBlocks} \u5757\uFF09`,
+                  { [focusNodeId]: { coilIndex: c.index, coilCount: coilBlocks } }
+                )
+              );
+            }
+          }
+        }
+      }
+    }
+    const fullBalCand = supportedCandidates.find((c) => c.id === "full_balance");
+    if (fullBalCand && unknownBuiltNodeIds.length === 0) {
+      const pureUpgrades = supportedCandidates.filter(
+        (c) => (c.kind === "upgrade_voltage" || c.kind === "upgrade_parallel" || c.kind === "upgrade_coil") && c.netGainPerSec > 1e-6 && !c.meetsAllTargets && c.nodeConfigPatches
+      );
+      for (const up of pureUpgrades.slice(0, 2)) {
+        const patches = up.nodeConfigPatches;
+        const balNodes = installedNodes.map(
+          (n) => n.data.nodeType === "machine" && patches[n.id] ? { ...n, data: { ...n.data, ...patches[n.id] } } : n
+        );
+        const bSolve = solveProductionPlan(
+          { ...installedPlanForTargetBalance, nodes: balNodes, solveMode: "balance" },
+          ctx
+        );
+        const hybridCounts = {};
+        let hybridAdded = 0;
+        for (const n of installedNodes) {
+          if (n.data.nodeType !== "machine") continue;
+          const b = n.data.builtCount ?? 0;
+          const req = bSolve.nodes[n.id]?.ceilMachineCount ?? 0;
+          const exp = n.id === up.nodeId ? Math.max(b, req) : b + Math.max(0, req - b);
+          hybridCounts[n.id] = exp;
+          hybridAdded += Math.max(0, exp - b);
+        }
+        if (hybridAdded < fullBalCand.addedMachinesCount) {
+          const hybrid = makeCandidate(
+            `${up.id}:with_balance`,
+            up.kind,
+            `${up.kindLabel}+\u8865\u9F50`,
+            up.nodeId,
+            up.stepName,
+            `${up.title} + \u5176\u4F59\u7F3A\u53E3\u914D\u5E73\uFF08\u5C11\u5EFA ${fullBalCand.addedMachinesCount - hybridAdded} \u53F0\uFF09`,
+            `${up.requiredCondition}\uFF0C\u5E76\u6309\u914D\u5E73\u8865\u9F50\u5176\u4F59\u7F3A\u53E3\u673A\u5668\uFF08\u5171\u65B0\u589E +${hybridAdded} \u53F0\uFF09`,
+            patches,
+            hybridCounts
+          );
+          if (hybrid.meetsAllTargets) {
+            supportedCandidates.push(hybrid);
+          }
+        }
+      }
+    }
+    const positiveOrMet = (c) => c.meetsAllTargets || c.netGainPerSec > 1e-6 || candidateFilter === "low_power" && c.deltaOperatingEUt < -1;
+    supportedCandidates.sort((a, b) => {
+      const aUseful = positiveOrMet(a) ? 1 : 0;
+      const bUseful = positiveOrMet(b) ? 1 : 0;
+      if (bUseful !== aUseful) return bUseful - aUseful;
+      if (candidateFilter === "fewer_machines") {
+        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+        if (a.addedMachinesCount !== b.addedMachinesCount) {
+          return a.addedMachinesCount - b.addedMachinesCount;
+        }
+        if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+          return b.netGainPerSec - a.netGainPerSec;
+        }
+        return a.operatingEUt - b.operatingEUt;
+      }
+      if (candidateFilter === "low_power") {
+        if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+        if (Math.abs(a.operatingEUt - b.operatingEUt) > 1) {
+          return a.operatingEUt - b.operatingEUt;
+        }
+        if (Math.abs(a.peakEUt - b.peakEUt) > 1) {
+          return a.peakEUt - b.peakEUt;
+        }
+        return a.addedMachinesCount - b.addedMachinesCount;
+      }
+      if (a.meetsAllTargets !== b.meetsAllTargets) return a.meetsAllTargets ? -1 : 1;
+      const aNoRetrofit = a.kind === "full_balance" || a.kind === "add_machine" ? 1 : 0;
+      const bNoRetrofit = b.kind === "full_balance" || b.kind === "add_machine" ? 1 : 0;
+      if (a.meetsAllTargets && aNoRetrofit !== bNoRetrofit) return bNoRetrofit - aNoRetrofit;
+      if (Math.abs(b.netGainPerSec - a.netGainPerSec) > 1e-6) {
+        return b.netGainPerSec - a.netGainPerSec;
+      }
+      if (a.addedMachinesCount !== b.addedMachinesCount) {
+        return a.addedMachinesCount - b.addedMachinesCount;
+      }
+      return a.operatingEUt - b.operatingEUt;
+    });
+    let recommendationBasis = "\u5019\u9009\u6BD4\u8F83\u9650\u5B9A\u5728\u5F53\u524D\u914D\u65B9\u8DEF\u7EBF\u5185\uFF08\u4E0D\u81EA\u52A8\u6539\u6362\u5DE5\u827A\u8DEF\u7EBF\uFF09\u3002";
+    const topCand = supportedCandidates[0];
+    if (blockedByExternalSupply && externalShortfalls.length > 0) {
+      const sf = externalShortfalls[0];
+      recommendationBasis = `\u53D7\u5916\u4F9B\u539F\u6599\u4E0A\u9650\u9650\u5236\uFF1A\u7F3A\u5C11\u300C${sf.name}\u300D\uFF08\u5F53\u524D\u4E0A\u9650 ${formatNumber(sf.currentCap)}\uFF0C\u8FBE\u6807\u9700 ${formatNumber(sf.requiredRate)}\uFF0C\u8FD8\u5DEE ${formatNumber(sf.shortfall)}\uFF09\uFF0C\u8BF7\u5148\u653E\u5BBD\u5916\u4F9B\u4E0A\u9650\uFF0C\u907F\u514D\u76F2\u76EE\u65B0\u589E\u65E0\u6548\u8BBE\u5907\u3002`;
+    } else if (topCand && positiveOrMet(topCand)) {
+      topCand.recommended = true;
+      if (candidateFilter === "fewer_machines") {
+        topCand.recommendationTag = "\u5C11\u5EFA\u673A\u5668\u63A8\u8350";
+        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u5C11\u5EFA\u673A\u5668\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u65B0\u589E\u4E3B\u673A +${topCand.addedMachinesCount} \u53F0${topCand.meetsAllTargets ? "\u5373\u53EF\u8FBE\u6807" : `\uFF08\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}\uFF09`}\uFF0C\u6700\u5927\u9650\u5EA6\u8282\u7701\u573A\u5730\u4E0E\u591A\u65B9\u5757\u5916\u58F3\u3002`;
+      } else if (candidateFilter === "low_power") {
+        topCand.recommendationTag = "\u4F4E\u529F\u8017\u63A8\u8350";
+        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u4F4E\u529F\u8017\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D\u5728\u6709\u6548\u6269\u4EA7\u65B9\u6848\u4E2D\u8FD0\u884C\u529F\u8017\u6700\u4F4E\uFF08\u8FD0\u884C ${formatNumber(topCand.operatingEUt)} EU/t\uFF0C\u5CF0\u503C ${formatNumber(topCand.peakEUt)} EU/t\uFF09\u3002`;
+      } else {
+        topCand.recommendationTag = "\u7EFC\u5408\u63A8\u8350";
+        const seqHint = recommendedSequence.length > 1 ? `\uFF1B\u6309\u589E\u4EA7\u987A\u5E8F\u5EFA\u8BAE\u5148\u6539\u300C${recommendedSequence[0].stepNames.join("+")}\u300D\uFF08+${formatNumber(recommendedSequence[0].gainPerSec)}\uFF09\uFF0C\u518D\u6539\u300C${recommendedSequence[1].stepNames.join("+")}\u300D` : "";
+        recommendationBasis = `\u63A8\u8350\u4F9D\u636E [\u7EFC\u5408\u8FBE\u6807\u4F18\u5148]\uFF1A\u300C${topCand.title}\u300D${topCand.meetsAllTargets ? "\u6574\u7EBF\u590D\u7B97\u5DF2\u8FBE\u6807" : `\u5355\u6B65\u51C0\u589E +${formatNumber(topCand.netGainPerSec)}`}\uFF08\u65B0\u589E +${topCand.addedMachinesCount} \u53F0\uFF09${seqHint}\u3002`;
+      }
+    }
+    const allCandidates = [...supportedCandidates, ...unsupportedCandidates];
+    const defaultCandId = supportedCandidates.some((c) => c.id === "saved_plan") ? "saved_plan" : "full_balance";
+    const requestedCandId = (isPreview ? draft.selectedCandidateId : plan.expansionMeta?.selectedCandidateId) ?? defaultCandId;
+    const activeCand = supportedCandidates.find((c) => c.id === requestedCandId) ?? supportedCandidates.find((c) => c.id === defaultCandId) ?? supportedCandidates[0];
+    const activePatches = activeCand?.nodeConfigPatches ?? {};
+    const postNodesForBalance = installedNodes.map((n) => {
+      if (n.data.nodeType !== "machine") return n;
+      const p = activePatches[n.id];
+      return p ? { ...n, data: { ...n.data, ...p } } : n;
+    });
+    const postBalanceSolve = solveProductionPlan(
+      { ...installedPlanForTargetBalance, nodes: postNodesForBalance, solveMode: "balance" },
+      ctx
+    );
+    const postNodesWithBuiltCaps = postNodesForBalance.map((n) => {
+      if (n.data.nodeType !== "machine") return n;
+      const inst = installedNodes.find((x) => x.id === n.id).data;
+      const built = inst.builtCount;
+      const req = postBalanceSolve.nodes[n.id]?.ceilMachineCount ?? 0;
+      const explicitExp = activeCand?.nodeExpandedCounts?.[n.id];
+      const expCount = explicitExp != null ? explicitExp : built != null ? built + Math.max(0, req - built) : req;
+      return {
+        ...n,
+        data: {
+          ...n.data,
+          // Keep null if built is unknown AND candidate wasn't explicitly pinned, wait:
+          // For post-expansion ceiling verification ("扩产后上限"), if unknown built is assumed upgraded to at least req (built>=0 -> max(built, req) >= req), expCount = req is the lower bound of post-expansion machines!
+          builtCount: expCount
+        }
+      };
+    });
+    const postEval = evaluateTargetsUnderBuiltCaps(
+      { ...installedPlanForTargetBalance, nodes: postNodesWithBuiltCaps, solveMode: "capacity" },
+      outputTargetsMap,
+      ctx
+    );
+    const postCapSolve = postEval.capSolve;
+    const postTargetRunSolve = solveProductionPlan(
+      { ...installedPlanForTargetBalance, nodes: postNodesWithBuiltCaps, solveMode: "balance" },
+      ctx,
+      { respectBuiltCaps: true }
+    );
+    const targetChecks = [];
+    if (outputTargetsMap.size > 0) {
+      for (const [k, tRate] of outputTargetsMap) {
+        const { kind, id } = parseResourceKey(k);
+        targetChecks.push({
+          key: k,
+          resourceKind: kind,
+          resourceId: id,
+          name: dataset.getResourceName(kind, id),
+          targetRate: tRate,
+          currentMaxRate: currentEval.maxByTarget.get(k) ?? 0,
+          currentDeficit: currentEval.deficitByTarget.get(k) ?? tRate,
+          currentMet: currentEval.metByTarget.get(k) ?? false,
+          postMaxRate: postEval.maxByTarget.get(k) ?? 0,
+          postDeficit: postEval.deficitByTarget.get(k) ?? tRate,
+          postMet: postEval.metByTarget.get(k) ?? false
+        });
+      }
+    } else {
+      for (const po of postCapSolve.capacity?.primaryOutputs ?? []) {
+        const curPo = currentCapSolve.capacity?.primaryOutputs.find((x) => x.key === po.key);
+        targetChecks.push({
+          key: po.key,
+          resourceKind: po.resourceKind,
+          resourceId: po.resourceId,
+          name: dataset.getResourceName(po.resourceKind, po.resourceId),
+          targetRate: 0,
+          currentMaxRate: curPo?.ratePerSec ?? 0,
+          currentDeficit: 0,
+          currentMet: currentEval.verified,
+          postMaxRate: po.ratePerSec,
+          postDeficit: 0,
+          postMet: postEval.verified
+        });
+      }
+    }
+    const activeBomSteps = [];
+    let totalBuiltKnown = 0;
+    let totalRequired = 0;
+    let totalAdded = 0;
+    let totalExpanded = 0;
+    let estimatedAddedMin = 0;
+    let estimatedAddedMax = 0;
+    const unknownActiveNodeIds = [];
+    let hasInvalidRequiredMachine = false;
+    for (const origN of machineNodes) {
+      const inst = installedNodes.find((x) => x.id === origN.id).data;
+      const postCfg = postNodesForBalance.find((x) => x.id === origN.id).data;
+      const postBalNode = postBalanceSolve.nodes[origN.id];
+      const reqCeil = postBalNode?.ceilMachineCount ?? 0;
+      const built = inst.builtCount;
+      if (postBalNode && !postBalNode.physics.valid && (reqCeil > 0 || (built ?? 0) > 0)) {
+        hasInvalidRequiredMachine = true;
+      }
+      const explicitExp = activeCand?.nodeExpandedCounts?.[origN.id];
+      let added = 0;
+      let expanded = 0;
+      if (built != null) {
+        totalBuiltKnown += built;
+        if (explicitExp != null) {
+          expanded = Math.max(built, explicitExp);
+          added = Math.max(0, expanded - built);
+        } else {
+          added = Math.max(0, reqCeil - built);
+          expanded = built + added;
+        }
+        estimatedAddedMin += added;
+        estimatedAddedMax += added;
+      } else {
+        if (reqCeil > 0) unknownActiveNodeIds.push(origN.id);
+        added = reqCeil;
+        expanded = reqCeil;
+        estimatedAddedMin += 0;
+        estimatedAddedMax += reqCeil;
+      }
+      totalRequired += reqCeil;
+      totalAdded += built != null ? added : 0;
+      totalExpanded += expanded;
+      activeBomSteps.push({
+        nodeId: origN.id,
+        stepName: stepNamesById.get(origN.id) ?? origN.id,
+        recipeId: postCfg.recipeId,
+        oldCount: built ?? 0,
+        newCount: expanded,
+        oldCfg: inst,
+        newCfg: postCfg
+      });
+    }
+    const activeBom = computeBomDiffAndFull(activeBomSteps, dataset, confirmReuseRemoved);
+    const curBnSummary = (currentCapSolve.capacity?.bottlenecks ?? []).map((b) => b.label).join("\u3001") || "\u4E0B\u6E38\u6216\u4F9B\u6599\u7EA6\u675F";
+    const postBnSummary = (postCapSolve.capacity?.bottlenecks ?? []).map((b) => b.label).join("\u3001") || "\u4E0B\u6E38\u6216\u4F9B\u6599\u7EA6\u675F";
+    const nodeRows = {};
+    machineNodes.forEach((origN, idx) => {
+      const inst = installedNodes.find((x) => x.id === origN.id).data;
+      const postCfg = postNodesForBalance.find((x) => x.id === origN.id).data;
+      const m = dataset.machinesById.get(postCfg.machineId);
+      const stepName = stepNamesById.get(origN.id) ?? origN.id;
+      const postBalNode = postBalanceSolve.nodes[origN.id];
+      const curCapNode = currentCapSolve.nodes[origN.id];
+      const postCapNode = postCapSolve.nodes[origN.id];
+      const targetRunNode = postTargetRunSolve.nodes[origN.id];
+      const ph = postBalNode?.physics;
+      const validPhysics = !!ph?.valid;
+      const reqExact = postBalNode?.machineCount ?? 0;
+      const reqCeil = postBalNode?.ceilMachineCount ?? 0;
+      const built = inst.builtCount ?? null;
+      const builtKnown = built != null;
+      const explicitExp = activeCand?.nodeExpandedCounts?.[origN.id];
+      const expandedCount = built != null ? explicitExp != null ? Math.max(built, explicitExp) : built + Math.max(0, reqCeil - built) : reqCeil;
+      const addedCount = built != null ? Math.max(0, expandedCount - built) : 0;
+      const surplusCount = built != null ? Math.max(0, built - reqCeil) : 0;
+      const minAddedCount = built != null ? addedCount : 0;
+      const maxAddedCount = built != null ? addedCount : reqCeil;
+      const upgraded = isConfigHardwareChanged(inst, postCfg);
+      const upgradeSummary = upgraded ? describeHardwareUpgrade(inst, postCfg) : void 0;
+      let badgeText;
+      let deltaText;
+      if (!validPhysics) {
+        badgeText = "\u914D\u7F6E\u65E0\u6548";
+        deltaText = `\u914D\u7F6E\u65E0\u6548\uFF08${ph?.error || "\u8BF7\u68C0\u67E5\u4F9B\u7535/\u7EBF\u5708"}\uFF09`;
+      } else if (!builtKnown) {
+        badgeText = `?\u2192${formatNumber(reqCeil)}\u53F0`;
+        deltaText = `\u5DF2\u5EFA\u672A\u586B \u2192 \u6240\u9700 ${formatNumber(reqCeil)} \u53F0\uFF08\u4F30\u7B97\u65B0\u589E 0~${formatNumber(reqCeil)} \u53F0\uFF09`;
+      } else if (addedCount > 0) {
+        badgeText = `${formatNumber(built)}\u2192${formatNumber(expandedCount)}\u53F0(+${formatNumber(addedCount)})`;
+        deltaText = `${formatNumber(built)} \u2192 ${formatNumber(expandedCount)} \u53F0\uFF08+${formatNumber(addedCount)}${built === 0 ? " \xB7 \u539F\u672A\u5EFA" : ""}\uFF09`;
+      } else if (upgraded) {
+        badgeText = `\u5347 ${formatNumber(built)}\u53F0`;
+        deltaText = `${formatNumber(built)} \u2192 ${formatNumber(expandedCount)} \u53F0\uFF08+0 \xB7 \u539F\u4F4D\u5347\u7EA7\uFF1A${upgradeSummary}\uFF09`;
+      } else if (surplusCount > 0) {
+        badgeText = `${formatNumber(built)}\u2192${formatNumber(reqCeil)}\u53F0(\u4F59${formatNumber(surplusCount)})`;
+        deltaText = `\u5DF2\u5EFA ${formatNumber(built)} \u53F0 / \u6240\u9700 ${formatNumber(reqCeil)} \u53F0\uFF08+0 \xB7 \u4FDD\u7559\u5BCC\u4F59 ${formatNumber(surplusCount)} \u53F0\uFF09`;
+      } else if (postCfg.pinnedCount != null) {
+        badgeText = `\u9501\xD7${formatNumber(postCfg.pinnedCount)}\u53F0`;
+        deltaText = `${formatNumber(built)} \u2192 ${formatNumber(expandedCount)} \u53F0\uFF08+0 \xB7 \u6EE1\u8F7D\u9501\u5B9A\uFF09`;
+      } else {
+        badgeText = `${formatNumber(built)}\u2192${formatNumber(expandedCount)}\u53F0`;
+        deltaText = `${formatNumber(built)} \u2192 ${formatNumber(expandedCount)} \u53F0\uFF08+0\uFF09`;
+      }
+      let currentCapUtil;
+      if (!validPhysics) {
+        currentCapUtil = {
+          condition: "current_cap",
+          conditionLabel: "\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: built,
+          idleMachines: 0,
+          isBottleneck: false,
+          statusText: "\u914D\u7F6E\u65E0\u6548",
+          reason: ph?.error || "\u8BBE\u5907\u4F9B\u7535\u6216\u53C2\u6570\u65E0\u6548"
+        };
+      } else if (!builtKnown) {
+        currentCapUtil = {
+          condition: "current_cap",
+          conditionLabel: "\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: curCapNode?.machineCount ?? 0,
+          availableMachines: null,
+          idleMachines: 0,
+          isBottleneck: false,
+          statusText: "\u672A\u586B\u5DF2\u5EFA\u53F0\u6570\uFF08\u672A\u77E5\uFF09",
+          reason: `\u5C1A\u672A\u586B\u5199\u5DF2\u5EFA\u53F0\u6570\uFF0C\u6309\u76EE\u6807\u4F30\u7B97\u7EA6\u9700 ${formatNumber(reqCeil)} \u53F0`
+        };
+      } else if (built === 0) {
+        const isBn = !!curCapNode?.isBottleneck || reqCeil > 0;
+        currentCapUtil = {
+          condition: "current_cap",
+          conditionLabel: "\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: 0,
+          idleMachines: 0,
+          isBottleneck: isBn,
+          statusText: isBn ? "\u672A\u5EFA\uFF080 \u53F0 \xB7 \u9650\u5236\u4EA7\u51FA\uFF09" : "\u672A\u5EFA\uFF080 \u53F0 \xB7 \u5F53\u524D\u65E0\u9700\u8FD0\u884C\uFF09",
+          reason: isBn ? "\u5F53\u524D\u5DE5\u5E8F\u5DF2\u5EFA 0 \u53F0\uFF0C\u963B\u65AD\u8BE5\u5DE5\u827A\u8DEF\u5F84\u4EA7\u51FA" : "\u5F53\u524D\u76EE\u6807\u65E0\u9700\u6B64\u5DE5\u5E8F\u53C2\u4E0E"
+        };
+      } else {
+        const act = curCapNode?.machineCount ?? 0;
+        const util = Math.min(1, act / built);
+        const idle = Math.max(0, built - act);
+        const isBn = !!curCapNode?.isBottleneck;
+        const pctStr = `${Math.round(util * 1e3) / 10}%`;
+        currentCapUtil = {
+          condition: "current_cap",
+          conditionLabel: "\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: true,
+          utilization: util,
+          activeMachines: act,
+          availableMachines: built,
+          idleMachines: idle,
+          isBottleneck: isBn,
+          statusText: isBn ? `\u6EE1\u8F7D ${pctStr}\uFF08${formatNumber(act)}/${formatNumber(built)} \u53F0\uFF09[\u74F6\u9888]` : `\u8D1F\u8F7D ${pctStr}\uFF08\u8FD0\u884C ${formatNumber(act)}/${formatNumber(built)} \u53F0 \xB7 \u95F2\u7F6E ${formatNumber(idle)} \u53F0\uFF09`,
+          reason: isBn ? `\u5DF2\u5EFA ${formatNumber(built)} \u53F0\u5168\u90E8\u6EE1\u8F7D\uFF0C\u76F4\u63A5\u9650\u5236\u5F53\u524D\u6574\u7EBF\u6700\u9AD8\u4EA7\u80FD` : postCfg.pinnedCount != null ? `\u53D7\u6EE1\u8F7D\u9501\u5B9A \xD7${formatNumber(postCfg.pinnedCount)} \u53F0\u7B49\u5F0F\u7EA6\u675F` : act <= EPS2 ? "\u5F53\u524D\u65E0\u4E0B\u6E38\u6D41\u91CF\u6216\u53D7\u96F6\u4EA7\u80FD\u74F6\u9888\u963B\u65AD" : `\u53D7\u9650\u5236\u7EA6\u675F\uFF08${curBnSummary}\uFF09\u5C01\u9876\uFF0C\u5269\u4F59 ${formatNumber(idle)} \u53F0\u95F2\u7F6E\u4F59\u91CF`
+        };
+      }
+      let targetRunUtil;
+      if (!validPhysics) {
+        targetRunUtil = {
+          condition: "target",
+          conditionLabel: "\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u8FD0\u884C",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: expandedCount,
+          idleMachines: 0,
+          isBottleneck: false,
+          statusText: "\u914D\u7F6E\u65E0\u6548",
+          reason: ph?.error || "\u8BBE\u5907\u4F9B\u7535\u6216\u53C2\u6570\u65E0\u6548"
+        };
+      } else if (expandedCount === 0) {
+        targetRunUtil = {
+          condition: "target",
+          conditionLabel: "\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u8FD0\u884C",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: 0,
+          idleMachines: 0,
+          isBottleneck: reqCeil > 0,
+          statusText: reqCeil > 0 ? "\u672A\u5EFA\uFF080 \u53F0 \xB7 \u672A\u8865\u9F50\uFF09" : "\u672A\u5EFA\uFF080 \u53F0 \xB7 \u65E0\u9700\u8FD0\u884C\uFF09",
+          reason: reqCeil > 0 ? "\u5019\u9009\u65B9\u6848\u5C1A\u672A\u4E3A\u8BE5\u5DE5\u5E8F\u914D\u7F6E\u673A\u5668" : "\u5F53\u524D\u76EE\u6807\u65E0\u9700\u6B64\u5DE5\u5E8F\u8FD0\u884C"
+        };
+      } else {
+        const act = targetRunNode?.machineCount ?? reqExact;
+        const util = Math.min(1, act / expandedCount);
+        const idle = Math.max(0, expandedCount - act);
+        const pctStr = `${Math.round(util * 1e3) / 10}%`;
+        const unknownTag = !builtKnown ? " [\u6309\u8865\u9F50\u4F30\u7B97]" : "";
+        targetRunUtil = {
+          condition: "target",
+          conditionLabel: "\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u8FD0\u884C",
+          hasPercent: true,
+          utilization: util,
+          activeMachines: act,
+          availableMachines: expandedCount,
+          idleMachines: idle,
+          isBottleneck: !postEval.allMet && util >= 0.9999,
+          statusText: `\u76EE\u6807\u8D1F\u8F7D ${pctStr}\uFF08\u8FD0\u884C ${formatNumber(act)}/${formatNumber(expandedCount)} \u53F0 \xB7 \u4F59\u91CF ${formatNumber(idle)} \u53F0\uFF09${unknownTag}`,
+          reason: !builtKnown ? `\u5DF2\u5EFA\u53F0\u6570\u672A\u586B\uFF0C\u6309\u6269\u4EA7\u540E ${formatNumber(expandedCount)} \u53F0\u7A33\u6001\u8FD0\u884C\u4F30\u7B97` : surplusCount > 0 ? `\u4FDD\u7559\u539F\u6709\u5BCC\u4F59 ${formatNumber(surplusCount)} \u53F0\uFF0C\u6309\u76EE\u6807\u8FD0\u884C\u95F2\u7F6E ${formatNumber(idle)} \u53F0` : !postEval.allMet && util >= 0.9999 ? `\u8BE5\u5019\u9009\u4E0B\u672C\u5DE5\u5E8F\u6EE1\u8F7D\u4ECD\u672A\u8FBE\u76EE\u6807\uFF08\u7406\u8BBA\u9700 ${formatNumber(reqExact)} \u53F0\uFF09` : `\u6EE1\u8DB3\u76EE\u6807\u7A33\u6001\u8FD0\u884C\uFF0C\u53D6\u6574\u95F2\u7F6E\u4F59\u91CF ${formatNumber(idle)} \u53F0`
+        };
+      }
+      let postCapUtil;
+      if (!validPhysics) {
+        postCapUtil = {
+          condition: "post_cap",
+          conditionLabel: "\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: expandedCount,
+          idleMachines: 0,
+          isBottleneck: false,
+          statusText: "\u914D\u7F6E\u65E0\u6548",
+          reason: ph?.error || "\u8BBE\u5907\u4F9B\u7535\u6216\u53C2\u6570\u65E0\u6548"
+        };
+      } else if (expandedCount === 0) {
+        postCapUtil = {
+          condition: "post_cap",
+          conditionLabel: "\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: false,
+          utilization: 0,
+          activeMachines: 0,
+          availableMachines: 0,
+          idleMachines: 0,
+          isBottleneck: !!postCapNode?.isBottleneck,
+          statusText: postCapNode?.isBottleneck ? "\u672A\u5EFA\uFF080 \u53F0 \xB7 \u74F6\u9888\uFF09" : "\u672A\u5EFA\uFF080 \u53F0\uFF09",
+          reason: postCapNode?.isBottleneck ? "\u672A\u5EFA\u5DE5\u5E8F\u9650\u5236\u6574\u7EBF\u6700\u5927\u4EA7\u80FD\u4E3A 0" : "\u672A\u53C2\u4E0E\u5F53\u524D\u4EA7\u51FA\u8DEF\u5F84"
+        };
+      } else {
+        const act = postCapNode?.machineCount ?? 0;
+        const util = Math.min(1, act / expandedCount);
+        const idle = Math.max(0, expandedCount - act);
+        const isBn = !!postCapNode?.isBottleneck;
+        const pctStr = `${Math.round(util * 1e3) / 10}%`;
+        postCapUtil = {
+          condition: "post_cap",
+          conditionLabel: "\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97",
+          hasPercent: true,
+          utilization: util,
+          activeMachines: act,
+          availableMachines: expandedCount,
+          idleMachines: idle,
+          isBottleneck: isBn,
+          statusText: isBn ? `\u6EE1\u8F7D ${pctStr}\uFF08${formatNumber(act)}/${formatNumber(expandedCount)} \u53F0\uFF09[\u4E0B\u4E00\u74F6\u9888]` : `\u6700\u5927\u8BD5\u7B97 ${pctStr}\uFF08\u8FD0\u884C ${formatNumber(act)}/${formatNumber(expandedCount)} \u53F0 \xB7 \u4F59\u91CF ${formatNumber(idle)} \u53F0\uFF09`,
+          reason: isBn ? postEval.allMet ? "\u672C\u6B21\u6269\u4EA7\u8FBE\u6807\u540E\u7684\u4E0B\u4E00\u5904\u4E0A\u9650\u74F6\u9888\uFF08\u65E0\u9700\u52A0\u5165\u672C\u6B21\u8BA2\u5355\uFF09" : "\u6269\u4EA7\u540E\u4ECD\u6EE1\u8F7D\u53D7\u9650\uFF0C\u9700\u7EE7\u7EED\u6269\u5EFA\u624D\u80FD\u8FBE\u6807" : `\u53D7\u4E0B\u4E00\u5904\u9650\u5236\u7EA6\u675F\uFF08${postBnSummary}\uFF09\u5C01\u9876\uFF0C\u95F2\u7F6E\u4F59\u91CF ${formatNumber(idle)} \u53F0`
+        };
+      }
+      const activeUtil = operatingView === "current_cap" ? currentCapUtil : operatingView === "post_cap" ? postCapUtil : targetRunUtil;
+      nodeRows[origN.id] = {
+        nodeId: origN.id,
+        stepIndex: idx,
+        stepName,
+        machineId: postCfg.machineId,
+        machineName: m?.n ?? postCfg.machineId,
+        recipeId: postCfg.recipeId,
+        multi: !!m?.multi,
+        builtKnown,
+        builtCount: built,
+        requiredExact: reqExact,
+        requiredCount: reqCeil,
+        addedCount,
+        expandedCount,
+        surplusCount,
+        minAddedCount,
+        maxAddedCount,
+        pinnedCount: postCfg.pinnedCount ?? null,
+        upgraded,
+        upgradeSummary,
+        singleParallel: ph?.totalParallel ?? 1,
+        parallelLimit: postCfg.parallelLimit,
+        voltageTier: postCfg.voltageTier,
+        tierName: getTierName(postCfg.voltageTier),
+        amps: postCfg.amps,
+        actualDuration: ph?.actualDuration ?? 0,
+        actualEUt: ph?.actualEUt ?? 0,
+        coilName: m && machineRules(m).supportsCoil ? GTL_COILS[postCfg.coilIndex]?.name : void 0,
+        validPhysics,
+        physicsError: ph?.error,
+        badgeText,
+        deltaText,
+        currentCapUtil,
+        targetRunUtil,
+        postCapUtil,
+        activeUtil,
+        missingHatchWarning: activeBom.missingWarnings[origN.id]
+      };
+    });
+    const postVerified = postEval.verified && !hasInvalidRequiredMachine && postBalanceSolve.status !== "infeasible" && (lockConflicts.length === 0 || postEval.allMet);
+    const allCurrentTargetsMet = unknownBuiltNodeIds.length === 0 && currentEval.verified && currentEval.allMet;
+    const allPostTargetsMet = postVerified && postEval.allMet;
+    const hasUnknownBuilt = unknownBuiltNodeIds.length > 0;
+    let canConfirmOrder = true;
+    let orderBlockReason;
+    if (!postVerified) {
+      canConfirmOrder = false;
+      orderBlockReason = lockConflicts[0]?.reason || "\u6269\u5EFA\u540E\u6574\u7EBF\u590D\u7B97\u672A\u901A\u8FC7\uFF08\u5B58\u5728\u7EA6\u675F\u51B2\u7A81\u6216\u65E0\u6548\u8BBE\u5907\u914D\u7F6E\uFF09\uFF0C\u65E0\u6CD5\u76F4\u63A5\u751F\u6210\u786E\u5B9A\u8BA2\u5355";
+    } else if (hasUnknownBuilt) {
+      canConfirmOrder = false;
+      orderBlockReason = `\u6709 ${unknownBuiltNodeIds.length} \u9053\u5DE5\u5E8F\u672A\u586B\u5199\u5DF2\u5EFA\u53F0\u6570\uFF08\u7A7A\u503C\u8868\u793A\u672A\u77E5\uFF0C\u4F30\u7B97\u65B0\u589E ${estimatedAddedMin}~${estimatedAddedMax} \u53F0\uFF09\uFF1B\u8BF7\u8865\u586B\u5DF2\u5EFA\u53F0\u6570\uFF08\u672A\u5EFA\u8BF7\u586B 0\uFF09\u540E\u518D\u751F\u6210\u786E\u5B9A\u8BA2\u5355`;
+    } else if (activeBom.incremental.orderItemTypes === 0) {
+      canConfirmOrder = false;
+      orderBlockReason = "\u672C\u6B21\u6269\u4EA7\u65B0\u589E\u673A\u5668\u4E0E\u8865\u9020\u90E8\u4EF6\u5747\u4E3A 0\uFF0C\u4E0D\u751F\u6210\u7A7A\u8BA2\u5355";
+    }
+    const operatingConditionLabel = operatingView === "current_cap" ? "\u5DE5\u51B5\uFF1A\u73B0\u6709\u8BBE\u5907\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : operatingView === "post_cap" ? "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6700\u5927\u4EA7\u80FD\u8BD5\u7B97" : "\u5DE5\u51B5\uFF1A\u6269\u4EA7\u540E\u6309\u76EE\u6807\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C";
+    const operatingConditionDetail = operatingView === "current_cap" ? "\u6309\u5F53\u524D\u5DF2\u5EFA\u53F0\u6570\u653E\u5F00\u6C42\u89E3\u6574\u7EBF\u7406\u8BBA\u4E0A\u9650\uFF0C\u6EE1\u8F7D 100% \u7684\u5DE5\u5E8F\u5373\u4E3A\u5F53\u524D\u74F6\u9888" : operatingView === "post_cap" ? "\u6309\u6269\u5EFA\u540E\u53F0\u6570\u6C42\u89E3\u6574\u7EBF\u65B0\u4E0A\u9650\uFF0C\u6807\u51FA\u8FBE\u6807\u540E\u7684\u4E0B\u4E00\u5904\u74F6\u9888\uFF08\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u6B21\u8BA2\u5355\uFF09" : "\u6309\u8BBE\u5B9A\u76EE\u6807\u51C0\u4EA7\u91CF\u7A33\u6001\u8FD0\u884C\uFF0C\u5C55\u793A\u6BCF\u9053\u5DE5\u5E8F\u5B9E\u9645\u8D1F\u8F7D\u4E0E\u5411\u4E0A\u53D6\u6574/\u5BCC\u4F59\u95F2\u7F6E\u4F59\u91CF";
+    const postOpSolve = allPostTargetsMet ? postTargetRunSolve : postCapSolve;
+    const previewSolvedNodes = operatingView === "current_cap" ? currentCapSolve.nodes : operatingView === "post_cap" ? postCapSolve.nodes : postTargetRunSolve.nodes;
+    return {
+      active: true,
+      isPreview,
+      pendingBuild,
+      operatingView,
+      operatingConditionLabel,
+      operatingConditionDetail,
+      hasAnyBuilt: machineNodes.length > unknownBuiltNodeIds.length,
+      hasUnknownBuilt,
+      unknownBuiltNodeIds,
+      unknownActiveNodeIds,
+      totalBuiltKnown,
+      totalRequired,
+      totalAdded,
+      totalExpanded,
+      estimatedAddedMin,
+      estimatedAddedMax,
+      targets: targetChecks,
+      allCurrentTargetsMet,
+      allPostTargetsMet,
+      postVerified,
+      canConfirmOrder,
+      orderBlockReason,
+      currentOperatingEUt: curOperatingEUt,
+      currentPeakEUt: curPeakEUt,
+      postOperatingEUt: postOpSolve.totalEUtConsumed,
+      postPeakEUt: postCapSolve.peakEUt,
+      nodes: nodeRows,
+      trialRanking,
+      comboTrials,
+      recommendedSequence,
+      externalShortfalls,
+      blockedByExternalSupply,
+      lockConflicts,
+      focusNodeId,
+      focusStepName,
+      candidateFilter,
+      selectedCandidateId: activeCand?.id ?? "full_balance",
+      selectedCandidateTitle: activeCand?.title ?? "\u6574\u7EBF\u914D\u5E73\u6269\u4EA7",
+      recommendationBasis,
+      candidates: allCandidates,
+      incrementalBom: activeBom.incremental,
+      fullBom: activeBom.full,
+      previewSolvedNodes
+    };
+  }
+  function buildSavedExpansionPlan(sourcePlan, dataset, draft, newName) {
+    const analysis = computeExpansionAnalysis(sourcePlan, dataset, draft);
+    const clone = JSON.parse(JSON.stringify(sourcePlan));
+    const effectiveTargets = draft && draft.planId === sourcePlan.id ? mergeTargetsWithOutputOverrides(sourcePlan.targets ?? [], draft.targets) : sourcePlan.targets ?? [];
+    const activeCand = analysis?.candidates.find((c) => c.id === analysis.selectedCandidateId);
+    const patches = activeCand?.nodeConfigPatches ?? {};
+    const explicitCounts = activeCand?.nodeExpandedCounts;
+    const isCustomCounts = activeCand && activeCand.kind !== "full_balance" && explicitCounts != null;
+    const nextNodes = clone.nodes.map((n) => {
+      if (n.data.nodeType !== "machine") return n;
+      const origBuilt = draft && draft.planId === sourcePlan.id && Object.prototype.hasOwnProperty.call(draft.builtOverrides, n.id) ? draft.builtOverrides[n.id] : n.data.builtCount ?? null;
+      const baseCfg = n.data.installedBaseline ? applyBaselineToConfig(n.data, n.data.installedBaseline) : n.data;
+      const patch = patches[n.id];
+      const nextCfg = patch ? { ...baseCfg, ...patch } : { ...baseCfg };
+      nextCfg.builtCount = origBuilt;
+      nextCfg.installedBaseline = isConfigHardwareChanged(baseCfg, nextCfg) ? snapshotInstalledBaseline(baseCfg) : null;
+      nextCfg.plannedCount = isCustomCounts ? explicitCounts[n.id] ?? null : null;
+      return { ...n, data: nextCfg };
+    });
+    const targetSummary = effectiveTargets.filter((t) => t.mode === "output").slice(0, 1).map((t) => `${dataset.getResourceName(t.resourceKind, t.resourceId)} ${formatNumber(t.ratePerSec)}/s`).join("") || "\u6269\u5EFA\u65B9\u6848";
+    const cleanTitle = newName && newName.trim().length > 0 ? newName.trim() : `${sourcePlan.name} \xB7 \u6269\u4EA7 (${targetSummary})`;
+    return {
+      ...clone,
+      version: 3,
+      solveMode: "balance",
+      name: cleanTitle,
+      updatedAt: Date.now(),
+      targets: effectiveTargets,
+      nodes: nextNodes,
+      expansionMeta: {
+        sourcePlanId: sourcePlan.id,
+        sourcePlanName: sourcePlan.name,
+        pendingBuild: true,
+        confirmReuseRemoved: analysis?.incrementalBom.confirmReuseRemoved ?? false,
+        selectedCandidateId: "saved_plan",
+        selectedCandidateLabel: activeCand?.title ?? "\u6309\u76EE\u6807\u914D\u5E73\u6269\u5EFA"
+      }
+    };
+  }
+  function applyConfirmExpansionBuilt(plan, dataset) {
+    const analysis = computeExpansionAnalysis(plan, dataset, null);
+    const balSolve = solveProductionPlan({ ...plan, solveMode: "balance" }, {
+      recipesById: dataset.recipesById,
+      machinesById: dataset.machinesById,
+      getResourceName: (k, id) => dataset.getResourceName(k, id)
+    });
+    const nextNodes = plan.nodes.map((n) => {
+      if (n.data.nodeType !== "machine") return n;
+      const row = analysis?.nodes[n.id];
+      const fallbackExp = Math.max(
+        n.data.builtCount ?? 0,
+        n.data.plannedCount ?? (balSolve.nodes[n.id]?.ceilMachineCount ?? 0)
+      );
+      const finalBuilt = row ? row.expandedCount : fallbackExp;
+      return {
+        ...n,
+        data: {
+          ...n.data,
+          builtCount: finalBuilt,
+          plannedCount: null,
+          installedBaseline: null
+        }
+      };
+    });
+    return {
+      ...plan,
+      version: 3,
+      updatedAt: Date.now(),
+      nodes: nextNodes,
+      expansionMeta: plan.expansionMeta ? { ...plan.expansionMeta, pendingBuild: false, selectedCandidateId: void 0 } : null
+    };
+  }
+
+  // core/engine/layout.ts
+  var import_dagre = __toESM(require_dagre(), 1);
+  function markFeedback(edges) {
+    const graph = /* @__PURE__ */ new Map();
+    return edges.map((e) => {
+      if (e.data.resourceKind === "power") return e;
+      const pending = [e.target], seen = /* @__PURE__ */ new Set();
+      while (pending.length) {
+        const id = pending.pop();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (id === e.source) break;
+        for (const to of graph.get(id) ?? []) pending.push(to);
+      }
+      const isCycle = seen.has(e.source);
+      if (!isCycle) {
+        if (!graph.has(e.source)) graph.set(e.source, []);
+        graph.get(e.source).push(e.target);
+      }
+      return isCycle === !!e.data.isCycle ? e : { ...e, data: { ...e.data, isCycle } };
+    });
+  }
+  function autoLayoutPlan(nodes, edges) {
+    const g = new import_dagre.default.graphlib.Graph();
+    g.setDefaultEdgeLabel(() => ({}));
+    g.setGraph({
+      rankdir: "LR",
+      nodesep: 68,
+      ranksep: 130,
+      edgesep: 30,
+      marginx: 40,
+      marginy: 40
+    });
+    const layoutNodes = nodes.filter((n) => n.type !== "noteNode");
+    const noteNodes = nodes.filter((n) => n.type === "noteNode");
+    for (const n of layoutNodes) {
+      const isCollapsedMachine = n.data.nodeType === "machine" && n.data.collapsed;
+      g.setNode(n.id, {
+        width: n.measured?.width || (n.type === "machineNode" ? 360 : 220),
+        height: n.measured?.height || (n.type === "machineNode" ? isCollapsedMachine ? 92 : 220 : 100)
+      });
+    }
+    for (const e of edges) {
+      if (e.data?.isCycle) continue;
+      if (g.hasNode(e.source) && g.hasNode(e.target) && e.source !== e.target) {
+        g.setEdge(e.source, e.target);
+      }
+    }
+    import_dagre.default.layout(g);
+    const repositioned = layoutNodes.map((n) => {
+      const pos = g.node(n.id);
+      if (!pos) return n;
+      const w = pos.width;
+      const h = pos.height;
+      return {
+        ...n,
+        position: {
+          x: Math.round(pos.x - w / 2),
+          y: Math.round(pos.y - h / 2)
+        }
+      };
+    });
+    return [...repositioned, ...noteNodes];
+  }
+
+  // core/store/validation.ts
+  function check(test, msg) {
+    if (!test) throw Error(msg);
+  }
+  var text = (v) => typeof v === "string" && v.length > 0;
+  var int = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
+  var rate = (v) => Number.isFinite(v) && v >= 0;
+  var resource = (k) => typeof k === "string" && /^(item|fluid):.+/.test(k);
+  function validatePlan(p, ds, legacy = false) {
+    check(
+      p && text(p.id) && text(p.name) && Array.isArray(p.nodes) && Array.isArray(p.edges),
+      "\u65B9\u6848\u540D\u79F0\u3001\u8282\u70B9\u6216\u8FDE\u7EBF\u683C\u5F0F\u65E0\u6548"
+    );
+    check(p.version == null || [1, 2, 3].includes(p.version), "\u4E0D\u652F\u6301\u7684\u65B9\u6848\u7248\u672C");
+    check(p.description == null || typeof p.description === "string", "\u65B9\u6848\u63CF\u8FF0\u683C\u5F0F\u65E0\u6548");
+    check(
+      int(p.maxTier ?? 14, 0, 14) && (p.strictEdges == null || typeof p.strictEdges === "boolean") && (p.solveMode == null || ["balance", "capacity"].includes(p.solveMode)),
+      "\u79D1\u6280\u9636\u6BB5\u6216\u914D\u5E73\u6A21\u5F0F\u9519\u8BEF"
+    );
+    check(
+      !p.supply || typeof p.supply === "object" && Object.entries(p.supply).every(
+        ([k, v]) => resource(k) && ["internal", "auto", "external"].includes(v)
+      ),
+      "\u4F9B\u6599\u6A21\u5F0F\u9519\u8BEF"
+    );
+    const ids2 = /* @__PURE__ */ new Set(), ports = /* @__PURE__ */ new Set();
+    const port = (id, side, k) => ports.add(id + "\0" + side + "\0" + k);
+    for (const n of p.nodes) {
+      const d = n?.data;
+      check(
+        d && text(n.id) && !ids2.has(n.id) && n.type === d.nodeType + "Node" && Number.isFinite(n.position?.x) && Number.isFinite(n.position?.y),
+        "\u8282\u70B9\u7F3A\u5931\u3001\u91CD\u590D\u6216\u4F4D\u7F6E\u65E0\u6548"
+      );
+      ids2.add(n.id);
+      if (d.nodeType === "machine") {
+        const r = ds.recipesById.get(d.recipeId);
+        if (d.machineId === "minecraft:furnace" && r) {
+          if (r.t === "minecraft:blasting") d.machineId = "minecraft:blast_furnace";
+          if (r.t === "minecraft:smoking") d.machineId = "minecraft:smoker";
+          if (r.t === "minecraft:campfire_cooking") d.machineId = "minecraft:campfire";
+        }
+        const m = ds.machinesById.get(d.machineId);
+        check(r && m && m.types.includes(r.t), "\u673A\u578B\u6216\u914D\u65B9\u4E0D\u5339\u914D " + d.recipeId);
+        check(
+          d.customLabel == null || typeof d.customLabel === "string",
+          "\u673A\u5668\u6807\u7B7E\u65E0\u6548"
+        );
+        check(
+          d.collapsed == null || typeof d.collapsed === "boolean",
+          "\u673A\u5668\u6298\u53E0\u72B6\u6001\u65E0\u6548"
+        );
+        if (legacy && fixedTier(m)) {
+          d.voltageTier = m.tier;
+          d.amps = nativeAmps(m);
+          d.parallelLimit = 1;
+        }
+        if (legacy) {
+          d.ocModeOverride = "auto";
+          d.subtickEnabled = true;
+        }
+        check(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && (d.plannedCount == null || rate(d.plannedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+            (v) => v == null || typeof v === "boolean"
+          ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
+          "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
+        );
+        for (const cat of ["energy", "laser"]) {
+          const src = cat === "energy" ? d.energyLinked : d.laserLinked;
+          if (src != null)
+            check(!fixedTier(m) && int(src.count, 1, cat === "energy" ? 2 : 1) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
+        }
+        const supply = linkedPower(d);
+        if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier && d.hatchCount === supply.count, "\u540C\u6B65\u4F9B\u7535\u53C2\u6570\u4E0D\u5339\u914D");
+        if (d.installedBaseline != null) {
+          const ib = d.installedBaseline;
+          check(
+            typeof ib === "object" && text(ib.machineId) && int(ib.voltageTier, 0, 14) && int(ib.amps, 1, MAX_VALID_AMPS) && int(ib.parallelLimit, 1, 2147483647) && int(ib.coilIndex, 0, GTL_COILS.length - 1) && int(ib.coilCount ?? 0, 0, 65536) && (ib.energyHatchId == null || typeof ib.energyHatchId === "string") && int(ib.energyHatchCount ?? 0, 0, 2) && (ib.laserHatchId == null || typeof ib.laserHatchId === "string") && int(ib.laserHatchCount ?? 0, 0, 1) && (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === "string") && int(ib.maintenanceHatchCount ?? 0, 0, 1),
+            "\u5DF2\u88C5\u57FA\u7EBF\u914D\u7F6E\u4E0D\u5408\u6CD5"
+          );
+        }
+        for (const [index, id] of Object.entries(d.inputChoices ?? {}))
+          check(r.ii?.[Number(index)]?.alts?.includes(id), "\u65E0\u6548\u7684\u66FF\u4EE3\u6750\u6599");
+        const actual = resolveInputs(r, d);
+        for (const [side, kind, ings] of [
+          ["in", "item", actual.ii],
+          ["in", "fluid", r.fi],
+          ["out", "item", r.io],
+          ["out", "fluid", r.fo]
+        ])
+          for (const ing of ings ?? []) if (ing.ch !== 0) port(n.id, side, kind + ":" + ing.id);
+        if (m.id.includes("antientropy")) port(n.id, "in", "item:kubejs:dust_cryotheum");
+        if (m.id.includes("space_infinity_integrated"))
+          port(n.id, "in", "fluid:gtceu:stellar_energy_rocket_fuel");
+        if (m.ocProfile === "steam") port(n.id, "in", "fluid:gtceu:steam");
+        if (m.id.endsWith("_combustion_engine"))
+          for (const k of ["lubricant", "oxygen", "liquid_oxygen"]) port(n.id, "in", "fluid:gtceu:" + k);
+        port(n.id, r.eup && !r.eu ? "out" : "in", "power");
+      } else if (d.nodeType === "utility") {
+        check(
+          ["source", "generator", "target", "sink"].includes(d.utilityKind) && ["power", "item", "fluid"].includes(d.resourceKind) && text(d.resourceId) && rate(d.ratePerSec) && d.utilityKind === "generator" === (d.resourceKind === "power"),
+          "\u975E\u914D\u65B9\u8282\u70B9\u65E0\u6548"
+        );
+        port(
+          n.id,
+          ["generator", "source"].includes(d.utilityKind) ? "out" : "in",
+          d.resourceKind === "power" ? "power" : d.resourceKind + ":" + d.resourceId
+        );
+      } else
+        check(
+          d.nodeType === "note" && typeof d.body === "string" && typeof d.title === "string" && ["amber", "cyan", "emerald", "rose", "violet"].includes(d.color),
+          "\u4FBF\u7B7E\u683C\u5F0F\u65E0\u6548"
+        );
+    }
+    for (const e of p.edges) {
+      check(e?.data && text(e.id) && !ids2.has(e.id) && e.source !== e.target, "\u8FDE\u7EBF\u683C\u5F0F\u65E0\u6548");
+      ids2.add(e.id);
+      const k = e.data.resourceKind === "power" ? "power" : e.data.resourceKind + ":" + e.data.resourceId;
+      for (const [id, side, h] of [
+        [e.source, "out", e.sourceHandle],
+        [e.target, "in", e.targetHandle]
+      ])
+        check(
+          ports.has(id + "\0" + side + "\0" + k) && (!h || h === side + ":" + k),
+          "\u8FDE\u7EBF\u7AEF\u53E3\u6216\u7269\u6599\u4E0D\u5339\u914D " + k
+        );
+      e.sourceHandle = "out:" + k;
+      e.targetHandle = "in:" + k;
+    }
+    p.targets ??= [];
+    check(
+      Array.isArray(p.targets) && p.targets.every(
+        (t) => resource(t.key) && t.key === t.resourceKind + ":" + t.resourceId && rate(t.ratePerSec) && ["output", "input"].includes(t.mode)
+      ),
+      "\u76EE\u6807\u683C\u5F0F\u65E0\u6548"
+    );
+    check(
+      !p.voidedResources || Array.isArray(p.voidedResources) && p.voidedResources.every(resource),
+      "\u9500\u6BC1\u5217\u8868\u9519\u8BEF"
+    );
+    check(
+      p.expansionMeta == null || typeof p.expansionMeta === "object" && (p.expansionMeta.sourcePlanId == null || typeof p.expansionMeta.sourcePlanId === "string") && (p.expansionMeta.sourcePlanName == null || typeof p.expansionMeta.sourcePlanName === "string") && (p.expansionMeta.pendingBuild == null || typeof p.expansionMeta.pendingBuild === "boolean") && (p.expansionMeta.confirmReuseRemoved == null || typeof p.expansionMeta.confirmReuseRemoved === "boolean") && (p.expansionMeta.selectedCandidateId == null || typeof p.expansionMeta.selectedCandidateId === "string") && (p.expansionMeta.selectedCandidateLabel == null || typeof p.expansionMeta.selectedCandidateLabel === "string"),
+      "\u6269\u4EA7\u5143\u6570\u636E\u65E0\u6548"
+    );
+    p.edges = markFeedback(p.edges);
+    p.version = 3;
+    return p;
+  }
+
+  // core/host.ts
+  function create(factory) {
+    let state;
+    const setState = (patch) => {
+      state = { ...state, ...typeof patch === "function" ? patch(state) : patch };
+    };
+    const getState = () => state;
+    state = factory(setState, getState);
+    return { setState, getState };
+  }
+  function applyNodeChanges(changes, nodes) {
+    return changes.reduce((rows, c) => c.type === "remove" ? rows.filter((n) => n.id !== c.id) : rows.map((n) => n.id === c.id && c.position ? { ...n, position: c.position } : n), nodes);
+  }
+  var applyEdgeChanges = applyNodeChanges;
+
+  // core/engine/dataset.ts
+  var normalize = (s) => {
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) > 127) return s.normalize("NFKC").toLowerCase();
+    }
+    return s.toLowerCase();
+  };
+  var GtlDataset = class {
+    catalog;
+    recipes;
+    recipesById;
+    machinesById;
+    machinesByRecipeType;
+    recipesByOutput;
+    recipesByInput;
+    recipesByType;
+    _searchableEntries = null;
+    constructor(catalog, recipes) {
+      this.catalog = catalog;
+      indexIngredients(catalog, recipes);
+      this.recipes = recipes;
+      this.recipesById = /* @__PURE__ */ new Map();
+      this.machinesById = /* @__PURE__ */ new Map();
+      this.machinesByRecipeType = /* @__PURE__ */ new Map();
+      this.recipesByOutput = /* @__PURE__ */ new Map();
+      this.recipesByInput = /* @__PURE__ */ new Map();
+      this.recipesByType = /* @__PURE__ */ new Map();
+      const rawMachines = catalog.machines;
+      for (let i = 0; i < rawMachines.length; i++) {
+        const m = machineRules(rawMachines[i]);
+        this.machinesById.set(m.id, m);
+        const types = m.types;
+        for (let j = 0; j < types.length; j++) {
+          const rt = types[j];
+          let list = this.machinesByRecipeType.get(rt);
+          if (!list) {
+            list = [];
+            this.machinesByRecipeType.set(rt, list);
+          }
+          list.push(m);
+        }
+      }
+      for (const list of this.machinesByRecipeType.values()) {
+        list.sort((a, b) => {
+          if (a.multi !== b.multi) return a.multi ? -1 : 1;
+          if (a.tier !== b.tier) return a.tier - b.tier;
+          return a.n < b.n ? -1 : a.n > b.n ? 1 : 0;
+        });
+      }
+      const pushUnique = (map, key2, r) => {
+        let arr = map.get(key2);
+        if (!arr) {
+          map.set(key2, [r]);
+        } else if (arr[arr.length - 1] !== r) {
+          arr.push(r);
+        }
+      };
+      for (let idx = 0; idx < recipes.length; idx++) {
+        const r = recipes[idx];
+        this.recipesById.set(r.id, r);
+        let typeArr = this.recipesByType.get(r.t);
+        if (!typeArr) {
+          this.recipesByType.set(r.t, [r]);
+        } else {
+          typeArr.push(r);
+        }
+        const io = r.io;
+        if (io) {
+          for (let j = 0; j < io.length; j++) pushUnique(this.recipesByOutput, "item:" + io[j].id, r);
+        }
+        const fo = r.fo;
+        if (fo) {
+          for (let j = 0; j < fo.length; j++) pushUnique(this.recipesByOutput, "fluid:" + fo[j].id, r);
+        }
+        const ii = r.ii;
+        if (ii) {
+          for (let j = 0; j < ii.length; j++) {
+            const inp = ii[j];
+            pushUnique(this.recipesByInput, "item:" + inp.id, r);
+            const alts = inp.alts;
+            if (alts) {
+              for (let k = 0; k < alts.length; k++) pushUnique(this.recipesByInput, "item:" + alts[k], r);
+            }
+          }
+        }
+        const fi = r.fi;
+        if (fi) {
+          for (let j = 0; j < fi.length; j++) pushUnique(this.recipesByInput, "fluid:" + fi[j].id, r);
+        }
+      }
+    }
+    get searchableEntries() {
+      if (this._searchableEntries) return this._searchableEntries;
+      const entries = [];
+      const items = this.catalog.items;
+      for (const id in items) {
+        const item = items[id];
+        const k = "item:" + id;
+        const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
+        const uCnt = this.recipesByInput.get(k)?.length ?? 0;
+        if (rCnt === 0 && uCnt === 0) continue;
+        const name = item.n || id;
+        const normName = normalize(name);
+        const colon = id.indexOf(":");
+        const formula = item.f;
+        entries.push({
+          kind: "item",
+          id,
+          mod: colon > 0 ? id.slice(0, colon) : "",
+          name,
+          normName,
+          formula,
+          color: item.c,
+          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
+          recipeCount: rCnt,
+          usageCount: uCnt
+        });
+      }
+      const fluids = this.catalog.fluids;
+      for (const id in fluids) {
+        const fl = fluids[id];
+        const k = "fluid:" + id;
+        const rCnt = this.recipesByOutput.get(k)?.length ?? 0;
+        const uCnt = this.recipesByInput.get(k)?.length ?? 0;
+        if (rCnt === 0 && uCnt === 0) continue;
+        const name = fl.n || id;
+        const normName = normalize(name);
+        const colon = id.indexOf(":");
+        const formula = fl.f;
+        entries.push({
+          kind: "fluid",
+          id,
+          mod: colon > 0 ? id.slice(0, colon) : "",
+          name,
+          normName,
+          formula,
+          color: fl.c,
+          searchBlob: formula ? normName + " " + id.toLowerCase() + " " + normalize(formula) : normName + " " + id.toLowerCase(),
+          recipeCount: rCnt,
+          usageCount: uCnt
+        });
+      }
+      entries.sort((a, b) => b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount));
+      this._searchableEntries = entries;
+      return entries;
+    }
+    getItem(id) {
+      return this.catalog.items[id];
+    }
+    getFluid(id) {
+      return this.catalog.fluids[id];
+    }
+    getResourceName(kind, id) {
+      if (kind === "power") return "\u7535\u529B (EU/t)";
+      if (kind === "fluid") return this.catalog.fluids[id]?.n ?? id.split(":").pop() ?? id;
+      return this.catalog.items[id]?.n ?? id.split(":").pop() ?? id;
+    }
+    getResourceFormula(kind, id) {
+      if (kind === "fluid") return this.catalog.fluids[id]?.f;
+      if (kind === "item") return this.catalog.items[id]?.f;
+      return void 0;
+    }
+    getRecipeType(id) {
+      return this.catalog.recipeTypes[id];
+    }
+    getRecipeTypeName(id) {
+      if (id === "minecraft:crafting") return "\u5DE5\u4F5C\u53F0\u5408\u6210";
+      if (id === "minecraft:smelting") return "\u7194\u7089\u70E7\u70BC";
+      return this.catalog.recipeTypes[id]?.n ?? id.split(":").pop() ?? id;
+    }
+    getMachinesForRecipeType(recipeTypeId) {
+      return this.machinesByRecipeType.get(recipeTypeId) ?? [];
+    }
+    candidates(r, maxTier = 14) {
+      const power = r.eu ?? r.eup ?? 0;
+      const rt = Number(r.data?.euTier ?? getTierForVoltage(power));
+      const maxV = getTierVoltage(maxTier);
+      const baseList = this.getMachinesForRecipeType(r.t).filter((m) => {
+        if (retired(m) || m.tier > maxTier || rt > maxTier) return false;
+        if (m.ocProfile === "steam") return rt <= (m.multi ? 2 : 1);
+        if (fixedTier(m)) {
+          if (m.tier < rt) return false;
+          if (!fusion(m) && m.ocProfile !== "crafting" && power > getTierVoltage(m.tier) * nativeAmps(m))
+            return false;
+        }
+        if (fusion(m) && 16e7 * 2 ** (m.tier - 6) < Number(r.data?.eu_to_start)) return false;
+        if (nanoTier(m) && nanoTier(m) < Number(r.data?.nano_forge_tier)) return false;
+        return true;
+      });
+      const consumeEu = r.eu ?? 0;
+      if (consumeEu <= 0) return baseList;
+      const poweredList = baseList.filter((m) => {
+        if (fixedTier(m) || !m.multi) return true;
+        const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
+        return consumeEu <= maxV * maxAmps;
+      });
+      return poweredList.length > 0 ? poweredList : baseList;
+    }
+    getDefaultMachineForRecipe(r, maxTier = 14) {
+      const list = this.candidates(r, maxTier);
+      const reqTemp = Number(r.data?.ebf_temp || 0);
+      return list.find((m) => m.id === r.t && !(m.id === "gtceu:electric_blast_furnace" && reqTemp > 96200)) ?? list.find((m) => fusion(m) || nanoTier(m) > 0) ?? list.find((m) => !m.multi && m.ocProfile !== "steam") ?? list.find((m) => m.ocProfile === "gcym") ?? list.find((m) => m.ocProfile !== "steam") ?? list[0];
+    }
+    getRecipesProducing(kind, id) {
+      return this.recipesByOutput.get(`${kind}:${id}`) ?? [];
+    }
+    getRecipesUsing(kind, id) {
+      return this.recipesByInput.get(`${kind}:${id}`) ?? [];
+    }
+    // A dataset is immutable. Keep only the last query, so switching kinds or
+    // paging never rescans the catalog or retains a history of user searches.
+    lastSearch;
+    searchResources(query, filterKind = "all", limit = 180) {
+      return this.searchPage(query, filterKind, 0, limit).rows;
+    }
+    searchPage(query, kind, page, size) {
+      const raw = normalize(query.trim());
+      if (this.lastSearch?.raw !== raw) {
+        const all = this.matchResources(raw);
+        const item = [], fluid = [];
+        for (const entry of all) (entry.kind === "item" ? item : fluid).push(entry);
+        this.lastSearch = { raw, all, item, fluid };
+      }
+      const matches = this.lastSearch[kind];
+      size = Math.max(1, Math.trunc(size) || 1);
+      const last = Math.max(0, Math.ceil(matches.length / size) - 1);
+      page = Math.min(last, Math.max(0, Math.trunc(page) || 0));
+      return { total: matches.length, page, rows: matches.slice(page * size, (page + 1) * size) };
+    }
+    matchResources(raw) {
+      if (!raw) return this.searchableEntries;
+      const exactMode = raw.startsWith("=") && raw.length > 1;
+      const cleaned = exactMode ? raw.slice(1).trim() : raw;
+      const tokens = cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
+      const exact = [], prefix = [], other = [];
+      for (const entry of this.searchableEntries) {
+        if (exactMode) {
+          if (entry.normName !== cleaned && entry.id.toLowerCase() !== cleaned) continue;
+        } else if (tokens.length > 0) {
+          let match = true;
+          for (const tok of tokens) {
+            if (tok.startsWith("@") && tok.length > 1) {
+              if (!entry.mod.includes(tok.slice(1))) {
+                match = false;
+                break;
+              }
+              continue;
+            }
+            if (!entry.searchBlob.includes(tok) && !(tok === "ptfe" && entry.id.includes("polytetrafluoroethylene"))) {
+              match = false;
+              break;
+            }
+          }
+          if (!match) continue;
+        }
+        if (exactMode || entry.normName === cleaned) exact.push(entry);
+        else if (entry.normName.startsWith(cleaned)) prefix.push(entry);
+        else other.push(entry);
+      }
+      return exact.concat(prefix, other);
+    }
+  };
+  async function loadGtlDataset() {
+    const [catRes, recRes] = await Promise.all([
+      fetch("/data/gtl-catalog.json"),
+      fetch("/data/gtl-recipes.json")
+    ]);
+    if (!catRes.ok || !recRes.ok) {
+      throw new Error(`\u52A0\u8F7D GTL 1.4.5.5 \u6570\u636E\u96C6\u5931\u8D25 (HTTP ${catRes.status}/${recRes.status})`);
+    }
+    const catalog = await catRes.json();
+    const recipes = await recRes.json();
+    return new GtlDataset(catalog, recipes);
+  }
+
   // core/store/plannerStore.ts
   var STORAGE_KEY = "gtl_planner_plans_v2";
   var ACTIVE_PLAN_KEY = "gtl_planner_active_v2";
@@ -6546,6 +8590,193 @@ var GTL = (() => {
       dataset: null,
       loading: true,
       loadError: null,
+      expansionPreview: null,
+      expansionOperatingView: "target",
+      expansionFilter: "balanced",
+      expansionFocusNodeId: null,
+      openExpansionPreview: () => {
+        const { plans, activePlanId, expansionPreview, expansionFilter, expansionOperatingView, expansionFocusNodeId } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur) return;
+        if (expansionPreview && expansionPreview.planId === cur.id) return;
+        const builtOverrides = {};
+        for (const n of cur.nodes) {
+          if (n.data.nodeType === "machine") {
+            builtOverrides[n.id] = n.data.builtCount ?? null;
+          }
+        }
+        set({
+          expansionPreview: {
+            planId: cur.id,
+            targets: JSON.parse(JSON.stringify((cur.targets ?? []).filter((t) => t.mode === "output"))),
+            builtOverrides,
+            selectedCandidateId: null,
+            candidateFilter: expansionFilter,
+            focusNodeId: expansionFocusNodeId,
+            confirmReuseRemoved: cur.expansionMeta?.confirmReuseRemoved ?? false,
+            operatingView: expansionOperatingView
+          }
+        });
+      },
+      closeExpansionPreview: () => {
+        set({ expansionPreview: null });
+      },
+      setPreviewTarget: (kind, resourceId, ratePerSec) => {
+        const { plans, activePlanId } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur) return;
+        if (!get().expansionPreview || get().expansionPreview.planId !== cur.id) {
+          get().openExpansionPreview();
+        }
+        const draft = get().expansionPreview;
+        if (!draft) return;
+        const key2 = resourceKey(kind, resourceId);
+        const nextTargets = draft.targets.filter((t) => !(t.key === key2 && t.mode === "output"));
+        if (ratePerSec > 0) {
+          nextTargets.push({ key: key2, resourceKind: kind, resourceId, ratePerSec, mode: "output" });
+        }
+        set({
+          expansionPreview: {
+            ...draft,
+            targets: nextTargets
+          }
+        });
+      },
+      setPreviewBuiltCount: (nodeId, builtCount) => {
+        const { plans, activePlanId } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur) return;
+        if (!get().expansionPreview || get().expansionPreview.planId !== cur.id) {
+          get().openExpansionPreview();
+        }
+        const draft = get().expansionPreview;
+        if (!draft) return;
+        set({
+          expansionPreview: {
+            ...draft,
+            builtOverrides: {
+              ...draft.builtOverrides,
+              [nodeId]: builtCount == null ? null : Math.max(0, builtCount)
+            }
+          }
+        });
+      },
+      fillPreviewBuiltCounts: (mode) => {
+        const { plans, activePlanId, dataset } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur || !dataset) return;
+        if (!get().expansionPreview || get().expansionPreview.planId !== cur.id) {
+          get().openExpansionPreview();
+        }
+        const draft = get().expansionPreview;
+        if (!draft) return;
+        const nextOverrides = { ...draft.builtOverrides };
+        if (mode === "clear") {
+          for (const n of cur.nodes) {
+            if (n.data.nodeType === "machine") nextOverrides[n.id] = null;
+          }
+        } else if (mode === "zero_unknown") {
+          for (const n of cur.nodes) {
+            if (n.data.nodeType === "machine" && nextOverrides[n.id] == null) {
+              nextOverrides[n.id] = 0;
+            }
+          }
+        } else {
+          const baseSolve = solveForPlan({ ...cur, solveMode: "balance" }, dataset);
+          for (const n of cur.nodes) {
+            if (n.data.nodeType !== "machine") continue;
+            const sn = baseSolve.nodes[n.id];
+            if (sn?.physics.valid) nextOverrides[n.id] = sn.ceilMachineCount;
+          }
+        }
+        set({
+          expansionPreview: {
+            ...draft,
+            builtOverrides: nextOverrides
+          }
+        });
+      },
+      selectExpansionCandidate: (candidateId) => {
+        const { plans, activePlanId } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur) return;
+        if (!get().expansionPreview || get().expansionPreview.planId !== cur.id) {
+          get().openExpansionPreview();
+        }
+        const draft = get().expansionPreview;
+        if (!draft) return;
+        set({
+          expansionPreview: {
+            ...draft,
+            selectedCandidateId: candidateId
+          }
+        });
+      },
+      setExpansionFilter: (filter) => {
+        const draft = get().expansionPreview;
+        set({
+          expansionFilter: filter,
+          ...draft ? { expansionPreview: { ...draft, candidateFilter: filter } } : {}
+        });
+      },
+      setExpansionFocusNode: (nodeId) => {
+        const draft = get().expansionPreview;
+        set({
+          expansionFocusNodeId: nodeId,
+          ...draft ? { expansionPreview: { ...draft, focusNodeId: nodeId } } : {}
+        });
+      },
+      setExpansionConfirmReuse: (confirm) => {
+        const draft = get().expansionPreview;
+        if (draft) {
+          set({ expansionPreview: { ...draft, confirmReuseRemoved: !!confirm } });
+          return;
+        }
+        mutateActivePlan((plan) => ({
+          ...plan,
+          expansionMeta: {
+            ...plan.expansionMeta ?? {},
+            confirmReuseRemoved: !!confirm
+          }
+        }));
+      },
+      setExpansionOperatingView: (view2) => {
+        const draft = get().expansionPreview;
+        set({
+          expansionOperatingView: view2,
+          ...draft ? { expansionPreview: { ...draft, operatingView: view2 } } : {}
+        });
+      },
+      saveExpansionAsNewPlan: (newName) => {
+        const { plans, activePlanId, dataset, expansionPreview } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur || !dataset) return;
+        const savedExp = validatePlan(
+          {
+            ...buildSavedExpansionPlan(cur, dataset, expansionPreview, newName),
+            id: uid("plan")
+          },
+          dataset,
+          false
+        );
+        const nextPlans = [savedExp, ...plans];
+        persistPlans(nextPlans, savedExp.id);
+        set({
+          plans: nextPlans,
+          activePlanId: savedExp.id,
+          solveResult: solveForPlan(savedExp, dataset),
+          expansionPreview: null,
+          past: [],
+          future: []
+        });
+      },
+      confirmExpansionBuilt: () => {
+        const { plans, activePlanId, dataset } = get();
+        const cur = plans.find((p) => p.id === activePlanId);
+        if (!cur || !dataset) return;
+        set({ expansionPreview: null });
+        mutateActivePlan((plan) => applyConfirmExpansionBuilt(plan, dataset), true);
+      },
       plans: [],
       activePlanId: "",
       solveResult: EMPTY_SOLVE,
@@ -7004,6 +9235,7 @@ var GTL = (() => {
           plans: nextPlans,
           activePlanId: np.id,
           solveResult: solveForPlan(np, dataset),
+          expansionPreview: null,
           past: [],
           future: []
         });
@@ -7016,6 +9248,7 @@ var GTL = (() => {
         set({
           activePlanId: id,
           solveResult: solveForPlan(target, dataset),
+          expansionPreview: null,
           past: [],
           future: [],
           fitViewTrigger: get().fitViewTrigger + 1
@@ -7043,6 +9276,7 @@ var GTL = (() => {
           plans: nextPlans,
           activePlanId: copy.id,
           solveResult: solveForPlan(copy, dataset),
+          expansionPreview: null,
           past: [],
           future: []
         });
@@ -7058,6 +9292,7 @@ var GTL = (() => {
           plans: nextPlans,
           activePlanId: nextActive,
           solveResult: solveForPlan(activeObj, dataset),
+          expansionPreview: null,
           past: [],
           future: []
         });
@@ -7082,6 +9317,7 @@ var GTL = (() => {
             plans: nextPlans,
             activePlanId: imported.id,
             solveResult,
+            expansionPreview: null,
             past: [],
             future: [],
             fitViewTrigger: get().fitViewTrigger + 1
@@ -7106,6 +9342,7 @@ var GTL = (() => {
           plans: nextPlans,
           activePlanId: sample.id,
           solveResult: solveForPlan(sample, dataset),
+          expansionPreview: null,
           past: [],
           future: [],
           planLibraryOpen: false,
@@ -7310,9 +9547,22 @@ var GTL = (() => {
     }
     const catOrder = { machine: 0, energy: 1, laser: 2, maintenance: 3, coil: 4, parallel: 5 };
     const bomItems = [...bomItemMap.values()].sort((a, b) => (catOrder[a.category] ?? 9) - (catOrder[b.category] ?? 9) || b.count - a.count || (a.id < b.id ? -1 : 1));
+    const rawExp = computeExpansionAnalysis(
+      p,
+      ds,
+      s.expansionPreview && s.expansionPreview.planId === p.id ? s.expansionPreview : null,
+      { candidateFilter: s.expansionFilter, focusNodeId: s.expansionFocusNodeId, operatingView: s.expansionOperatingView }
+    );
+    if (rawExp) {
+      for (const c of rawExp.candidates) {
+        delete c.nodeConfigPatches;
+        delete c.nodeExpandedCounts;
+      }
+    }
     return {
       plan: p,
       solve: sol,
+      expansion: rawExp,
       detail,
       names,
       bom,
@@ -7490,10 +9740,13 @@ var GTL = (() => {
       return view();
     } else if (op === "removeNodes") s.onNodesChange(a[0].map((id) => ({ type: "remove", id })));
     else if (op === "supply") s.options({ supply: { ...p.supply, [a[0]]: a[1] } });
-    else if (["setAllMachinesCollapsed", "renamePlan", "switchPlan"].includes(op)) {
+    else if (["openExpansionPreview", "closeExpansionPreview", "setPreviewTarget", "setPreviewBuiltCount", "fillPreviewBuiltCounts", "selectExpansionCandidate", "setExpansionFilter", "setExpansionFocusNode", "setExpansionOperatingView"].includes(op)) {
       s[op](...a);
       return view();
-    } else if (["autoWireAll", "autoArrange", "options", "setSolveMode", "fillBuiltFromSolved", "clearBuiltCounts", "undo", "redo", "createPlan", "duplicatePlan", "deletePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
+    } else if (["setAllMachinesCollapsed", "renamePlan", "switchPlan"].includes(op)) {
+      s[op](...a);
+      return view();
+    } else if (["autoWireAll", "autoArrange", "options", "setSolveMode", "fillBuiltFromSolved", "clearBuiltCounts", "setExpansionConfirmReuse", "saveExpansionAsNewPlan", "confirmExpansionBuilt", "undo", "redo", "createPlan", "duplicatePlan", "deletePlan", "loadPresetPlan", "addStickyNote", "addUtilityNode", "deleteNode", "deleteEdge", "onConnect", "updateMachineConfig", "updateNodeData", "setTargetRate", "toggleVoidResource", "removeTarget"].includes(op)) s[op](...a);
     else throw Error("\u672A\u77E5\u64CD\u4F5C");
     if (op !== "import") {
       const cur = active(), prevEdges = cur?.edges;

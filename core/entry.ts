@@ -1,4 +1,5 @@
 import { installKernel } from './engine/fastSimplex';
+import { computeExpansionAnalysis } from './engine/expansion';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
@@ -129,7 +130,16 @@ function view(){
  }
  const catOrder:Record<string,number>={machine:0,energy:1,laser:2,maintenance:3,coil:4,parallel:5};
  const bomItems=[...bomItemMap.values()].sort((a,b)=>(catOrder[a.category]??9)-(catOrder[b.category]??9)||b.count-a.count||(a.id<b.id?-1:1));
- return {plan:p,solve:sol,detail,names,bom,bomItems,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
+ const rawExp=computeExpansionAnalysis(
+   p,
+   ds,
+   s.expansionPreview&&s.expansionPreview.planId===p.id?s.expansionPreview:null,
+   {candidateFilter:s.expansionFilter,focusNodeId:s.expansionFocusNodeId,operatingView:s.expansionOperatingView},
+ );
+ if(rawExp){
+   for(const c of rawExp.candidates){delete c.nodeConfigPatches;delete c.nodeExpandedCounts;}
+ }
+ return {plan:p,solve:sol,expansion:rawExp,detail,names,bom,bomItems,notice:s.storageNotice,plans:s.plans.map(x=>({id:x.id,name:x.name,size:x.nodes.length})),
  tiers:VOLTAGE_TIERS.map(v=>v.name),coils:GTL_COILS.map(c=>c.name+' '+c.temperature+'K'),amps:AMP_PRESETS,parallel:PARALLEL_PRESETS};
 }
 function dispatch(op,a){
@@ -302,8 +312,9 @@ function dispatch(op,a){
    return view();
  }else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));
  else if(op==='supply')s.options({supply:{...p.supply,[a[0]]:a[1]}});
+ else if(['openExpansionPreview','closeExpansionPreview','setPreviewTarget','setPreviewBuiltCount','fillPreviewBuiltCounts','selectExpansionCandidate','setExpansionFilter','setExpansionFocusNode','setExpansionOperatingView'].includes(op)){s[op](...a);return view();}
  else if(['setAllMachinesCollapsed','renamePlan','switchPlan'].includes(op)){s[op](...a);return view();}
- else if(['autoWireAll','autoArrange','options','setSolveMode','fillBuiltFromSolved','clearBuiltCounts','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
+ else if(['autoWireAll','autoArrange','options','setSolveMode','fillBuiltFromSolved','clearBuiltCounts','setExpansionConfirmReuse','saveExpansionAsNewPlan','confirmExpansionBuilt','undo','redo','createPlan','duplicatePlan','deletePlan','loadPresetPlan','addStickyNote','addUtilityNode','deleteNode','deleteEdge','onConnect','updateMachineConfig','updateNodeData','setTargetRate','toggleVoidResource','removeTarget'].includes(op))s[op](...a);
  else throw Error('未知操作');
  if(op!=='import'){
    const cur=active(),prevEdges=cur?.edges;

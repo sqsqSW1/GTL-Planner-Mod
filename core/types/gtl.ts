@@ -117,6 +117,33 @@ export interface GtlCatalog {
 // PLANNER GRAPH & SOLVER TYPES
 // ==========================================
 
+export interface InstalledNodeBaseline {
+  machineId: string;
+  voltageTier: number;
+  amps: number;
+  hatchCount?: number;
+  parallelLimit: number;
+  coilIndex: number;
+  coilCount?: number;
+  energyHatchId?: string | null;
+  energyHatchCount?: number;
+  laserHatchId?: string | null;
+  laserHatchCount?: number;
+  maintenanceHatchId?: string | null;
+  maintenanceHatchCount?: number;
+  energyLinked?: { id: string; count: number } | null;
+  laserLinked?: { id: string; count: number } | null;
+}
+
+export interface ExpansionPlanMeta {
+  sourcePlanId?: string;
+  sourcePlanName?: string;
+  pendingBuild?: boolean;
+  confirmReuseRemoved?: boolean;
+  selectedCandidateId?: string;
+  selectedCandidateLabel?: string;
+}
+
 export interface MachineNodeConfig {
   nodeType: 'machine';
   recipeId: string;
@@ -131,6 +158,7 @@ export interface MachineNodeConfig {
   subtickEnabled: boolean;
   pinnedCount?: number | null; // If set, fixes machine count to this exact value (full-load lock)
   builtCount?: number | null; // If set, upper bound of installed machines in capacity mode (allows partial load)
+  plannedCount?: number | null; // Optional planned post-expansion machine count before confirming build completion
   inputChoices?: Record<number, string>;
   hatchCount?: number;
   // Manual mode stores total amps. Linked mode reads each fitted hatch at its own voltage.
@@ -163,6 +191,7 @@ export interface MachineNodeConfig {
   rotorEfficiency?: number;
   customLabel?: string;
   collapsed?: boolean;
+  installedBaseline?: InstalledNodeBaseline | null;
 }
 
 export interface StickyNoteConfig {
@@ -235,6 +264,7 @@ export interface SavedPlan {
   }>;
   targets: PinnedTarget[];
   voidedResources?: string[]; // resource keys allowed to be dumped/voided without penalty
+  expansionMeta?: ExpansionPlanMeta | null;
 }
 
 // ==========================================

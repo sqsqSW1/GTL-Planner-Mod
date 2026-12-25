@@ -33,4 +33,20 @@ setImmediate(()=>{
  compare('radox_cap',call('updateMachineConfig',pyroId,{builtCount:3}));
  compare('full',call('import',read('resources/data/platinum_line_full.json')));
  compare('full_cap',call('setSolveMode','capacity',true));
+ // Compare 0.4.0 expansion output between JVM and Node
+ call('loadPresetPlan','radox');
+ call('setTargetRate','fluid','gtceu:radox',1000,'output');
+ call('openExpansionPreview');
+ call('fillPreviewBuiltCounts','from_current_balance');
+ const nodeExp=call('setPreviewTarget','fluid','gtceu:radox',1440).expansion;
+ const jvmExp=JSON.parse(read('work/radox_exp.json'));
+ assert.equal(nodeExp.totalBuiltKnown,jvmExp.totalBuiltKnown);
+ assert.equal(nodeExp.totalAdded,jvmExp.totalAdded);
+ assert.equal(nodeExp.totalExpanded,jvmExp.totalExpanded);
+ assert.equal(nodeExp.allPostTargetsMet,jvmExp.allPostTargetsMet);
+ assert(Math.abs(nodeExp.targets[0].currentMaxRate-jvmExp.targets[0].currentMaxRate)<=1e-8);
+ assert(Math.abs(nodeExp.targets[0].postMaxRate-jvmExp.targets[0].postMaxRate)<=1e-8);
+ assert.equal(nodeExp.incrementalBom.orderItemTypes,jvmExp.incrementalBom.orderItemTypes);
+ assert.equal(nodeExp.candidates.length,jvmExp.candidates.length);
+ console.log('radox_exp expansion & incremental BOM fields agree optimal');
 });

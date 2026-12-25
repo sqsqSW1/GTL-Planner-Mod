@@ -35,6 +35,8 @@ final class Ae2OrderBridge {
 
     record OrderEntry(String id, String name, long count, String category) {}
 
+    record OrderPreview(List<OrderEntry> entries, int itemTypes, long totalPieces, int slotsPerPage, int totalPages) {}
+
     record TransferResult(boolean ok, String message, int filledCount, int missingCount, int totalPages) {}
 
     static boolean isAe2Loaded() {
@@ -112,12 +114,26 @@ final class Ae2OrderBridge {
         return new ArrayList<>(merged.values());
     }
 
+    static OrderPreview previewOrder(JsonArray bomItems, int maxSlots) {
+        List<OrderEntry> entries = collectOrderEntries(bomItems);
+        int slots = Math.max(1, maxSlots > 0 ? maxSlots : DEFAULT_MAX_INPUTS);
+        long pieces = 0;
+        for (OrderEntry e : entries) pieces += e.count();
+        int pages = entries.isEmpty() ? 0 : (entries.size() + slots - 1) / slots;
+        return new OrderPreview(entries, entries.size(), pieces, slots, pages);
+    }
+
     static ItemStack createOrderBook(String planName, List<OrderEntry> entries, int pageIdx, int totalPages) {
+        return createOrderBook(planName, entries, pageIdx, totalPages, false);
+    }
+
+    static ItemStack createOrderBook(String planName, List<OrderEntry> entries, int pageIdx, int totalPages, boolean incremental) {
         ItemStack book = new ItemStack(Items.f_42615_); // Items.WRITTEN_BOOK (matches GTLCore MultiblockPatternEncoding)
         String cleanName = (planName == null || planName.isBlank()) ? "未命名产线" : planName.trim();
+        String prefix = incremental ? "扩产订单: " : "产线订单: ";
         String title = totalPages > 1
-                ? "产线订单: " + cleanName + " (" + (pageIdx + 1) + "/" + totalPages + ")"
-                : "产线订单: " + cleanName;
+                ? prefix + cleanName + " (" + (pageIdx + 1) + "/" + totalPages + ")"
+                : prefix + cleanName;
         book.m_41714_(Component.m_237113_(title).m_130948_(Style.f_131099_.m_178520_(0xFC54FC)));
 
         CompoundTag tag = book.m_41784_();
@@ -145,13 +161,34 @@ final class Ae2OrderBridge {
     }
 
     static TransferResult fillPatternTerminal(String planName, JsonArray bomItems, int pageIndex, boolean autoEncode) {
+        return fillPatternTerminal(planName, bomItems, pageIndex, autoEncode, false, true, "");
+    }
+
+    static TransferResult fillPatternTerminal(
+            String planName,
+            JsonArray bomItems,
+            int pageIndex,
+            boolean autoEncode,
+            boolean incremental,
+            boolean canConfirmOrder,
+            String blockReason
+    ) {
         if (!hasOpenPatternTerminal()) {
             return new TransferResult(false, "请先打开 ME 样板编码终端，再点击左侧「GTL订单」按钮写入样板。", 0, 0, 0);
+        }
+        if (incremental && !canConfirmOrder) {
+            String msg = (blockReason == null || blockReason.isBlank())
+                    ? "当前扩产清单尚未完备或新增为 0，不能直接写入确定订单。"
+                    : blockReason;
+            return new TransferResult(false, msg, 0, 0, 0);
         }
         try {
             List<OrderEntry> all = collectOrderEntries(bomItems);
             if (all.isEmpty()) {
-                return new TransferResult(false, "当前产线暂无可下单的机器或仓室（建造台数为 0）。", 0, 0, 0);
+                String emptyMsg = incremental
+                        ? "本次扩产新增为 0（无需补造机器或部件），不生成空订单。"
+                        : "当前产线暂无可下单的机器或仓室（建造台数为 0）。";
+                return new TransferResult(false, emptyMsg, 0, 0, 0);
             }
             int slotsPerPage = Math.max(1, maxInputSlots());
             int totalPages = (all.size() + slotsPerPage - 1) / slotsPerPage;
@@ -184,7 +221,7 @@ final class Ae2OrderBridge {
                 return new TransferResult(false, "清单中的物品在当前客户端均未注册，无法写入样板。", 0, missing, totalPages);
             }
 
-            ItemStack book = createOrderBook(planName, slice, safePage, totalPages);
+            ItemStack book = createOrderBook(planName, slice, safePage, totalPages, incremental);
             GenericStack output = GenericStack.fromItemStack(book);
             if (output == null) {
                 return new TransferResult(false, "创建订单书物品失败。", 0, missing, totalPages);
@@ -197,8 +234,9 @@ final class Ae2OrderBridge {
             }
             String extra = missing > 0 ? "（跳过 " + missing + " 项未注册物品）" : "";
             String pageNote = totalPages > 1 ? " [第 " + (safePage + 1) + "/" + totalPages + " 页]" : "";
+            String modeNote = incremental ? "扩产订单书" : "订单书";
             String verb = autoEncode ? "已填入并触发样板编码" : "已填入 ME 样板编码终端（处理模式）";
-            return new TransferResult(true, verb + "：" + inputs.size() + " 种机器/仓室 → 订单书" + pageNote + extra, inputs.size(), missing, totalPages);
+            return new TransferResult(true, verb + "：" + inputs.size() + " 种机器/仓室 → " + modeNote + pageNote + extra, inputs.size(), missing, totalPages);
         } catch (Throwable t) {
             t.printStackTrace();
             return new TransferResult(false, "写入 AE2 样板失败：" + t.getMessage(), 0, 0, 0);

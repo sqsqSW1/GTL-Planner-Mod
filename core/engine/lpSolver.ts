@@ -44,17 +44,23 @@ export interface SolverContext {
  * multi-output byproducts, non-consumed catalysts, pinned machine counts,
  * pinned output targets, and pinned input supply caps) using Linear Programming.
  */
+export interface SolveOptions {
+  respectBuiltCaps?: boolean;
+}
+
 export function solveProductionPlan(
   plan: Pick<
     SavedPlan,
     'nodes' | 'edges' | 'targets' | 'voidedResources' | 'supply' | 'strictEdges' | 'maxTier' | 'solveMode'
   >,
   ctx: SolverContext,
+  opts?: SolveOptions,
 ): PlanSolveResult {
   const warnings: string[] = [];
   const voidedSet = new Set(plan.voidedResources ?? []);
   const solveMode: SolveMode = plan.solveMode === 'capacity' ? 'capacity' : 'balance';
   const capacityMode = solveMode === 'capacity';
+  const enforceBuiltCaps = capacityMode || !!opts?.respectBuiltCaps;
 
   const machineNodes = plan.nodes.filter(
     (n): n is typeof n & { data: MachineNodeConfig } => n.data.nodeType === 'machine',
@@ -299,7 +305,7 @@ export function solveProductionPlan(
       col.set(key, 1);
       if (pin == null && speed > 0) col.set('preview', -1 / speed);
     }
-    if (capacityMode && speed > 0 && cfg.builtCount != null) {
+    if (enforceBuiltCaps && speed > 0 && cfg.builtCount != null) {
       const capKey = 'cap_m_' + id;
       constraints.set(capKey, { max: cfg.builtCount * speed });
       col.set(capKey, 1);

@@ -27,6 +27,14 @@ public class EngineTest{
     JsonObject full=cmd("import",RuntimeEngine.resource("data/platinum_line_full.json"));
     record("full",full);
     record("full_cap",cmd("setSolveMode","capacity",true));
+    // 0.4.0 expansion parity verification (JVM vs Node)
+    cmd("loadPresetPlan","radox");
+    cmd("setTargetRate","fluid","gtceu:radox",1000,"output");
+    cmd("openExpansionPreview");
+    cmd("fillPreviewBuiltCounts","from_current_balance");
+    JsonObject radoxExp=cmd("setPreviewTarget","fluid","gtceu:radox",1440);
+    Files.writeString(Path.of("work/radox_exp.json"),radoxExp.getAsJsonObject("expansion").toString());
+    cmd("closeExpansionPreview");
     req(full.getAsJsonObject("solve").getAsJsonObject("nodes").size()==65,"full");
     req(cmd("search","H2SO4").getAsJsonArray("rows").size()>0,"search");
     cmd("createPlan","JEI");

@@ -86,6 +86,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.parallelLimit, 1, 2147483647) &&
           (d.pinnedCount == null || rate(d.pinnedCount)) &&
           (d.builtCount == null || rate(d.builtCount)) &&
+          (d.plannedCount == null || rate(d.plannedCount)) &&
           int(d.hatchCount ?? 1, 1, 2) &&
           (d.energyHatchId == null || typeof d.energyHatchId === 'string') &&
           int(d.energyHatchCount ?? 0, 0, 2) &&
@@ -123,6 +124,25 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
       const supply = linkedPower(d);
       if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier &&
         d.hatchCount === supply.count, '同步供电参数不匹配');
+      if (d.installedBaseline != null) {
+        const ib = d.installedBaseline;
+        check(
+          typeof ib === 'object' &&
+            text(ib.machineId) &&
+            int(ib.voltageTier, 0, 14) &&
+            int(ib.amps, 1, MAX_VALID_AMPS) &&
+            int(ib.parallelLimit, 1, 2147483647) &&
+            int(ib.coilIndex, 0, GTL_COILS.length - 1) &&
+            int(ib.coilCount ?? 0, 0, 65536) &&
+            (ib.energyHatchId == null || typeof ib.energyHatchId === 'string') &&
+            int(ib.energyHatchCount ?? 0, 0, 2) &&
+            (ib.laserHatchId == null || typeof ib.laserHatchId === 'string') &&
+            int(ib.laserHatchCount ?? 0, 0, 1) &&
+            (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === 'string') &&
+            int(ib.maintenanceHatchCount ?? 0, 0, 1),
+          '已装基线配置不合法',
+        );
+      }
       for (const [index, id] of Object.entries(d.inputChoices ?? {}))
         check(r.ii?.[Number(index)]?.alts?.includes(id), '无效的替代材料');
       const actual = resolveInputs(r, d)!;
@@ -193,6 +213,17 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
   check(
     !p.voidedResources || (Array.isArray(p.voidedResources) && p.voidedResources.every(resource)),
     '销毁列表错误',
+  );
+  check(
+    p.expansionMeta == null ||
+      (typeof p.expansionMeta === 'object' &&
+        (p.expansionMeta.sourcePlanId == null || typeof p.expansionMeta.sourcePlanId === 'string') &&
+        (p.expansionMeta.sourcePlanName == null || typeof p.expansionMeta.sourcePlanName === 'string') &&
+        (p.expansionMeta.pendingBuild == null || typeof p.expansionMeta.pendingBuild === 'boolean') &&
+        (p.expansionMeta.confirmReuseRemoved == null || typeof p.expansionMeta.confirmReuseRemoved === 'boolean') &&
+        (p.expansionMeta.selectedCandidateId == null || typeof p.expansionMeta.selectedCandidateId === 'string') &&
+        (p.expansionMeta.selectedCandidateLabel == null || typeof p.expansionMeta.selectedCandidateLabel === 'string')),
+    '扩产元数据无效',
   );
   p.edges = markFeedback(p.edges);
   p.version = 3;

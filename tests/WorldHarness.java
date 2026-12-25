@@ -14,6 +14,7 @@ import static org.lwjgl.glfw.GLFW.*;
 @Mod.EventBusSubscriber(modid="gtlplanner")
 public class WorldHarness {
     static int count,stage,wait;
+    static volatile String origPlanId="",newExpPlanId="",origExportJson="",tempExportJson="";
     static void shot(Minecraft mc,int id){
         Screenshot.m_92295_(new File("."),"world"+id+".png",mc.m_91385_(),c->System.out.println("[WORLD] "+c.getString()));
     }
@@ -53,7 +54,7 @@ public class WorldHarness {
         if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
         Minecraft mc=Minecraft.m_91087_();
         if(stage==12||mc.m_91265_()!=null)return;
-        if(++wait>4600){System.out.println("[WORLD] timeout "+stage+" "+mc.f_91080_);shot(mc,19);stage=11;}
+        if(++wait>6500){System.out.println("[WORLD] timeout "+stage+" "+mc.f_91080_);shot(mc,19);stage=11;}
         if(++count<(stage>=40?16:35))return;
         count=0;
         System.out.println("[WORLD] stage "+stage+" "+mc.f_91080_+" JEI "+(JeiLink.runtime!=null));
@@ -295,12 +296,127 @@ public class WorldHarness {
                 case 63 -> {
                     verifyWindow(mc,b,1440,900,2);
                     check(b.boxes.size()==71&&BoardScreen.yes(b.state,"diskSaved"),"no mutation");
-                    System.out.println("[WORLD] DETAILS SCALE PASS");b.bom();stage=10;return;
+                    System.out.println("[WORLD] DETAILS SCALE PASS");b.bom();stage=70;return;
                 }
             }
             stage++;return;
         }
-        if(stage==10){shot(mc,stage++);return;}
+        if(stage>=70&&stage<=87){
+            if(stage==85&&mc.f_91080_==null){
+                BoardScreen.open(null);
+                stage=86;return;
+            }
+            if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending!=0)return;
+            switch(stage){
+                case 70 -> {
+                    shot(mc,10);b.closePanel();
+                    b.action("loadPresetPlan","radox");
+                }
+                case 71 -> b.action("setTargetRate","fluid","gtceu:radox",1000,"output");
+                case 72 -> {
+                    tempExportJson="";
+                    b.query(v->tempExportJson=BoardScreen.s(v,"text"),"export");
+                }
+                case 73 -> {
+                    check(!tempExportJson.isEmpty(),"exported v0.3.2 1000 L/s baseline");
+                    // Re-import as an authentic v0.3.2 external JSON plan
+                    b.action("import",tempExportJson);
+                }
+                case 74 -> {
+                    origPlanId=BoardScreen.s(b.plan,"id");
+                    origExportJson="";
+                    b.query(v->origExportJson=BoardScreen.s(v,"text"),"export");
+                }
+                case 75 -> {
+                    check(!origExportJson.isEmpty(),"captured origExportJson");
+                    press(b,"已有产线智能扩产");
+                }
+                case 76 -> {
+                    check(b.panelMode==BoardScreen.PanelMode.EXPANSION&&BoardScreen.yes(b.expansion,"isPreview"),"entered expansion preview");
+                    b.actionKeepExpansion("fillPreviewBuiltCounts","from_current_balance");
+                }
+                case 77 -> b.actionKeepExpansion("setPreviewTarget","fluid","gtceu:radox",1440);
+                case 78 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    check((int)BoardScreen.num(b.expansion,"totalBuiltKnown")==9,"9 built");
+                    check((int)BoardScreen.num(b.expansion,"totalAdded")==2,"+2 added");
+                    check((int)BoardScreen.num(b.expansion,"totalExpanded")==11,"11 expanded");
+                    var t0=BoardScreen.arr(b.expansion,"targets").get(0).getAsJsonObject();
+                    check(Math.abs(BoardScreen.num(t0,"currentMaxRate")-1137.708)<=0.002,"1137.708 max");
+                    check(Math.abs(BoardScreen.num(t0,"postMaxRate")-1456.333)<=0.002,"1456.333 post");
+                    check(BoardScreen.arr(b.expansion,"recommendedSequence").size()==2,"2-step sequence");
+                    shot(mc,78);
+                    press(b,"切换至「工序与利用率」视图");
+                }
+                case 79 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    shot(mc,79);
+                    press(b,"切换至「加机vs升级对比」视图");
+                }
+                case 80 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    press(b,"按「少建机器优先」排序");
+                }
+                case 81 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    check("fewer_machines".equals(BoardScreen.s(b.expansion,"candidateFilter")),"fewer_machines active");
+                    check(!BoardScreen.arr(b.expansion,"candidates").isEmpty(),"P1 candidates");
+                    shot(mc,80);
+                    b.closePanel();
+                    resize(mc,960,540,2);
+                }
+                case 82 -> {
+                    verifyWindow(mc,b,960,540,2);
+                    check(BoardScreen.yes(b.expansion,"isPreview"),"canvas keeps preview");
+                    shot(mc,81);
+                    resize(mc,1440,900,2);
+                    b.expansionPanel();
+                }
+                case 83 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    press(b,"取消扩产预览");
+                    tempExportJson="";
+                    b.query(v->tempExportJson=BoardScreen.s(v,"text"),"export");
+                }
+                case 84 -> {
+                    check(!BoardScreen.yes(b.expansion,"active"),"preview closed");
+                    check(origExportJson.equals(tempExportJson),"cancel did not mutate original plan");
+                    b.action("openExpansionPreview");
+                    b.action("fillPreviewBuiltCounts","from_current_balance");
+                    b.action("setPreviewTarget","fluid","gtceu:radox",1440);
+                    b.action("setExpansionFilter","balanced");
+                    b.action("selectExpansionCandidate","full_balance");
+                    b.action("saveExpansionAsNewPlan","拉多X 1440 实机扩建");
+                }
+                case 85 -> {
+                    newExpPlanId=BoardScreen.s(b.plan,"id");
+                    check(!newExpPlanId.equals(origPlanId)&&BoardScreen.yes(b.expansion,"pendingBuild"),"saved expansion plan");
+                    // Close BoardScreen to test reopen persistence
+                    b.m_7379_();
+                    return;
+                }
+                case 86 -> {
+                    check(newExpPlanId.equals(BoardScreen.s(b.plan,"id")),"reopened saved expansion plan");
+                    check((int)BoardScreen.num(b.expansion,"totalAdded")==2,"reopened +2 added");
+                    // Switch back to original plan momentarily to verify byte-for-byte non-mutation
+                    b.action("switchPlan",origPlanId);
+                    tempExportJson="";
+                    b.query(v->tempExportJson=BoardScreen.s(v,"text"),"export");
+                }
+                case 87 -> {
+                    check(origExportJson.equals(tempExportJson),"original plan unmutated after save-as");
+                    b.action("switchPlan",newExpPlanId);
+                    stage=10;return;
+                }
+            }
+            stage++;return;
+        }
+        if(stage==10&&mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
+            b.bom();
+            shot(mc,87);
+            System.out.println("[WORLD] EXPANSION QA PASS origId="+origPlanId+" expId="+newExpPlanId+" added="+BoardScreen.num(b.expansion,"totalAdded"));
+            stage=11;return;
+        }
         if(stage==11&&Boolean.getBoolean("gtlp.combined")){
             if(mc.f_91080_ instanceof BoardScreen b)b.m_7379_();
             stage=12;

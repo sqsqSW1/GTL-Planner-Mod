@@ -303,7 +303,86 @@ public class UiLogicTest {
             JsonObject hatches = JsonParser.parseString(engine.call("[\"hatches\",\"energy\",12]")).getAsJsonObject();
             req(hatches.getAsJsonArray("rows").get(0).getAsJsonObject().get("eut").getAsDouble() > 0, "hatch option eut");
 
-            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload, P0/P1 & 0.3.0 JEI/config card UI helpers)");
+            // 7. 0.4.0 Smart expansion UI helpers, 9-resolution expansion modal bounds, and AE2 0 / 7 / 81 / 82-species pagination
+            for (int[] dim : new int[][]{{640,360},{854,480},{960,540},{1280,720},{1366,768},{1440,900},{1920,1080},{2560,1440},{3840,2160}}) {
+                for (int gui = 1; gui <= Math.min(dim[0]/320, dim[1]/240); gui++) {
+                    var vp = BoardViewportTransform.fit((dim[0]+gui-1)/gui, (dim[1]+gui-1)/gui, gui, 0);
+                    int vw = vp.getVirtualWidth(), vh = vp.getVirtualHeight();
+                    int expW = Math.min(760, vw - 24), expH = Math.min(516, vh - 24);
+                    int expX = (vw - expW) / 2, expY = (vh - expH) / 2;
+                    req(expX >= 0 && expY >= 0 && expX + expW <= vw && expY + expH <= vh, "expansion modal bounds " + dim[0] + "x" + dim[1]);
+                    req(vw - 413 >= 180, "toolbar expansion button clearance at " + vw);
+                }
+            }
+            // Empty & 0 builtCount utilization text (never fake 0%)
+            JsonObject emptyBuiltData = new JsonObject();
+            JsonObject dummyZ = new JsonObject();
+            dummyZ.addProperty("utilization", 0.0);
+            dummyZ.addProperty("isBottleneck", false);
+            eq("未填已建（未知）", BoardScreen.capacityUtilizationText(emptyBuiltData, dummyZ), "unknown built text");
+            emptyBuiltData.addProperty("builtCount", 0);
+            eq("未建（0 台）", BoardScreen.capacityUtilizationText(emptyBuiltData, dummyZ), "zero built text");
+            dummyZ.addProperty("isBottleneck", true);
+            eq("未建（0 台 · 瓶颈）", BoardScreen.capacityUtilizationText(emptyBuiltData, dummyZ), "zero built bottleneck text");
+
+            // Expansion badge & incremental BOM verification via JVM GraalJS engine
+            engine.call("[\"loadPresetPlan\",\"radox\"]");
+            engine.call("[\"setTargetRate\",\"fluid\",\"gtceu:radox\",1000,\"output\"]");
+            engine.call("[\"openExpansionPreview\"]");
+            engine.call("[\"fillPreviewBuiltCounts\",\"from_current_balance\"]");
+            JsonObject expState = JsonParser.parseString(engine.call("[\"setPreviewTarget\",\"fluid\",\"gtceu:radox\",1440]")).getAsJsonObject();
+            JsonObject expObj = expState.getAsJsonObject("expansion");
+            req(BoardScreen.isExpansionCardActive(expState.getAsJsonObject("solve"), expObj), "expansion card active in preview");
+            JsonObject expPyroNode = expState.getAsJsonObject("plan").getAsJsonArray("nodes").get(2).getAsJsonObject();
+            String expPyroId = expPyroNode.get("id").getAsString();
+            eq("3→4台(+1)", BoardScreen.expansionBadgeText(expPyroNode.getAsJsonObject("data"),
+                    expState.getAsJsonObject("solve").getAsJsonObject("nodes").getAsJsonObject(expPyroId),
+                    expState.getAsJsonObject("solve"), expObj, expPyroId), "pyrolyse expansion badge");
+            JsonArray incParts = expObj.getAsJsonObject("incrementalBom").getAsJsonArray("partsToCraft");
+            var incPreview = Ae2OrderBridge.previewOrder(incParts, 81);
+            eq(7, incPreview.itemTypes(), "radox +2 incremental item types");
+            eq(82L, incPreview.totalPieces(), "radox +2 incremental total pieces (2 machines + 4 energy + 2 maint + 2 par + 72 coils)");
+            eq(1, incPreview.totalPages(), "radox +2 single AE2 page");
+            engine.call("[\"closeExpansionPreview\"]");
+
+            // Zero-addition & 81 vs 82 distinct item pagination
+            var zeroPreview = Ae2OrderBridge.previewOrder(new JsonArray(), 81);
+            eq(0, zeroPreview.itemTypes(), "zero order types");
+            eq(0, zeroPreview.totalPages(), "zero order pages");
+
+            JsonArray items81 = new JsonArray();
+            // Include duplicate IDs across categories/steps to test same-item merging
+            for (int i = 0; i < 81; i++) {
+                JsonObject o1 = new JsonObject();
+                o1.addProperty("id", "gtceu:item_" + i);
+                o1.addProperty("name", "部件 " + i);
+                o1.addProperty("category", "machine");
+                o1.addProperty("count", 2);
+                items81.add(o1);
+            }
+            JsonObject dup0 = new JsonObject();
+            dup0.addProperty("id", "gtceu:item_0");
+            dup0.addProperty("name", "部件 0");
+            dup0.addProperty("category", "machine");
+            dup0.addProperty("count", 3);
+            items81.add(dup0);
+            var p81 = Ae2OrderBridge.previewOrder(items81, 81);
+            eq(81, p81.itemTypes(), "81 merged item types");
+            eq(165L, p81.totalPieces(), "merged total pieces");
+            eq(1, p81.totalPages(), "81 items fit on exactly 1 AE2 pattern page");
+
+            JsonArray items82 = items81.deepCopy();
+            JsonObject item82 = new JsonObject();
+            item82.addProperty("id", "gtceu:item_81");
+            item82.addProperty("name", "部件 81");
+            item82.addProperty("category", "coil");
+            item82.addProperty("count", 16);
+            items82.add(item82);
+            var p82 = Ae2OrderBridge.previewOrder(items82, 81);
+            eq(82, p82.itemTypes(), "82 distinct item types");
+            eq(2, p82.totalPages(), "82 items paginate to 2 AE2 pattern pages (81 + 1)");
+
+            System.out.println("UI_LOGIC_TEST PASS (rate units, 5-seg polyline, long wires, " + pickedChecks + " multi-zoom platinum picks, zero-flow hide filter, 310-edge reload, P0/P1, 0.3.0 JEI/config cards & 0.4.0 expansion/AE2 81-82 paging)");
         }
     }
 }

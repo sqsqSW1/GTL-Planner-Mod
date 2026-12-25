@@ -1,3 +1,10 @@
+import {
+  applyConfirmExpansionBuilt,
+  buildSavedExpansionPlan,
+  type CandidateFilterMode,
+  type ExpansionPreviewDraft,
+  type OperatingConditionKind,
+} from '../engine/expansion';
 import { linkedPower, suggestDefaultHatches } from '../engine/hatches';
 import { resolveInputs } from '../engine/materials';
 import { validatePlan } from './validation';
@@ -87,6 +94,24 @@ export interface PlannerStore {
   setSolveMode: (mode: SolveMode, autoFillBuilt?: boolean) => void;
   fillBuiltFromSolved: () => void;
   clearBuiltCounts: () => void;
+
+  // Expansion Preview & Lifecycle (v0.4.0 non-destructive preview)
+  expansionPreview: ExpansionPreviewDraft | null;
+  expansionOperatingView: OperatingConditionKind;
+  expansionFilter: CandidateFilterMode;
+  expansionFocusNodeId: string | null;
+  openExpansionPreview: () => void;
+  closeExpansionPreview: () => void;
+  setPreviewTarget: (kind: 'item' | 'fluid', resourceId: string, ratePerSec: number) => void;
+  setPreviewBuiltCount: (nodeId: string, builtCount: number | null) => void;
+  fillPreviewBuiltCounts: (mode: 'from_current_balance' | 'zero_unknown' | 'clear') => void;
+  selectExpansionCandidate: (candidateId: string | null) => void;
+  setExpansionFilter: (filter: CandidateFilterMode) => void;
+  setExpansionFocusNode: (nodeId: string | null) => void;
+  setExpansionConfirmReuse: (confirm: boolean) => void;
+  setExpansionOperatingView: (view: OperatingConditionKind) => void;
+  saveExpansionAsNewPlan: (newName?: string) => void;
+  confirmExpansionBuilt: () => void;
 
   // Plans & History
   plans: SavedPlan[];
@@ -623,6 +648,206 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
     dataset: null,
     loading: true,
     loadError: null,
+    expansionPreview: null,
+    expansionOperatingView: 'target',
+    expansionFilter: 'balanced',
+    expansionFocusNodeId: null,
+
+    openExpansionPreview: () => {
+      const { plans, activePlanId, expansionPreview, expansionFilter, expansionOperatingView, expansionFocusNodeId } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur) return;
+      if (expansionPreview && expansionPreview.planId === cur.id) return;
+      const builtOverrides: Record<string, number | null> = {};
+      for (const n of cur.nodes) {
+        if (n.data.nodeType === 'machine') {
+          builtOverrides[n.id] = n.data.builtCount ?? null;
+        }
+      }
+      set({
+        expansionPreview: {
+          planId: cur.id,
+          targets: JSON.parse(JSON.stringify((cur.targets ?? []).filter((t) => t.mode === 'output'))),
+          builtOverrides,
+          selectedCandidateId: null,
+          candidateFilter: expansionFilter,
+          focusNodeId: expansionFocusNodeId,
+          confirmReuseRemoved: cur.expansionMeta?.confirmReuseRemoved ?? false,
+          operatingView: expansionOperatingView,
+        },
+      });
+    },
+
+    closeExpansionPreview: () => {
+      set({ expansionPreview: null });
+    },
+
+    setPreviewTarget: (kind, resourceId, ratePerSec) => {
+      const { plans, activePlanId } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur) return;
+      if (!get().expansionPreview || get().expansionPreview!.planId !== cur.id) {
+        get().openExpansionPreview();
+      }
+      const draft = get().expansionPreview;
+      if (!draft) return;
+      const key = resourceKey(kind, resourceId);
+      const nextTargets = draft.targets.filter((t) => !(t.key === key && t.mode === 'output'));
+      if (ratePerSec > 0) {
+        nextTargets.push({ key, resourceKind: kind, resourceId, ratePerSec, mode: 'output' });
+      }
+      set({
+        expansionPreview: {
+          ...draft,
+          targets: nextTargets,
+        },
+      });
+    },
+
+    setPreviewBuiltCount: (nodeId, builtCount) => {
+      const { plans, activePlanId } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur) return;
+      if (!get().expansionPreview || get().expansionPreview!.planId !== cur.id) {
+        get().openExpansionPreview();
+      }
+      const draft = get().expansionPreview;
+      if (!draft) return;
+      set({
+        expansionPreview: {
+          ...draft,
+          builtOverrides: {
+            ...draft.builtOverrides,
+            [nodeId]: builtCount == null ? null : Math.max(0, builtCount),
+          },
+        },
+      });
+    },
+
+    fillPreviewBuiltCounts: (mode) => {
+      const { plans, activePlanId, dataset } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur || !dataset) return;
+      if (!get().expansionPreview || get().expansionPreview!.planId !== cur.id) {
+        get().openExpansionPreview();
+      }
+      const draft = get().expansionPreview;
+      if (!draft) return;
+      const nextOverrides: Record<string, number | null> = { ...draft.builtOverrides };
+      if (mode === 'clear') {
+        for (const n of cur.nodes) {
+          if (n.data.nodeType === 'machine') nextOverrides[n.id] = null;
+        }
+      } else if (mode === 'zero_unknown') {
+        for (const n of cur.nodes) {
+          if (n.data.nodeType === 'machine' && nextOverrides[n.id] == null) {
+            nextOverrides[n.id] = 0;
+          }
+        }
+      } else {
+        // 'from_current_balance': solve original plan's balance counts without modifying original plan
+        const baseSolve = solveForPlan({ ...cur, solveMode: 'balance' }, dataset);
+        for (const n of cur.nodes) {
+          if (n.data.nodeType !== 'machine') continue;
+          const sn = baseSolve.nodes[n.id];
+          if (sn?.physics.valid) nextOverrides[n.id] = sn.ceilMachineCount;
+        }
+      }
+      set({
+        expansionPreview: {
+          ...draft,
+          builtOverrides: nextOverrides,
+        },
+      });
+    },
+
+    selectExpansionCandidate: (candidateId) => {
+      const { plans, activePlanId } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur) return;
+      if (!get().expansionPreview || get().expansionPreview!.planId !== cur.id) {
+        get().openExpansionPreview();
+      }
+      const draft = get().expansionPreview;
+      if (!draft) return;
+      set({
+        expansionPreview: {
+          ...draft,
+          selectedCandidateId: candidateId,
+        },
+      });
+    },
+
+    setExpansionFilter: (filter) => {
+      const draft = get().expansionPreview;
+      set({
+        expansionFilter: filter,
+        ...(draft ? { expansionPreview: { ...draft, candidateFilter: filter } } : {}),
+      });
+    },
+
+    setExpansionFocusNode: (nodeId) => {
+      const draft = get().expansionPreview;
+      set({
+        expansionFocusNodeId: nodeId,
+        ...(draft ? { expansionPreview: { ...draft, focusNodeId: nodeId } } : {}),
+      });
+    },
+
+    setExpansionConfirmReuse: (confirm) => {
+      const draft = get().expansionPreview;
+      if (draft) {
+        set({ expansionPreview: { ...draft, confirmReuseRemoved: !!confirm } });
+        return;
+      }
+      mutateActivePlan((plan) => ({
+        ...plan,
+        expansionMeta: {
+          ...(plan.expansionMeta ?? {}),
+          confirmReuseRemoved: !!confirm,
+        },
+      }));
+    },
+
+    setExpansionOperatingView: (view) => {
+      const draft = get().expansionPreview;
+      set({
+        expansionOperatingView: view,
+        ...(draft ? { expansionPreview: { ...draft, operatingView: view } } : {}),
+      });
+    },
+
+    saveExpansionAsNewPlan: (newName) => {
+      const { plans, activePlanId, dataset, expansionPreview } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur || !dataset) return;
+      const savedExp = validatePlan(
+        {
+          ...buildSavedExpansionPlan(cur, dataset, expansionPreview, newName),
+          id: uid('plan'),
+        },
+        dataset,
+        false,
+      );
+      const nextPlans = [savedExp, ...plans];
+      persistPlans(nextPlans, savedExp.id);
+      set({
+        plans: nextPlans,
+        activePlanId: savedExp.id,
+        solveResult: solveForPlan(savedExp, dataset),
+        expansionPreview: null,
+        past: [],
+        future: [],
+      });
+    },
+
+    confirmExpansionBuilt: () => {
+      const { plans, activePlanId, dataset } = get();
+      const cur = plans.find((p) => p.id === activePlanId);
+      if (!cur || !dataset) return;
+      set({ expansionPreview: null });
+      mutateActivePlan((plan) => applyConfirmExpansionBuilt(plan, dataset), true);
+    },
 
     plans: [],
     activePlanId: '',
@@ -1149,6 +1374,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
         plans: nextPlans,
         activePlanId: np.id,
         solveResult: solveForPlan(np, dataset),
+        expansionPreview: null,
         past: [],
         future: [],
       });
@@ -1162,6 +1388,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       set({
         activePlanId: id,
         solveResult: solveForPlan(target, dataset),
+        expansionPreview: null,
         past: [],
         future: [],
         fitViewTrigger: get().fitViewTrigger + 1,
@@ -1191,6 +1418,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
         plans: nextPlans,
         activePlanId: copy.id,
         solveResult: solveForPlan(copy, dataset),
+        expansionPreview: null,
         past: [],
         future: [],
       });
@@ -1207,6 +1435,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
         plans: nextPlans,
         activePlanId: nextActive,
         solveResult: solveForPlan(activeObj, dataset),
+        expansionPreview: null,
         past: [],
         future: [],
       });
@@ -1232,6 +1461,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
           plans: nextPlans,
           activePlanId: imported.id,
           solveResult,
+          expansionPreview: null,
           past: [],
           future: [],
           fitViewTrigger: get().fitViewTrigger + 1,
@@ -1258,6 +1488,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
         plans: nextPlans,
         activePlanId: sample.id,
         solveResult: solveForPlan(sample, dataset),
+        expansionPreview: null,
         past: [],
         future: [],
         planLibraryOpen: false,
