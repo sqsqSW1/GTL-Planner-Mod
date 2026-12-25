@@ -1,4 +1,5 @@
 from local import *
+subprocess.run(['node','tests/details.cjs'],check=True)
 out=P('work/ui')
 out.mkdir(parents=True,exist_ok=True)
 classpath=os.pathsep.join([str(out),str(next(P('dist').glob('GTL-Planner-*.jar'))),cp()])

@@ -10,7 +10,7 @@ final class Session {
     static final Gson G=new GsonBuilder().serializeNulls().create();
     static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner");
     static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r,"GTL Planner / Solver");th.setDaemon(false);return th;});
-    private static final java.util.Set<String> READ_ONLY=java.util.Set.of("view","search","recipeIndex","recipePage","recipes","machines","hatches","coils","export");
+    private static final java.util.Set<String> READ_ONLY=java.util.Set.of("view","search","recipeIndex","recipePage","recipeDetail","recipes","machines","hatches","coils","export");
     private static RuntimeEngine engine;
     private static PlanFiles files;
     static{

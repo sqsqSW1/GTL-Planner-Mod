@@ -58,13 +58,33 @@ public final class BoardScreen extends Screen {
         f_96541_.m_91152_(next);
     }
     public void m_7861_(){pan.stopPan();drag=null;link=null;}
+    int uiQuarters; // zero follows the current Minecraft GUI scale
+    RecipeDetailView detailView;
     protected void m_7856_(){
-        int scale=12;
-        while(scale>4 && (f_96543_*12/scale<655||f_96544_*12/scale<375))scale--;
-        viewport=new BoardViewportTransform(12,scale,f_96543_*12,f_96544_*12);
+        resizeBoard();
+        if(input!=null){input.m_93692_(true);m_7522_(input);}
+    }
+    void resizeBoard(){
+        int oldW=w,oldH=h;
+        int gui=(int)Math.round(f_96541_.m_91268_().m_85449_());
+        viewport=BoardViewportTransform.fit(f_96543_,f_96544_,gui,uiQuarters);
         w=viewport.getVirtualWidth();h=viewport.getVirtualHeight();
-        if(input!=null)closePanel();
-        if(state!=null&&!hasViewport)fit();
+        hits.clear();pan.stopPan();link=null;
+        if(hasViewport&&oldW>0){px+=(w-oldW)*.5;py+=(h-oldH)*.5;}
+        else if(state!=null)fit();
+        if(title!=null)geometry();
+    }
+    void changeUiScale(int delta){
+        if(drag!=null)return;
+        int next=Math.max(4,Math.min(viewport.maxQuarters,viewport.quarters+delta));
+        if(delta!=0&&(viewport.maxQuarters<4||next==viewport.quarters)){
+            notice(delta<0?"已达到最小界面比例":"当前窗口已达到最大界面比例");return;
+        }
+        uiQuarters=delta==0?0:next;
+        resizeBoard();
+    }
+    String uiScaleText(){
+        return (uiQuarters==0?"自动 ":"界面 ")+fmt(viewport.quarters/4.)+"×";
     }
     BoardViewportTransform viewport;
     final CanvasPanZoomHandler pan=new CanvasPanZoomHandler();
@@ -291,7 +311,7 @@ public final class BoardScreen extends Screen {
     void closePanel(){
         if(input!=null)m_7522_(null);
         if(panelMode==PanelMode.SEARCH)searchScroll=scroll;
-        title=null;input=null;submit=null;rows.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
+        detailView=null;title=null;input=null;submit=null;rows.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
         panelMode=PanelMode.LIST;searchItems.clear();recipeCards.clear();recipeTabs.clear();recipeIds.clear();inlineCards.clear();recipeSourceBox=null;
         configNodeId=null;closeDropdown();
     }
@@ -348,7 +368,10 @@ public final class BoardScreen extends Screen {
     void chrome(){
         fill(0,0,w,TOP,SURFACE);fill(0,TOP-1,w,TOP,BORDER);
         text("GTL",8,8,TEAL);text("产线规划",32,8,WHITE);
-        text(cut(s(plan,"name"),w-368),92,8,MUTED);
+        text(cut(s(plan,"name"),w-475),92,8,MUTED);
+        button("-",w-367,4,18,"缩小规划器界面  ·  Ctrl + -",()->changeUiScale(-1));
+        button(uiScaleText(),w-347,4,64,"恢复自动缩放  ·  Ctrl + 0\n仅调整规划器，不修改游戏设置",()->changeUiScale(0));
+        button("+",w-281,4,19,"放大规划器界面  ·  Ctrl + +",()->changeUiScale(1));
         button("规划库",w-258,4,45,"新建、示例、保存与导入导出",this::library);
         button("+ 配方",w-210,4,49,"搜索物品 / 流体  ·  F",()->search(""));
         button("+ 节点",w-158,4,48,"",this::utilities);
@@ -946,6 +969,14 @@ public final class BoardScreen extends Screen {
             }
             int tw=lines.stream().mapToInt(this::width).max().orElse(0)+12,th=lines.size()*12+7;
             int x=Math.max(2,Math.min(mx+10,w-tw-4)),y=my+th+16<h?my+13:Math.max(2,my-th-5);
+            if(detailView!=null&&t!=null&&t.key!=null){
+                var other=detailView.panes[mx<detailView.split?1:0];
+                int low=other.y()+other.height()-th-5;
+                int used=(other.end()-other.first()+other.cols()-1)/other.cols();
+                if(tw<=other.width()-10&&low>=other.y()+30+used*(detailView.grid?24:32)){
+                    x=other.x()+5;y=low;
+                }else if(mx>=detailView.split&&mx>tw+14)x=mx-tw-10;
+            }
             pose.m_85836_();pose.m_85837_(0,0,650);box(x,y,tw,th,BORDER,0xff071019);
             for(String line:lines){text(line,x+6,y+5,WHITE);y+=12;}pose.m_85849_();
         }
@@ -957,8 +988,13 @@ public final class BoardScreen extends Screen {
     void info(String line){row(line,MUTED,line,null,null);}
     void geometry(){
         boolean wide=panelMode!=PanelMode.LIST;
-        modalWidth=wide?Math.min(568,w-24):Math.min(485,w-50);
-        modalHeight=wide?Math.min(h-38,376):Math.min(h-62,336);
+        modalWidth=wide?568:485;
+        modalHeight=Math.min(h-62,336);
+        if(panelMode==PanelMode.SEARCH)modalWidth=Math.min(844,Math.max(568,w-116));
+        if(wide)modalHeight=Math.min(h-38,Math.max(376,Math.min(556,h-104)));
+        if(detailView!=null){
+            modalWidth=Math.min(880,w-24);modalHeight=Math.min(552,h-24);
+        }
         modalX=(w-modalWidth)/2;modalY=(h-modalHeight)/2;
     }
     void panel(float frame){
@@ -966,12 +1002,14 @@ public final class BoardScreen extends Screen {
         var pose=g.m_280168_();pose.m_85836_();pose.m_85837_(0,0,200);
         fill(0,0,w,h,0xbc050a10);
         box(x,y,a,b,BORDER,SURFACE);fill(x+1,y+1,x+a-1,y+24,CARD);
+        if(detailView!=null){detailView.draw(this,x,y,a,b);pose.m_85849_();return;}
         text(cut(title,a-50),x+10,y+8,TEAL);button("×",x+a-23,y+4,18,"关闭",this::closePanel);
         if(panelMode==PanelMode.SEARCH){drawSearchGrid(frame,x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.RECIPES){drawRecipeCards(x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.CONFIG){drawConfigCards(x,y,a,b);pose.m_85849_();return;}
         int top=y+29;
         if(input!=null){
+            input.m_252865_(x+10);input.m_253211_(y+30);input.m_93674_(a-72);
             input.m_88315_(g,mx,my,frame);
             button("确定",x+a-55,top+1,45,"Enter",()->submit.accept(input.m_94155_()));
             top+=25;
@@ -994,34 +1032,30 @@ public final class BoardScreen extends Screen {
         pose.m_85849_();
     }
     void drawSlot(JsonObject slot,int sx,int sy,boolean isOutput){
-        String k=s(slot,"key"),sname=s(slot,"name");
+        String k=s(slot,"key");
         double amt=num(slot,"amount");
         boolean fluid=yes(slot,"fluid"),cat=yes(slot,"catalyst");
         int ch=(int)num(slot,"chance");
         int border=cat?GOLD:fluid?0xff2e6b92:BORDER;
         box(sx,sy,20,20,border,0xff0b1723);
         iconScaled(k,sx+2,sy+2,16);
-        String badge=cat?"0%":formatSlotAmount(amt,fluid);
+        String badge=formatSlotAmount(amt,fluid);
         var p=g.m_280168_();p.m_85836_();
-        float sc=.62f;
+        float sc=Math.min(.62f,18f/Math.max(1,width(badge)));
         int bw=Math.round(width(badge)*sc);
-        p.m_85837_(sx+19-bw,sy+13,12);p.m_85841_(sc,sc,1);
+        p.m_85837_(sx+19-bw,sy+13,240);p.m_85841_(sc,sc,1);
         fill(-1,-1,width(badge)+1,9,0xd0060f18);
         text(badge,0,0,cat?GOLD:fluid?BLUE:WHITE);
         p.m_85849_();
-        if(ch>0&&ch<10000){
-            String pct=Math.round(ch/100.0)+"%";
-            p.m_85836_();p.m_85837_(sx+1,sy+1,12);p.m_85841_(.58f,.58f,1);
+        if(cat||(ch>0&&ch<10000)){
+            String pct=cat?"保留":RecipeDetailView.percent(ch);
+            float ps=Math.min(.64f,18f/Math.max(1,width(pct)));
+            p.m_85836_();p.m_85837_(sx+1,sy+1,240);p.m_85841_(ps,ps,1);
             fill(-1,-1,width(pct)+1,9,0xd0060f18);
-            text(pct,0,0,AMBER);
+            text(pct,0,0,cat?GOLD:AMBER);
             p.m_85849_();
         }
-        StringBuilder tipSb=new StringBuilder();
-        tipSb.append(sname).append("  ").append(fluid?fmt(amt)+" L":"×"+fmt(amt));
-        if(cat)tipSb.append("  [催化剂·不消耗]");
-        else if(ch>0&&ch<10000)tipSb.append("  [概率 ").append(fmt(ch/100.0)).append("%]");
-        tipSb.append("\n").append(k).append("\n悬停按 R / U 查询 JEI");
-        hit(sx,sy,20,20,tipSb.toString(),null,null,k,null,isOutput);
+        if(detailView==null)hit(sx,sy,20,20,RecipeDetailView.slotTip(slot),null,null,k,null,isOutput);
     }
     static int pageCount(int total,int size){return Math.max(1,(total+size-1)/size);}
     void pageBar(int x,int y,int a,int total,int page,int size,String hint,java.util.function.IntConsumer jump){
@@ -1106,6 +1140,20 @@ public final class BoardScreen extends Screen {
     }
     // Keep a fixed number of tabs per strip so every category is reachable at any scale.
     static int tabsPerStrip(int width){return Math.max(1,(width-224)/82);}
+    void showRecipeDetail(JsonObject recipe){
+        query(v->{
+            JsonArray rows=arr(v,"rows");
+            if(!rows.isEmpty()){detailView=new RecipeDetailView(rows.get(0).getAsJsonObject());hits.clear();}
+        },"recipeDetail",recipeResourceKey,s(recipe,"id"));
+    }
+    void backToRecipes(){
+        detailView=null;hits.clear();geometry();
+    }
+    void addRecipe(String id){
+        Map<String,Object> opts=new HashMap<>();
+        if(recipeSourceBox!=null)opts.put("connectTo",Map.of("nodeId",recipeSourceBox.id,"side",recipeUseMode?"output":"input","kind",kind(recipeResourceKey),"resourceId",rid(recipeResourceKey)));
+        action("add",id,opts);
+    }
     void drawRecipeCards(int x,int y,int a,int b){
         int top=y+28;
         // Top JEI-style machine category tabs + quick actions
@@ -1153,7 +1201,7 @@ public final class BoardScreen extends Screen {
             String rid=s(r,"id"),mtype=s(r,"name"),mid=s(r,"machineId"),tname=s(r,"tierName");
             double eu=num(r,"eu"),ticks=num(r,"t");
             int cy=top+(i-scroll)*(cardH+gap),cx=x+8;
-            boolean cardOver=hit(cx,cy,cardW,cardH,mtype+"\n"+s(r,"io")+"\n"+rid+"\n点击右侧「+ 加入产线」直接添加",null,null,null,null,false).contains(mx,my);
+            boolean cardOver=hit(cx,cy,cardW,cardH,mtype+"\n"+rid+"\n点击查看完整配方",()->showRecipeDetail(r),null,null,null,false).contains(mx,my);
             box(cx,cy,cardW,cardH,cardOver?TEAL:BORDER,CARD);
             fill(cx+1,cy+1,cx+cardW-1,cy+18,0xff1c3648);
             if(!mid.isEmpty())iconScaled(mid,cx+4,cy+3,12);
@@ -1166,11 +1214,7 @@ public final class BoardScreen extends Screen {
             boolean po=hit(pickX,cy+2,pickW,14,"手动选择执行此配方的机型",()->machines(rid,recipeSourceBox,recipeResourceKey,recipeUseMode),null,null,null,false).contains(mx,my);
             box(pickX,cy+2,pickW,14,po?GOLD:BORDER,po?0xff3c2e14:0xff132736);
             text("选机型",pickX+(pickW-width("选机型"))/2,cy+5,po?GOLD:MUTED);
-            boolean ao=hit(addX,cy+2,addW,14,"用默认机型立即加入产线并自动连接",()->{
-                Map<String,Object> opts=new HashMap<>();
-                if(recipeSourceBox!=null)opts.put("connectTo",Map.of("nodeId",recipeSourceBox.id,"side",recipeUseMode?"output":"input","kind",kind(recipeResourceKey),"resourceId",rid(recipeResourceKey)));
-                action("add",rid,opts);
-            },null,null,null,false).contains(mx,my);
+            boolean ao=hit(addX,cy+2,addW,14,"用默认机型立即加入产线并自动连接",()->addRecipe(rid),null,null,null,false).contains(mx,my);
             box(addX,cy+2,addW,14,ao?WHITE:TEAL,ao?0xff1d665c:0xff0f423e);
             text("+ 加入产线",addX+(addW-width("+ 加入产线"))/2,cy+5,WHITE);
 
@@ -1183,7 +1227,7 @@ public final class BoardScreen extends Screen {
             for(int sIdx=0;sIdx<Math.min(ins.size(),inCols*2);sIdx++){
                 drawSlot(ins.get(sIdx).getAsJsonObject(),inX+(sIdx%inCols)*22,slotY+(sIdx/inCols)*22,false);
             }
-            if(ins.size()>inCols*2)text("+"+(ins.size()-inCols*2),inX+inCols*22+2,slotY+32,MUTED);
+
 
             // Center arrow block
             int arrowX=inX+inCols*22+10;
@@ -1199,7 +1243,11 @@ public final class BoardScreen extends Screen {
             for(int sIdx=0;sIdx<Math.min(outs.size(),outCols*2);sIdx++){
                 drawSlot(outs.get(sIdx).getAsJsonObject(),outX+(sIdx%outCols)*22,slotY+(sIdx/outCols)*22,true);
             }
-            if(outs.size()>outCols*2)text("+"+(outs.size()-outCols*2),outX+outCols*22+2,slotY+32,MUTED);
+            boolean more=ins.size()>inCols*2||outs.size()>outCols*2;
+            int detailX=cx+cardW-109;
+            text("输入 "+ins.size()+"  /  输出 "+outs.size(),detailX,slotY+4,more?GOLD:MUTED);
+            button(more?"查看全部槽位":"槽位明细",detailX,slotY+22,98,"查看完整配方 "+rid+"\n精确数量、基础概率、催化剂和条件",()->showRecipeDetail(r),
+                more?GOLD:BORDER,more?0xff392d18:0xff132736,more?GOLD:BLUE);
         }
         if(shown.size()>vis){
             int barH=vis*(cardH+gap);
@@ -2151,8 +2199,8 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.3.1   /   快捷操作");
-        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","按 F 搜索，点上一页 / 下一页或按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组。","右键机器卡片进入「机器属性卡片」界面：每个属性卡片展示当前方块图标与实时参数（能源仓含电压等级与 EU/t 输入速率），点击展开内联下拉栏直接更换并留在当前页。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」，求出最高净产、设备利用率与瓶颈。","右键机器卡片的「台数与产能」卡片可分别设置「已建台数上限（产能模式）」和「满载锁定台数」，两者语义互不干扰。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","悬停任意物料、端口或配方槽位按 R / U 可跳转原生 JEI（搜索框内用 Alt + R / U）。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
+        menu("GTL Planner  0.3.2   /   快捷操作");
+        for(String line:List.of("Ctrl + 加减号调整整个规划器，Ctrl + 0 自动适配。滚轮单独缩放画布。","配方卡片右侧查看全部槽位。明细页滚轮分区翻页，Tab 切换输入输出，Esc 返回。","Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","按 F 搜索，点上一页 / 下一页或按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组。","右键机器卡片进入「机器属性卡片」界面：每个属性卡片展示当前方块图标与实时参数（能源仓含电压等级与 EU/t 输入速率），点击展开内联下拉栏直接更换并留在当前页。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」，求出最高净产、设备利用率与瓶颈。","右键机器卡片的「台数与产能」卡片可分别设置「已建台数上限（产能模式）」和「满载锁定台数」，两者语义互不干扰。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","悬停任意物料、端口或配方槽位按 R / U 可跳转原生 JEI（搜索框内用 Alt + R / U）。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -2228,6 +2276,7 @@ public final class BoardScreen extends Screen {
     }
     public boolean m_6050_(double x,double y,double delta){
         int dir=delta>0?-1:1;
+        if(detailView!=null){detailView.wheel(viewport.toVirtualX(x),dir);return true;}
         if(activeDropdown!=null){dropdownScroll+=dir*2;return true;}
         if(title!=null){scroll+=dir*(panelMode==PanelMode.LIST?3:1);return true;}
         if(viewport.toVirtualX(x)<left()){overviewScroll+=dir*3;return true;}
@@ -2235,6 +2284,12 @@ public final class BoardScreen extends Screen {
     }
     public boolean m_5534_(char c,int mods){return input!=null&&input.m_5534_(c,mods);}
     public boolean m_7933_(int key,int scan,int mods){
+        if((mods&GLFW_MOD_CONTROL)!=0){
+            if(key==GLFW_KEY_EQUAL||key==GLFW_KEY_KP_ADD){changeUiScale(1);return true;}
+            if(key==GLFW_KEY_MINUS||key==GLFW_KEY_KP_SUBTRACT){changeUiScale(-1);return true;}
+            if(key==GLFW_KEY_0||key==GLFW_KEY_KP_0){changeUiScale(0);return true;}
+        }
+        if(detailView!=null&&detailView.key(this,key))return true;
         if(key==GLFW_KEY_ESCAPE){
             if(activeDropdown!=null){closeDropdown();return true;}
             if(title!=null){closePanel();return true;}

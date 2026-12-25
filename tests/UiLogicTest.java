@@ -22,7 +22,45 @@ public class UiLogicTest {
         }
     }
 
+    static void checkLayout() throws Exception {
+        eq("0.01%",RecipeDetailView.percent(1),"rare chance");
+        eq("99.99%",RecipeDetailView.percent(9999),"high chance");
+        eq("14400000000000",RecipeDetailView.number(1.44e13),"large fluid");
+        int checks=0;
+        List<String> csv=Files.readAllLines(Path.of("work/slot-counts.csv"));
+        eq(517,csv.size(),"all complex recipes");
+        for(int[] dim:new int[][]{{640,360},{854,480},{960,540},{1280,720},{1366,768},{1440,900},{1920,1080},{2560,1440},{3840,2160}}){
+            for(int gui=1;gui<=Math.min(dim[0]/320,dim[1]/240);gui++)for(int q:new int[]{0,4,5,6,8,12,40}){
+                int gw=(dim[0]+gui-1)/gui,gh=(dim[1]+gui-1)/gui;
+                var v=BoardViewportTransform.fit(gw,gh,gui,q);
+                int w=v.getVirtualWidth(),h=v.getVirtualHeight();
+                req(w>=640&&h>=360&&v.toRawX(w)<=gw+.001&&v.toRawY(h)<=gh+.001,"viewport bounds");
+                req(Math.abs(v.toVirtualX(v.toRawX(w-2))-(w-2))<1e-5,"mouse transform");
+                int space=Math.min(880,w-24)-24,height=Math.min(552,h-24)-85;
+                for(int r=1;r<csv.size();r++){
+                    String[] row=csv.get(r).split(",");
+                    int in=Integer.parseInt(row[1]),out=Integer.parseInt(row[2]);
+                    int split=RecipeDetailView.splitWidth(space,in,out);
+                    for(boolean grid:new boolean[]{true,false})for(int i=0;i<2;i++){
+                        int total=i==0?in:out,pw=i==0?split:space-split;
+                        int next=0;
+                        do{
+                            var p=RecipeDetailView.layout(0,0,pw,height,total,next,grid);
+                            req(p.first()==next&&p.size()>0,"continuous slots");
+                            req(p.cols()*(grid?24:182)+8<=pw&&26+p.rows()*(grid?24:32)<=height,"slot bounds");
+                            next=p.end();
+                        }while(next<total);
+                        eq(total,next,"last slot");
+                        checks++;
+                    }
+                }
+            }
+        }
+        System.out.println("REFLOW PASS "+checks+" pane layouts across 9 window sizes, GUI scales and 7 zoom settings");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkLayout();
         eq(1, BoardScreen.pageCount(0,96), "empty page");
         eq(1, BoardScreen.pageCount(96,96), "exact page");
         eq(2, BoardScreen.pageCount(97,96), "extra page");

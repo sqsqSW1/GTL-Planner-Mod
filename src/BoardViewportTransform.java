@@ -6,24 +6,27 @@ package gtl.planner;
  */
 public class BoardViewportTransform {
 
-    private int windowPhysW;
-    private int windowPhysH;
-    private int gameGuiScale;
-    private int effectiveBoardScale;
-    private double scaleRatio = 1.0;
-    private int virtualWidth;
-    private int virtualHeight;
+    // Work in GUI coordinates, not OS window pixels. Minecraft rounds GUI
+    // dimensions up, so use the actual Screen size for both drawing and input.
+    private final double scaleRatio;
+    private final int virtualWidth,virtualHeight;
+    final int quarters, maxQuarters;
+    static final int MIN_W=640, MIN_H=360;
 
-    public BoardViewportTransform() {}
+    static BoardViewportTransform fit(int width,int height,int gui,int requested){
+        return new BoardViewportTransform(width,height,Math.max(1,gui),requested);
+    }
 
-    public BoardViewportTransform(int gameGuiScale, int effectiveBoardScale, int windowPhysW, int windowPhysH) {
-        this.gameGuiScale = Math.max(1, gameGuiScale);
-        this.effectiveBoardScale = Math.max(1, effectiveBoardScale);
-        this.windowPhysW = windowPhysW;
-        this.windowPhysH = windowPhysH;
-        this.scaleRatio = (double) this.effectiveBoardScale / (double) this.gameGuiScale;
-        this.virtualWidth = Math.max(320, (int) Math.floor((double) windowPhysW / this.effectiveBoardScale));
-        this.virtualHeight = Math.max(240, (int) Math.floor((double) windowPhysH / this.effectiveBoardScale));
+    private BoardViewportTransform(int width,int height,int gui,int requested) {
+        double limit=Math.min(width/(double)MIN_W,height/(double)MIN_H);
+        maxQuarters=Math.max(1,(int)Math.floor(4*gui*limit));
+        int auto=Math.min(4*gui,maxQuarters);
+        // Prefer whole pixel scales on large displays for crisp pixel fonts.
+        if(auto>=8)auto-=auto%4;
+        quarters=requested==0?auto:Math.min(maxQuarters,Math.max(4,requested));
+        scaleRatio=Math.min(limit,quarters/(4.0*gui));
+        virtualWidth=(int)Math.floor(width/scaleRatio+1e-7);
+        virtualHeight=(int)Math.floor(height/scaleRatio+1e-7);
     }
 
     public boolean isScaled() {
@@ -40,14 +43,6 @@ public class BoardViewportTransform {
 
     public int getVirtualHeight() {
         return virtualHeight;
-    }
-
-    public int getEffectiveBoardScale() {
-        return effectiveBoardScale;
-    }
-
-    public int getGameGuiScale() {
-        return gameGuiScale;
     }
 
     public double toVirtualX(double rawX) {

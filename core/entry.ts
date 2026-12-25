@@ -140,11 +140,12 @@ function dispatch(op,a){
    const {total,page,rows}=ds.searchPage(a[0],kind,a[2]??0,Math.min(300,a[3]??300));
    return {total,page,rows:rows.map(e=>({key:e.kind+':'+e.id,name:e.name,formula:e.formula,make:e.recipeCount,use:e.usageCount}))};
  }
- if(op==='recipeIndex'||op==='recipes'||op==='recipePage'){
+ if(op==='recipeIndex'||op==='recipes'||op==='recipePage'||op==='recipeDetail'){
+   const full=op==='recipeDetail';
    const [kind,id]=split(a[0]);
    // Only the client knows which recipe IDs are actually loaded in this world.
    // Send a compact index first, then render only the requested visible IDs.
-   const rs=op==='recipePage'
+   const rs=full ? [ds.recipesById.get(a[1])] : op==='recipePage'
      ? a[1].slice(0,64).map(rid=>ds.recipesById.get(rid))
      : a[1]?ds.getRecipesUsing(kind,id):ds.getRecipesProducing(kind,id);
    // Short lists already fit on one page. Return the original card payload in one call.
@@ -156,9 +157,10 @@ function dispatch(op,a){
      });
      return {resourceName:ds.getResourceName(kind,id),types:Object.fromEntries(types),rows};
    }
+   const extra=x=>full ? {boost:x.b,tag:x.tag,alternatives:x.alts?.map(id=>ds.getResourceName('item',id))} : {};
    const mapSlots=(items,fluids)=>[
-     ...(items||[]).map(x=>({key:'item:'+x.id,name:ds.getResourceName('item',x.id),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0})),
-     ...(fluids||[]).map(x=>({key:'fluid:'+x.id,name:ds.getResourceName('fluid',x.id),amount:x.n,fluid:true,chance:x.ch??10000,catalyst:x.ch===0})),
+     ...(items||[]).map(x=>({key:'item:'+x.id,name:ds.getResourceName('item',x.id),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0,...(full?extra(x):undefined)})),
+     ...(fluids||[]).map(x=>({key:'fluid:'+x.id,name:ds.getResourceName('fluid',x.id),amount:x.n,fluid:true,chance:x.ch??10000,catalyst:x.ch===0,...(full?extra(x):undefined)})),
    ];
    return {
      resourceName:ds.getResourceName(kind,id),
@@ -168,6 +170,7 @@ function dispatch(op,a){
        const pwr=r.eu||r.eup||0;
        return {
          id:r.id,
+         ...(full?{cwu:r.cwu,conditions:r.cond?.map(c=>c.tip),data:r.data}:undefined),
          typeId:r.t,
          machineId:defM?.id||'',
          name:ds.getRecipeTypeName(r.t),

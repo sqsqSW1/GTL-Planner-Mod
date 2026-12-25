@@ -10,6 +10,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.Difficulty;
 import mezz.jei.gui.recipes.*;
 import java.io.File;
+import static org.lwjgl.glfw.GLFW.*;
 @Mod.EventBusSubscriber(modid="gtlplanner")
 public class WorldHarness {
     static int count,stage,wait;
@@ -23,12 +24,37 @@ public class WorldHarness {
         b.hits.stream().filter(h->h.tip()!=null&&h.tip().startsWith(prefix)&&h.left()!=null)
             .skip(skip).findFirst().orElseThrow().left().run();
     }
+    static void press(BoardScreen b,String prefix){
+        var h=b.hits.stream().filter(t->t.tip()!=null&&t.tip().startsWith(prefix)&&t.left()!=null)
+            .findFirst().orElseThrow(()->new AssertionError("missing hit "+prefix));
+        double u=h.x()+h.w()/2.0,v=h.y()+h.h()/2.0;
+        check(b.at(u,v)==h,"overlap "+prefix);
+        b.m_6375_(b.viewport.toRawX(u),b.viewport.toRawY(v),0);
+    }
+    static void resize(Minecraft mc,int w,int h,int scale){
+        glfwSetWindowSize(mc.m_91268_().m_85439_(),w,h);
+        mc.f_91066_.m_231928_().m_231514_(scale);
+        mc.m_5741_();
+    }
+    static void verifyWindow(Minecraft mc,BoardScreen b,int w,int h,int scale){
+        var window=mc.m_91268_();
+        check(window.m_85441_()==w&&window.m_85442_()==h&&window.m_85449_()==scale,"framebuffer "+w+"x"+h+" GUI="+scale+" actual="+window.m_85441_()+"x"+window.m_85442_()+" GUI="+window.m_85449_());
+        check(b.w>=640&&b.h>=360&&b.modalX>=0&&b.modalY>=0,"viewport");
+        if(b.title!=null)for(var hit:b.hits)check(hit.x()>=0&&hit.y()>=0&&hit.x()+hit.w()<=b.w&&hit.y()+hit.h()<=b.h,"hit outside viewport");
+        System.out.println("[WORLD] SCALE "+stage+" actual="+window.m_85441_()+"x"+window.m_85442_()+" GUI="+window.m_85449_()+" virtual="+b.w+"x"+b.h+" quarters="+b.viewport.quarters);
+    }
+    static void recipeCard(BoardScreen b,String id){
+        for(int i=0;i<b.recipeCards.size();i++){
+            if(id.equals(BoardScreen.s(b.recipeCards.get(i),"id"))){b.scroll=i;return;}
+        }
+        throw new AssertionError("recipe not found "+id);
+    }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
         Minecraft mc=Minecraft.m_91087_();
         if(stage==12||mc.m_91265_()!=null)return;
         if(++wait>4600){System.out.println("[WORLD] timeout "+stage+" "+mc.f_91080_);shot(mc,19);stage=11;}
-        if(++count<35)return;
+        if(++count<(stage>=40?16:35))return;
         count=0;
         System.out.println("[WORLD] stage "+stage+" "+mc.f_91080_+" JEI "+(JeiLink.runtime!=null));
         if(stage==0&&mc.f_91080_!=null){
@@ -167,7 +193,109 @@ public class WorldHarness {
                 }
                 case 37 -> {
                     check(b.searchPage==1&&b.scroll==2&&b.searchKindFilter==2,"restore search");
-                    System.out.println("[WORLD] PAGING PASS");b.bom();stage=10;return;
+                    System.out.println("[WORLD] PAGING PASS");b.search("H2SO4");stage=40;return;
+                }
+            }
+            stage++;return;
+        }
+        if(stage>=40&&stage<=63){
+            if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending!=0)return;
+            RecipeDetailView d=b.detailView;
+            String cosmos="gtceu:cosmos_simulation/cosmos_simulation1",slurry="gtceu:dimensionally_transcendent_mixer/star_gate_crystal_slurry";
+            switch(stage){
+                case 40 -> resize(mc,960,540,2);
+                case 41 -> {
+                    verifyWindow(mc,b,960,540,2);
+                    check(b.input!=null&&"H2SO4".equals(b.input.m_94155_())&&b.searchItems.size()==6,"keep search");
+                    shot(mc,stage);b.recipes("item:kubejs:quantum_chromodynamic_charge",true,null);
+                }
+                case 42 -> recipeCard(b,cosmos);
+                case 43 -> {shot(mc,stage);press(b,"查看完整配方 "+cosmos);}
+                case 44 -> {
+                    verifyWindow(mc,b,960,540,2);check(d.slots[1].size()==144&&d.slots[0].size()==2,"cosmos");
+                    shot(mc,stage);press(b,"下一页 · 输出");
+                }
+                case 45 -> {
+                    check(d.panes[1].page()==1&&d.panes[0].page()==0,"independent page");
+                    b.m_7933_(GLFW_KEY_END,0,0);
+                }
+                case 46 -> {
+                    check(d.panes[1].end()==144,"end");shot(mc,stage);
+                    resize(mc,1280,720,3);
+                }
+                case 47 -> {
+                    verifyWindow(mc,b,1280,720,3);check(d.panes[1].end()==144,"resize at end");
+                    press(b,"切换数量明细与图标总览");
+                }
+                case 48 -> {
+                    verifyWindow(mc,b,1280,720,3);check(d.grid&&d.panes[1].end()==144,"grid");shot(mc,stage);
+                    press(b,"输出 #144 / 144");
+                }
+                case 49 -> {
+                    check(!d.grid&&d.panes[1].end()==144,"grid to list");
+                    check(b.hits.stream().anyMatch(t->"fluid:gtceu:uu_matter".equals(t.key())&&t.tip().contains("131072000 L")),"last fluid");
+                    shot(mc,stage);b.m_7933_(GLFW_KEY_ESCAPE,0,0);
+                }
+                case 50 -> {
+                    check(d==null&&b.panelMode==BoardScreen.PanelMode.RECIPES&&b.recipeUseMode,"back to uses");
+                    b.recipes("fluid:gtladditions:star_gate_crystal_slurry",false,null);
+                }
+                case 51 -> press(b,"查看完整配方 "+slurry);
+                case 52 -> {
+                    check(d.slots[0].size()==25,"slurry");shot(mc,stage);
+                    b.m_6050_(b.viewport.toRawX(d.split-30),b.viewport.toRawY(b.h/2.),-1);
+                }
+                case 53 -> {
+                    check(d.panes[0].page()>0&&d.panes[1].page()==0,"independent input wheel");
+                    if(d.panes[0].end()<25){
+                        int prior=d.panes[0].page();
+                        b.m_6050_(b.viewport.toRawX(d.split-30),b.viewport.toRawY(b.h/2.),-1);
+                        check(d.anchor[0]==(prior+1)*d.panes[0].size(),"input advances exactly one page");
+                        return;
+                    }
+                    check(d.panes[0].end()==25,"input wheel");
+                    check(b.hits.stream().anyMatch(t->"fluid:gtceu:exciteddtsc".equals(t.key())&&t.tip().contains("1000000 L")),"last input");
+                    shot(mc,stage);resize(mc,1440,900,2);
+                }
+                case 54 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    // Modpacks may clamp GUI 1 to 2. Exercise 1x via the planner controls.
+                    if(b.viewport.quarters>4){
+                        int old=b.viewport.quarters;
+                        b.m_7933_(GLFW_KEY_MINUS,0,GLFW_MOD_CONTROL);
+                        check(b.viewport.quarters==old-1,"zoom out");
+                        return;
+                    }
+                    check(b.viewport.quarters==4&&d.panes[0].end()==25,"reflow");shot(mc,stage);
+                    b.m_7933_(GLFW_KEY_EQUAL,0,GLFW_MOD_CONTROL);
+                }
+                case 55 -> {
+                    verifyWindow(mc,b,1440,900,2);check(b.viewport.quarters==5,"manual zoom");shot(mc,stage);
+                    b.m_7933_(GLFW_KEY_0,0,GLFW_MOD_CONTROL);
+                }
+                case 56 -> {
+                    verifyWindow(mc,b,1440,900,2);check(b.uiQuarters==0,"reset");shot(mc,stage);
+                    press(b,"返回配方列表");
+                }
+                case 57 -> b.recipes("item:minecraft:fishing_rod",true,null);
+                case 58 -> recipeCard(b,"gtceu:fishing_ground/fishing1");
+                case 59 -> press(b,"查看完整配方 gtceu:fishing_ground/fishing1");
+                case 60 -> {
+                    check(d.tips[0][0].contains("不消耗")&&java.util.Arrays.stream(d.tips[1]).anyMatch(t->t.contains("0.01%")),"catalyst and rare output");
+                    b.m_7933_(GLFW_KEY_END,0,0);
+                }
+                case 61 -> {shot(mc,stage);b.closePanel();resize(mc,1280,720,2);}
+                case 62 -> {
+                    verifyWindow(mc,b,1280,720,2);shot(mc,stage);
+                    double cx=b.toCanvasX((b.w+b.left())*.5),cy=b.toCanvasY((b.bottom()+BoardScreen.TOP)*.5);
+                    press(b,"缩小规划器");
+                    check(Math.abs(b.toCanvasX((b.w+b.left())*.5)-cx)<.001&&Math.abs(b.toCanvasY((b.bottom()+BoardScreen.TOP)*.5)-cy)<.001,"canvas center");
+                    b.changeUiScale(0);resize(mc,1440,900,2);
+                }
+                case 63 -> {
+                    verifyWindow(mc,b,1440,900,2);
+                    check(b.boxes.size()==71&&BoardScreen.yes(b.state,"diskSaved"),"no mutation");
+                    System.out.println("[WORLD] DETAILS SCALE PASS");b.bom();stage=10;return;
                 }
             }
             stage++;return;
