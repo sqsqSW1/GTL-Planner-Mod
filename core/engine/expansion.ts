@@ -27,10 +27,12 @@ import {
 } from './gtlPhysics';
 import {
   defaultCoilCount,
+  getConfiguredHatches,
   getHatchCatalog,
   linkedPower,
   parallelHatch,
   parseHatchOption,
+  sameHatchSlots,
   hatchRules, validParts, suggestDefaultHatches,
 } from './hatches';
 import { parseResourceKey, resourceKey, solveProductionPlan, type SolverContext } from './lpSolver';
@@ -318,12 +320,17 @@ export function snapshotInstalledBaseline(cfg: MachineNodeConfig): InstalledNode
     coilCount: cfg.coilCount,
     energyHatchId: cfg.energyHatchId ?? null,
     energyHatchCount: cfg.energyHatchCount ?? 0,
+    energyHatches: cfg.energyHatches ? cfg.energyHatches.map((s) => ({ ...s })) : null,
     laserHatchId: cfg.laserHatchId ?? null,
     laserHatchCount: cfg.laserHatchCount ?? 0,
+    laserHatches: cfg.laserHatches ? cfg.laserHatches.map((s) => ({ ...s })) : null,
     maintenanceHatchId: cfg.maintenanceHatchId ?? null,
     maintenanceHatchCount: cfg.maintenanceHatchCount ?? 0,
+    maintenanceDurationMultiplier: cfg.maintenanceDurationMultiplier,
     energyLinked: cfg.energyLinked ? { ...cfg.energyLinked } : null,
+    energyLinkedHatches: cfg.energyLinkedHatches ? cfg.energyLinkedHatches.map((s) => ({ ...s })) : null,
     laserLinked: cfg.laserLinked ? { ...cfg.laserLinked } : null,
+    laserLinkedHatches: cfg.laserLinkedHatches ? cfg.laserLinkedHatches.map((s) => ({ ...s })) : null,
   };
 }
 
@@ -342,12 +349,17 @@ export function applyBaselineToConfig(
     coilCount: base.coilCount,
     energyHatchId: base.energyHatchId ?? null,
     energyHatchCount: base.energyHatchCount ?? 0,
+    energyHatches: base.energyHatches ? base.energyHatches.map((s) => ({ ...s })) : null,
     laserHatchId: base.laserHatchId ?? null,
     laserHatchCount: base.laserHatchCount ?? 0,
+    laserHatches: base.laserHatches ? base.laserHatches.map((s) => ({ ...s })) : null,
     maintenanceHatchId: base.maintenanceHatchId ?? null,
     maintenanceHatchCount: base.maintenanceHatchCount ?? 0,
+    maintenanceDurationMultiplier: base.maintenanceDurationMultiplier,
     energyLinked: base.energyLinked ? { ...base.energyLinked } : null,
+    energyLinkedHatches: base.energyLinkedHatches ? base.energyLinkedHatches.map((s) => ({ ...s })) : null,
     laserLinked: base.laserLinked ? { ...base.laserLinked } : null,
+    laserLinkedHatches: base.laserLinkedHatches ? base.laserLinkedHatches.map((s) => ({ ...s })) : null,
   };
 }
 
@@ -375,11 +387,11 @@ function getMachinePartsSpec(
       parts.push({ id: ph, category: 'parallel', perMachine: 1 });
     }
   }
-  if (cfg.energyHatchId && (cfg.energyHatchCount ?? 0) > 0) {
-    parts.push({ id: cfg.energyHatchId, category: 'energy', perMachine: cfg.energyHatchCount! });
+  for (const s of getConfiguredHatches(cfg, 'energy')) {
+    parts.push({ id: s.id, category: 'energy', perMachine: s.count });
   }
-  if (cfg.laserHatchId && (cfg.laserHatchCount ?? 0) > 0) {
-    parts.push({ id: cfg.laserHatchId, category: 'laser', perMachine: cfg.laserHatchCount! });
+  for (const s of getConfiguredHatches(cfg, 'laser')) {
+    parts.push({ id: s.id, category: 'laser', perMachine: s.count });
   }
   if (cfg.maintenanceHatchId && (cfg.maintenanceHatchCount ?? 0) > 0) {
     parts.push({
@@ -409,12 +421,11 @@ function isConfigHardwareChanged(
     oldCfg.parallelLimit !== newCfg.parallelLimit ||
     oldCfg.coilIndex !== newCfg.coilIndex ||
     (oldCfg.coilCount ?? 0) !== (newCfg.coilCount ?? 0) ||
-    (oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) ||
-    (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) ||
-    (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null) ||
-    (oldCfg.laserHatchCount ?? 0) !== (newCfg.laserHatchCount ?? 0) ||
+    !sameHatchSlots(getConfiguredHatches(oldCfg, 'energy'), getConfiguredHatches(newCfg, 'energy')) ||
+    !sameHatchSlots(getConfiguredHatches(oldCfg, 'laser'), getConfiguredHatches(newCfg, 'laser')) ||
     (oldCfg.maintenanceHatchId ?? null) !== (newCfg.maintenanceHatchId ?? null) ||
-    (oldCfg.maintenanceHatchCount ?? 0) !== (newCfg.maintenanceHatchCount ?? 0)
+    (oldCfg.maintenanceHatchCount ?? 0) !== (newCfg.maintenanceHatchCount ?? 0) ||
+    Math.abs((oldCfg.maintenanceDurationMultiplier ?? 1) - (newCfg.maintenanceDurationMultiplier ?? 1)) > 1e-6
   );
 }
 
@@ -436,11 +447,13 @@ function describeHardwareUpgrade(
     const nc = GTL_COILS[newCfg.coilIndex]?.name ?? String(newCfg.coilIndex);
     parts.push(`${oc} → ${nc}`);
   }
+  if (Math.abs((oldCfg.maintenanceDurationMultiplier ?? 1) - (newCfg.maintenanceDurationMultiplier ?? 1)) > 1e-6) {
+    parts.push(`维护耗时 ${oldCfg.maintenanceDurationMultiplier ?? 1}× → ${newCfg.maintenanceDurationMultiplier ?? 1}×`);
+  }
   if (
     !parts.length &&
-    ((oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) ||
-      (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) ||
-      (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null))
+    (!sameHatchSlots(getConfiguredHatches(oldCfg, 'energy'), getConfiguredHatches(newCfg, 'energy')) ||
+      !sameHatchSlots(getConfiguredHatches(oldCfg, 'laser'), getConfiguredHatches(newCfg, 'laser')))
   ) {
     parts.push('更换供电仓室');
   }
@@ -509,8 +522,8 @@ function computeBomDiffAndFull(
     if (mRules?.multi && (newCount > 0 || machineDelta > 0)) {
       const missingParts: string[] = [];
       const hasPowerHatch =
-        (cleanCfg.energyHatchId && (cleanCfg.energyHatchCount ?? 0) > 0) ||
-        (cleanCfg.laserHatchId && (cleanCfg.laserHatchCount ?? 0) > 0);
+        getConfiguredHatches(cleanCfg, 'energy').length > 0 ||
+        getConfiguredHatches(cleanCfg, 'laser').length > 0;
       if (!hasPowerHatch && (structures[mRules.id]?.[0]||structures[mRules.id]?.[1])) missingParts.push('适配的供电仓');
       if (mRules.supportsCoil && !(st.newCfg.coilCount && st.newCfg.coilCount > 0)) {
         missingParts.push('单机线圈块数（已按推荐结构数核算或可一键配仓）');
@@ -875,10 +888,14 @@ function buildUpgradedVoltageConfigs(
             hatchCount: qty,
             laserHatchId: hatchOpt.id,
             laserHatchCount: qty,
+            laserHatches: null,
             laserLinked: { id: hatchOpt.id, count: qty },
+            laserLinkedHatches: null,
             energyHatchId: m.id === 'gtceu:qft' ? cfg.energyHatchId : null,
             energyHatchCount: m.id === 'gtceu:qft' ? (cfg.energyHatchCount ?? 1) : 0,
+            energyHatches: m.id === 'gtceu:qft' ? cfg.energyHatches : null,
             energyLinked: m.id === 'gtceu:qft' ? cfg.energyLinked : null,
+            energyLinkedHatches: m.id === 'gtceu:qft' ? cfg.energyLinkedHatches : null,
           }
         : {
             voltageTier: curTier,
@@ -886,10 +903,14 @@ function buildUpgradedVoltageConfigs(
             hatchCount: qty,
             energyHatchId: hatchOpt.id,
             energyHatchCount: qty,
+            energyHatches: null,
             energyLinked: { id: hatchOpt.id, count: qty },
+            energyLinkedHatches: null,
             laserHatchId: null,
             laserHatchCount: 0,
+            laserHatches: null,
             laserLinked: null,
+            laserLinkedHatches: null,
           };
       const testPhys = computeMachinePhysics(recipe, m, { ...cfg, ...patch });
       if (testPhys.valid && testPhys.craftsPerSec > curPhys.craftsPerSec * (1 + EPS)) {
@@ -911,7 +932,9 @@ function buildUpgradedVoltageConfigs(
       ...cfg,
       voltageTier: nextTier,
       energyLinked: null,
+      energyLinkedHatches: null,
       laserLinked: null,
+      laserLinkedHatches: null,
     };
     const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext, undefined, recipe);
     if(!suggested.laserHatchId && !suggested.energyHatchId)continue;
@@ -923,7 +946,10 @@ function buildUpgradedVoltageConfigs(
       // Preserve maintenance & coil count from existing config
       maintenanceHatchId: cfg.maintenanceHatchId,
       maintenanceHatchCount: cfg.maintenanceHatchCount,
+      maintenanceDurationMultiplier: cfg.maintenanceDurationMultiplier,
       coilCount: cfg.coilCount,
+      energyLinkedHatches: null,
+      laserLinkedHatches: null,
     };
     if (patch.energyHatchId && (patch.energyHatchCount ?? 0) > 0) {
       patch.energyLinked = { id: patch.energyHatchId, count: patch.energyHatchCount! };

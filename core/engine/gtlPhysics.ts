@@ -382,7 +382,20 @@ export function computeMachinePhysics(
   if (m) m = machineRules(m);
   const base = r.eu || 0,
     gen = r.eup || 0,
-    d = Math.max(1, r.d || 1);
+    rawD = Math.max(1, r.d || 1);
+  const rawMaint = c.maintenanceDurationMultiplier;
+  const maintMul =
+    m?.multi &&
+    structures[m.id]?.[4] &&
+    !(gen && !base) &&
+    !r.data?.duration_is_total_cwu &&
+    typeof rawMaint === 'number' &&
+    Number.isFinite(rawMaint) &&
+    rawMaint > 0 &&
+    Math.abs(rawMaint - 1) > 1e-9
+      ? rawMaint
+      : 1;
+  const d = maintMul === 1 ? rawD : Math.max(1, Math.floor(rawD * maintMul));
   const supply = linkedPower(c);
   const tier = supply?.tier ?? Math.min(14, Math.max(0, c.voltageTier)),
     v = getTierVoltage(tier);
@@ -398,7 +411,7 @@ export function computeMachinePhysics(
     supplyAmps: amps,
     supplyEUt: power,
     baseEUt: base,
-    baseDuration: d,
+    baseDuration: rawD,
     adjustedBaseEUt: base,
     adjustedBaseDuration: d,
     actualEUt: 0,
@@ -457,6 +470,12 @@ export function computeMachinePhysics(
     temp = coil.temperature + 100 * Math.max(0, mt - 2);
   if ((r.ii ?? []).some((i) => i.id.startsWith('#'))) return fail('未解析原料标签，无法确认配方可用');
   if (r.ii?.some((i) => i.inferred)) p.caution = '部分标签按物品目录推断，请核对游戏内 JEI';
+  if (maintMul !== 1) {
+    step(
+      '维护仓耗时',
+      rawD + ' t × ' + formatNumber(maintMul, 4) + ' (' + formatNumber(1 / maintMul, 2) + '×) → ' + d + ' t',
+    );
+  }
   if (multiOnlyLaser(m) && amps < 256) return fail('需要激光仓，请设置对应总安培');
   if (profile === 'crafting' || r.t === 'minecraft:crafting' || r.t === 'minecraft:smelting') {
     if (r.t === 'minecraft:campfire_cooking') {
@@ -571,7 +590,7 @@ export function computeMachinePhysics(
   if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
     return fail('并行设置超过 MAX 并行仓上限');
   if (!m.multi && (amps !== 1 || c.parallelLimit > 1)) return fail('单方块不支持外接并行仓或调整电流');
-  if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked) return fail('此机器未标注激光仓支持');
+  if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked && !c.energyLinkedHatches?.length) return fail('此机器未标注激光仓支持');
   if (dual && amps < 2) return fail('双仓总电流不足');
   if (recipeTier > mt) return fail('配方需要 ' + getTierName(recipeTier) + '，当前准入 ' + getTierName(mt));
   if (id === 'gtladditions:biological_simulation_laboratory') {

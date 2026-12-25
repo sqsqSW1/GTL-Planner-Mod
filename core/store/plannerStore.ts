@@ -1201,14 +1201,17 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               inputChoices: cfg.inputChoices,
               energyHatchId: cfg.energyHatchId,
               energyHatchCount: cfg.energyHatchCount,
+              energyHatches: cfg.energyHatches,
               laserHatchId: cfg.laserHatchId,
               laserHatchCount: cfg.laserHatchCount,
+              laserHatches: cfg.laserHatches,
               maintenanceHatchId: cfg.maintenanceHatchId,
               maintenanceHatchCount: cfg.maintenanceHatchCount,
+              maintenanceDurationMultiplier: cfg.maintenanceDurationMultiplier,
               coilCount: cfg.coilCount,
               ...(patch.machineId ? validParts(ds.catalog,ds.machinesById.get(patch.machineId),cfg,r) : {}),
               ...((patch.amps != null || patch.voltageTier != null || patch.hatchCount != null)
-                ? {energyLinked:null, laserLinked:null} : {}),
+                ? {energyLinked:null, energyLinkedHatches:null, laserLinked:null, laserLinkedHatches:null} : {}),
               ...patch,
             },
           };

@@ -95,6 +95,11 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.laserHatchCount ?? 0, 0, Math.max(1,structures[m.id]?.[1]||0)) &&
           (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === 'string') &&
           int(d.maintenanceHatchCount ?? 0, 0, 1) &&
+          (d.maintenanceDurationMultiplier == null ||
+            (typeof d.maintenanceDurationMultiplier === 'number' &&
+              Number.isFinite(d.maintenanceDurationMultiplier) &&
+              d.maintenanceDurationMultiplier >= 0.01 &&
+              d.maintenanceDurationMultiplier <= 15)) &&
           int(d.fusionHatches ?? 16, 1, 16) &&
           int(d.labUpgrade ?? 0, 0, 3) &&
           (d.pcbSwarm == null || ['gold', 'vibranium'].includes(d.pcbSwarm)) &&
@@ -116,11 +121,33 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           int(d.rotorEfficiency ?? 1, 1),
         '机器参数不合法',
       );
+      const hc = getHatchCatalog(ds.catalog);
       for (const cat of ['energy','laser'] as const) {
+        const capMax = Math.max(cat==='energy'?2:1,structures[m.id]?.[cat==='energy'?0:1]||0);
+        const slots = cat === 'energy' ? d.energyHatches : d.laserHatches;
+        if (slots != null) {
+          check(Array.isArray(slots), '仓室列表无效');
+          let sum = 0;
+          for (const s of slots) {
+            check(s && typeof s.id === 'string' && int(s.count, 1, capMax) && hc.byId.get(s.id)?.category === cat, '仓室列表项无效');
+            sum += s.count;
+          }
+          check(sum <= capMax, '仓室数量超出上限');
+        }
         const src = cat === 'energy' ? d.energyLinked : d.laserLinked;
         if (src != null)
-          check(!fixedTier(m) && int(src.count,1,Math.max(cat==='energy'?2:1,structures[m.id]?.[cat==='energy'?0:1]||0)) &&
-            getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, '同步仓室无效');
+          check(!fixedTier(m) && int(src.count,1,capMax) &&
+            hc.byId.get(src.id)?.category === cat, '同步仓室无效');
+        const lslots = cat === 'energy' ? d.energyLinkedHatches : d.laserLinkedHatches;
+        if (lslots != null) {
+          check(!fixedTier(m) && Array.isArray(lslots), '同步仓室列表无效');
+          let sum = 0;
+          for (const s of lslots) {
+            check(s && typeof s.id === 'string' && int(s.count, 1, capMax) && hc.byId.get(s.id)?.category === cat, '同步仓室列表项无效');
+            sum += s.count;
+          }
+          check(sum <= capMax, '同步仓室数量超出上限');
+        }
       }
       const supply = linkedPower(d);
       if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier &&
@@ -140,7 +167,12 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
             (ib.laserHatchId == null || typeof ib.laserHatchId === 'string') &&
             int(ib.laserHatchCount ?? 0, 0, 32) &&
             (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === 'string') &&
-            int(ib.maintenanceHatchCount ?? 0, 0, 1),
+            int(ib.maintenanceHatchCount ?? 0, 0, 1) &&
+            (ib.maintenanceDurationMultiplier == null ||
+              (typeof ib.maintenanceDurationMultiplier === 'number' &&
+                Number.isFinite(ib.maintenanceDurationMultiplier) &&
+                ib.maintenanceDurationMultiplier >= 0.01 &&
+                ib.maintenanceDurationMultiplier <= 15)),
           '已装基线配置不合法',
         );
       }

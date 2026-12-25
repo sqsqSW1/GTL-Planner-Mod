@@ -117,6 +117,11 @@ export interface GtlCatalog {
 // PLANNER GRAPH & SOLVER TYPES
 // ==========================================
 
+export interface HatchSlotSpec {
+  id: string;
+  count: number;
+}
+
 export interface InstalledNodeBaseline {
   machineId: string;
   voltageTier: number;
@@ -127,12 +132,17 @@ export interface InstalledNodeBaseline {
   coilCount?: number;
   energyHatchId?: string | null;
   energyHatchCount?: number;
+  energyHatches?: HatchSlotSpec[] | null;
   laserHatchId?: string | null;
   laserHatchCount?: number;
+  laserHatches?: HatchSlotSpec[] | null;
   maintenanceHatchId?: string | null;
   maintenanceHatchCount?: number;
+  maintenanceDurationMultiplier?: number;
   energyLinked?: { id: string; count: number } | null;
+  energyLinkedHatches?: HatchSlotSpec[] | null;
   laserLinked?: { id: string; count: number } | null;
+  laserLinkedHatches?: HatchSlotSpec[] | null;
 }
 
 export interface ExpansionPlanMeta {
@@ -163,13 +173,18 @@ export interface MachineNodeConfig {
   hatchCount?: number;
   // Manual mode stores total amps. Linked mode reads each fitted hatch at its own voltage.
   energyLinked?: {id:string; count:number} | null;
+  energyLinkedHatches?: HatchSlotSpec[] | null;
   laserLinked?: {id:string; count:number} | null;
+  laserLinkedHatches?: HatchSlotSpec[] | null;
   energyHatchId?: string | null;
   energyHatchCount?: number;
+  energyHatches?: HatchSlotSpec[] | null;
   laserHatchId?: string | null;
   laserHatchCount?: number;
+  laserHatches?: HatchSlotSpec[] | null;
   maintenanceHatchId?: string | null;
   maintenanceHatchCount?: number;
+  maintenanceDurationMultiplier?: number;
   fusionHatches?: number;
   availableCwu?: number;
   oxygenBoost?: boolean;

@@ -69,5 +69,42 @@ const open=async (current='',backup='')=>{
  assert(!view.plan.nodes.at(-1).data.energyLinked);
  const q=add('gtceu:qft/radox_gas','gtceu:qft');
  assert.equal(rows(q,'maintenance').length,0);
- console.log('PASS chemical distort ZPM / 180 laser choices / LuV x2 / BOM / persistence / single-slot / QFT');
+ // v0.5.2: mixed dual laser hatches on chemical_distort + BOM + persistence
+ call('updateMachineConfig',chem,{pinnedCount:1});
+ const luv1024='gtceu:luv_1024a_laser_target_hatch';
+ const zpm256='gtceu:zpm_256a_laser_target_hatch';
+ assert(raw('setHatchSlots',chem,'laser',[{id,count:1}],true).error);
+ assert(raw('setHatchSlots',chem,'laser',[{id:zpm256,count:2},{id,count:1}],true).error);
+ view=call('setHatchSlots',chem,'laser',[{id,count:1},{id:luv1024,count:1}],true);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.amps,1280);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.voltageTier,6);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.hatchCount,2);
+ assert.equal(view.detail[chem].laserSlots.length,2);
+ assert.equal(view.detail[chem].laserSync,true);
+ assert.equal(view.solve.nodes[chem].physics.valid,true);
+ const chemCeil=view.solve.nodes[chem].ceilMachineCount;
+ assert.equal(chemCeil,1);
+ assert.equal(view.bomItems.find(x=>x.id===id).count,chemCeil);
+ assert.equal(view.bomItems.find(x=>x.id===luv1024).count,chemCeil);
+ // Allow lower-tier auxiliary slot when slot 1 already satisfies recipeTier
+ assert(call('hatches','laser',null,chem,true).rows.some(h=>h.tier===5));
+ view=call('setHatchSlots',chem,'laser',[{id:zpm256,count:1},{id,count:1}],true);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.voltageTier,7);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.amps,512);
+ assert.equal(view.solve.nodes[chem].physics.supplyEUt, 8*4**7*256 + 8*4**6*256);
+ // v0.5.2: maintenance duration multiplier (0.2x / 0.1x / validation / persistence)
+ const baseRate=view.solve.nodes[chem].physics.craftsPerSec;
+ assert(raw('setMaintenanceDuration',chem,0).error);
+ assert(raw('setMaintenanceDuration',chem,20).error);
+ view=call('setMaintenanceDuration',chem,0.1);
+ assert.equal(view.detail[chem].maintenanceDurationMultiplier,0.1);
+ assert(view.solve.nodes[chem].physics.craftsPerSec > baseRate*9.5);
+ const restoredMixed=(await open(ctx.save())).call('view');
+ assert.equal(restoredMixed.detail[chem].laserSlots.length,2);
+ assert.equal(restoredMixed.detail[chem].laserSync,true);
+ assert.equal(restoredMixed.detail[chem].maintenanceDurationMultiplier,0.1);
+ view=call('setMaintenanceDuration',chem,1.0);
+ assert.equal(view.detail[chem].maintenanceDurationMultiplier,1);
+ assert.equal(view.plan.nodes.find(n=>n.id===chem).data.maintenanceDurationMultiplier,undefined);
+ console.log('PASS chemical distort ZPM / 180 laser choices / LuV x2 / mixed dual hatches / maintenance duration / BOM / persistence');
 })().catch(e=>{console.error(e);process.exitCode=1;});

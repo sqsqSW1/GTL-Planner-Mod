@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {getHatchCatalog,hatchRules,linkedPower,suggestDefaultHatches} from '../engine/hatches';
+import {buildHatchPatch,buildLinkedPatch,getConfiguredHatches,getHatchCatalog,hatchRules,linkedPower,suggestDefaultHatches} from '../engine/hatches';
+import {computeMachinePhysics} from '../engine/gtlPhysics';
 import {structures,pools} from '../engine/structures';
 import type {CatalogRecipe,GtlCatalog,MachineNodeConfig} from '../types/gtl';
 
@@ -48,5 +49,47 @@ describe('GTL 1.4.5.5 multiblock hatch predicates',()=>{
     expect(options.length).toBe(n);
     const patch=suggestDefaultHatches(catalog,m,{voltageTier:7,amps:4} as MachineNodeConfig,undefined,r);
     expect(patch.maintenanceHatchId).toBe(options[0].id);
+  });
+  it('supports mixing two different laser or energy hatches with exact power sum and tier rules',()=>{
+    const m=machine('chemical_distort'), r=recipe('',7), rules=hatchRules(m,r);
+    const luv256=hc.byId.get('gtceu:luv_256a_laser_target_hatch')!;
+    const luv1024=hc.byId.get('gtceu:luv_1024a_laser_target_hatch')!;
+    const zpm256=hc.byId.get('gtceu:zpm_256a_laser_target_hatch')!;
+    const iv256=hc.byId.get('gtceu:iv_256a_laser_target_hatch')!;
+    // Two different amps at LuV -> tier-up to ZPM allowed
+    expect(rules.allowsSet('laser',[{opt:luv256,count:1},{opt:luv1024,count:1}])).toBe(true);
+    // ZPM + IV -> maxTier is ZPM >= 7, structurally allowed -> valid
+    expect(rules.allowsSet('laser',[{opt:zpm256,count:1},{opt:iv256,count:1}])).toBe(true);
+    // LuV + IV -> maxTier LuV with only 1 hatch at maxTier -> tier 6 < 7 -> rejected
+    expect(rules.allowsSet('laser',[{opt:luv256,count:1},{opt:iv256,count:1}])).toBe(false);
+    // Exceeding max=2 -> rejected
+    expect(rules.allowsSet('laser',[{opt:zpm256,count:2},{opt:luv256,count:1}])).toBe(false);
+    const cfg={
+      voltageTier:7,amps:1,hatchCount:1,parallelLimit:1,coilIndex:0,subtickEnabled:true,nodeType:'machine',recipeId:'',machineId:m.id,
+      ...buildHatchPatch('laser',[{id:zpm256.id,count:1},{id:luv1024.id,count:1}]),
+      ...buildLinkedPatch('laser',[{id:zpm256.id,count:1},{id:luv1024.id,count:1}]),
+    } as MachineNodeConfig;
+    expect(getConfiguredHatches(cfg,'laser')).toEqual([{id:zpm256.id,count:1},{id:luv1024.id,count:1}]);
+    const sup=linkedPower(cfg)!;
+    expect(sup.tier).toBe(7);
+    expect(sup.count).toBe(1);
+    expect(sup.amps).toBe(1280);
+    expect(sup.power).toBe(8*4**7*256 + 8*4**6*1024);
+  });
+  it('applies maintenance duration multiplier before overclocking on multiblocks',()=>{
+    const m=machine('chemical_distort');
+    const r={id:'test:r',t:'gtceu:distort',eu:8*4**7,d:1000,data:{ebf_temp:3600}} as unknown as CatalogRecipe;
+    const baseCfg={nodeType:'machine',recipeId:r.id,machineId:m.id,voltageTier:7,amps:256,parallelLimit:1,coilIndex:10,subtickEnabled:true} as MachineNodeConfig;
+    const p1=computeMachinePhysics(r,m,baseCfg);
+    const p5=computeMachinePhysics(r,m,{...baseCfg,maintenanceDurationMultiplier:0.2});
+    const p10=computeMachinePhysics(r,m,{...baseCfg,maintenanceDurationMultiplier:0.1});
+    expect(p1.valid && p5.valid && p10.valid).toBe(true);
+    expect(p1.baseDuration).toBe(1000);
+    expect(p5.baseDuration).toBe(1000);
+    expect(p5.adjustedBaseDuration).toBe(200);
+    expect(p10.adjustedBaseDuration).toBe(100);
+    expect(p5.craftsPerSec).toBeCloseTo(p1.craftsPerSec*5, 6);
+    expect(p10.craftsPerSec).toBeCloseTo(p1.craftsPerSec*10, 6);
+    expect(p10.steps.some(st=>st.label==='维护仓耗时')).toBe(true);
   });
 });

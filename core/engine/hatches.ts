@@ -1,4 +1,4 @@
-import type { CatalogRecipe, CatalogMachine, GtlCatalog, MachineNodeConfig } from '../types/gtl';
+import type { CatalogRecipe, CatalogMachine, GtlCatalog, HatchSlotSpec, InstalledNodeBaseline, MachineNodeConfig } from '../types/gtl';
 import { structures, pools } from './structures';
 import { VOLTAGE_TIERS, getTierForVoltage, fusion } from './gtlPhysics';
 
@@ -188,21 +188,98 @@ export function defaultCoilCount(machine: CatalogMachine | undefined): number {
   return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
 }
 
+export function isConfigurableMaintenance(id?: string | null): boolean {
+  return !!id && (id.includes('configurable_') || id.includes('configuration_'));
+}
+
+export function normalizeHatchSlots(slots?: HatchSlotSpec[] | null): HatchSlotSpec[] {
+  if (!Array.isArray(slots) || !slots.length) return [];
+  const merged = new Map<string, number>();
+  for (const s of slots) {
+    if (!s || typeof s.id !== 'string' || !s.id) continue;
+    const qty = Math.floor(Number(s.count) || 0);
+    if (qty <= 0) continue;
+    merged.set(s.id, (merged.get(s.id) ?? 0) + qty);
+  }
+  return [...merged.entries()].map(([id, count]) => ({ id, count }));
+}
+
+export function getConfiguredHatches(
+  cfg: Pick<
+    MachineNodeConfig | InstalledNodeBaseline,
+    'energyHatchId' | 'energyHatchCount' | 'energyHatches' | 'laserHatchId' | 'laserHatchCount' | 'laserHatches'
+  >,
+  cat: 'energy' | 'laser',
+): HatchSlotSpec[] {
+  const arr = cat === 'energy' ? cfg.energyHatches : cfg.laserHatches;
+  if (Array.isArray(arr) && arr.length > 0) return normalizeHatchSlots(arr);
+  const id = cat === 'energy' ? cfg.energyHatchId : cfg.laserHatchId;
+  const count = cat === 'energy' ? cfg.energyHatchCount : cfg.laserHatchCount;
+  if (id && (count ?? 0) > 0) return [{ id, count: Math.floor(count!) }];
+  return [];
+}
+
+export function getLinkedHatches(
+  cfg: Pick<
+    MachineNodeConfig | InstalledNodeBaseline,
+    'energyLinked' | 'energyLinkedHatches' | 'laserLinked' | 'laserLinkedHatches'
+  >,
+  cat: 'energy' | 'laser',
+): HatchSlotSpec[] {
+  const arr = cat === 'energy' ? cfg.energyLinkedHatches : cfg.laserLinkedHatches;
+  if (Array.isArray(arr) && arr.length > 0) return normalizeHatchSlots(arr);
+  const src = cat === 'energy' ? cfg.energyLinked : cfg.laserLinked;
+  if (src?.id && src.count > 0) return [{ id: src.id, count: Math.floor(src.count) }];
+  return [];
+}
+
+export function buildHatchPatch(cat: 'energy' | 'laser', rawSlots: HatchSlotSpec[]): Partial<MachineNodeConfig> {
+  const slots = normalizeHatchSlots(rawSlots);
+  const total = slots.reduce((s, x) => s + x.count, 0);
+  if (cat === 'energy') {
+    if (!slots.length) return { energyHatchId: null, energyHatchCount: 0, energyHatches: null };
+    if (slots.length === 1) return { energyHatchId: slots[0].id, energyHatchCount: slots[0].count, energyHatches: null };
+    return { energyHatchId: slots[0].id, energyHatchCount: total, energyHatches: slots };
+  }
+  if (!slots.length) return { laserHatchId: null, laserHatchCount: 0, laserHatches: null };
+  if (slots.length === 1) return { laserHatchId: slots[0].id, laserHatchCount: slots[0].count, laserHatches: null };
+  return { laserHatchId: slots[0].id, laserHatchCount: total, laserHatches: slots };
+}
+
+export function buildLinkedPatch(cat: 'energy' | 'laser', rawSlots: HatchSlotSpec[] | null): Partial<MachineNodeConfig> {
+  const slots = rawSlots ? normalizeHatchSlots(rawSlots) : [];
+  if (cat === 'energy') {
+    if (!slots.length) return { energyLinked: null, energyLinkedHatches: null };
+    if (slots.length === 1) return { energyLinked: { id: slots[0].id, count: slots[0].count }, energyLinkedHatches: null };
+    return { energyLinked: null, energyLinkedHatches: slots };
+  }
+  if (!slots.length) return { laserLinked: null, laserLinkedHatches: null };
+  if (slots.length === 1) return { laserLinked: { id: slots[0].id, count: slots[0].count }, laserLinkedHatches: null };
+  return { laserLinked: null, laserLinkedHatches: slots };
+}
+
+export function sameHatchSlots(a: HatchSlotSpec[], b: HatchSlotSpec[]): boolean {
+  const na = normalizeHatchSlots(a);
+  const nb = normalizeHatchSlots(b);
+  if (na.length !== nb.length) return false;
+  const mb = new Map(nb.map((x) => [x.id, x.count]));
+  return na.every((x) => mb.get(x.id) === x.count);
+}
+
 // Only explicitly synchronized hatches affect physics. Legacy amps is a total.
 export function linkedPower(cfg: MachineNodeConfig) {
   let tier = -1, count = 0, amps = 0, power = 0;
   const terms: string[] = [];
   for (const cat of ['energy', 'laser'] as const) {
-    const src = cat === 'energy' ? cfg.energyLinked : cfg.laserLinked;
-    if (!src) continue;
-    const {id, count:qty} = src;
-    const opt = parseHatchOption(id, '');
-    if (!opt || opt.category !== cat) continue;
-    if (opt.tier > tier) { tier = opt.tier; count = 0; }
-    if (opt.tier === tier) count += qty;
-    amps += opt.amps * qty;
-    power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
-    terms.push(qty + '×' + opt.tierName + ' ' + opt.amps + 'A');
+    for (const { id, count: qty } of getLinkedHatches(cfg, cat)) {
+      const opt = parseHatchOption(id, '');
+      if (!opt || opt.category !== cat) continue;
+      if (opt.tier > tier) { tier = opt.tier; count = 0; }
+      if (opt.tier === tier) count += qty;
+      amps += opt.amps * qty;
+      power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
+      terms.push(qty + '×' + opt.tierName + ' ' + opt.amps + 'A');
+    }
   }
   return tier < 0 ? null : {tier, count:Math.min(2,count), amps, power, terms:terms.join(' + ')};
 }
@@ -219,10 +296,18 @@ export function hatchRules(m?: CatalogMachine, r?: CatalogRecipe) {
   const clean = env.includes('绝对超净') ? 3 : env.includes('无菌') ? 2 : env.includes('超净') ? 1 : 0;
   const gravity = /无重力|强重力/.test(env);
   const min = (tier:number) => tier >= recipeTier ? 1 : 2;
-  const allows = (opt:HatchOption, qty?:number) => {
+  const allowsPart = (opt:HatchOption) => {
     if (opt.category === 'maintenance') {
       const level = opt.id.includes('law_') ? 3 : opt.id.includes('sterile_') ? 2 : opt.id.includes('cleaning_') ? 1 : 0;
-      return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes('gravity_')) && (qty ?? 1) === 1;
+      return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes('gravity_'));
+    }
+    const energy = opt.category === 'energy';
+    const max = energy ? energyMax : laserMax;
+    return max > 0 && pools[energy?e:l].has(opt.id);
+  };
+  const allows = (opt:HatchOption, qty?:number) => {
+    if (opt.category === 'maintenance') {
+      return allowsPart(opt) && (qty ?? 1) === 1;
     }
     const energy = opt.category === 'energy';
     const max = energy ? energyMax : laserMax;
@@ -230,19 +315,40 @@ export function hatchRules(m?: CatalogMachine, r?: CatalogRecipe) {
     return pools[energy?e:l].has(opt.id) && count <= max && count >= min(opt.tier)
       && opt.tier + Number(count>=2 && !fusion(m)) >= recipeTier;
   };
-  return {energyMax,laserMax,maintenanceMax:Number(!!h),recipeTier,allows,min,env};
+  const allowsSet = (cat:'energy'|'laser', items:{opt:HatchOption;count:number}[]) => {
+    if (!items.length) return true;
+    const energy = cat === 'energy';
+    const max = energy ? energyMax : laserMax;
+    if (max <= 0) return false;
+    let total = 0, topTier = -1, topCount = 0;
+    for (const {opt, count} of items) {
+      if (!Number.isInteger(count) || count < 1 || opt.category !== cat || !pools[energy?e:l].has(opt.id)) return false;
+      total += count;
+      if (opt.tier > topTier) { topTier = opt.tier; topCount = count; }
+      else if (opt.tier === topTier) topCount += count;
+    }
+    if (total > max) return false;
+    return topTier + Number(topCount >= 2 && !fusion(m)) >= recipeTier;
+  };
+  return {energyMax,laserMax,maintenanceMax:Number(!!h),recipeTier,allows,allowsPart,allowsSet,min,env};
 }
 
 export function validParts(catalog:GtlCatalog,m:CatalogMachine|undefined,cfg:MachineNodeConfig,r?:CatalogRecipe){
   const hc=getHatchCatalog(catalog), rules=hatchRules(m,r);
   const clear:Partial<MachineNodeConfig>={};
-  for(const cat of ['energy','laser','maintenance'] as const){
-    const id=cfg[`${cat}HatchId`], qty=cfg[`${cat}HatchCount`];
-    const opt=id && hc.byId.get(id);
-    if(id && (!opt || opt.category!==cat || !rules.allows(opt,qty))){
-      clear[`${cat}HatchId`]=null;
-      clear[`${cat}HatchCount`]=0;
+  for(const cat of ['energy','laser'] as const){
+    const slots=getConfiguredHatches(cfg,cat);
+    if(!slots.length)continue;
+    const resolved=slots.map(s=>({opt:hc.byId.get(s.id),count:s.count}));
+    if(resolved.some(x=>!x.opt) || !rules.allowsSet(cat, resolved as {opt:HatchOption;count:number}[])){
+      Object.assign(clear, buildHatchPatch(cat, []), buildLinkedPatch(cat, null));
     }
+  }
+  const mid=cfg.maintenanceHatchId, mqty=cfg.maintenanceHatchCount;
+  const mopt=mid && hc.byId.get(mid);
+  if(mid && (!mopt || mopt.category!=='maintenance' || !rules.allows(mopt,mqty))){
+    clear.maintenanceHatchId=null;
+    clear.maintenanceHatchCount=0;
   }
   return clear;
 }
@@ -259,7 +365,8 @@ export function suggestDefaultHatches(
   const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
   const rules=hatchRules(machine,recipe);
   const patch: Partial<MachineNodeConfig> = {
-    energyHatchId:null,energyHatchCount:0,laserHatchId:null,laserHatchCount:0,
+    energyHatchId:null,energyHatchCount:0,energyHatches:null,
+    laserHatchId:null,laserHatchCount:0,laserHatches:null,
     maintenanceHatchId:null,maintenanceHatchCount:0,
   };
   const useLaser = rules.laserMax>0 && (!rules.energyMax || cfg.amps>=256);

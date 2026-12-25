@@ -4228,23 +4228,81 @@ var GTL = (() => {
     if (!machine?.supportsCoil) return 0;
     return DEFAULT_COIL_COUNTS[machine.id] ?? 16;
   }
+  function isConfigurableMaintenance(id) {
+    return !!id && (id.includes("configurable_") || id.includes("configuration_"));
+  }
+  function normalizeHatchSlots(slots) {
+    if (!Array.isArray(slots) || !slots.length) return [];
+    const merged = /* @__PURE__ */ new Map();
+    for (const s of slots) {
+      if (!s || typeof s.id !== "string" || !s.id) continue;
+      const qty = Math.floor(Number(s.count) || 0);
+      if (qty <= 0) continue;
+      merged.set(s.id, (merged.get(s.id) ?? 0) + qty);
+    }
+    return [...merged.entries()].map(([id, count]) => ({ id, count }));
+  }
+  function getConfiguredHatches(cfg, cat) {
+    const arr = cat === "energy" ? cfg.energyHatches : cfg.laserHatches;
+    if (Array.isArray(arr) && arr.length > 0) return normalizeHatchSlots(arr);
+    const id = cat === "energy" ? cfg.energyHatchId : cfg.laserHatchId;
+    const count = cat === "energy" ? cfg.energyHatchCount : cfg.laserHatchCount;
+    if (id && (count ?? 0) > 0) return [{ id, count: Math.floor(count) }];
+    return [];
+  }
+  function getLinkedHatches(cfg, cat) {
+    const arr = cat === "energy" ? cfg.energyLinkedHatches : cfg.laserLinkedHatches;
+    if (Array.isArray(arr) && arr.length > 0) return normalizeHatchSlots(arr);
+    const src = cat === "energy" ? cfg.energyLinked : cfg.laserLinked;
+    if (src?.id && src.count > 0) return [{ id: src.id, count: Math.floor(src.count) }];
+    return [];
+  }
+  function buildHatchPatch(cat, rawSlots) {
+    const slots = normalizeHatchSlots(rawSlots);
+    const total = slots.reduce((s, x) => s + x.count, 0);
+    if (cat === "energy") {
+      if (!slots.length) return { energyHatchId: null, energyHatchCount: 0, energyHatches: null };
+      if (slots.length === 1) return { energyHatchId: slots[0].id, energyHatchCount: slots[0].count, energyHatches: null };
+      return { energyHatchId: slots[0].id, energyHatchCount: total, energyHatches: slots };
+    }
+    if (!slots.length) return { laserHatchId: null, laserHatchCount: 0, laserHatches: null };
+    if (slots.length === 1) return { laserHatchId: slots[0].id, laserHatchCount: slots[0].count, laserHatches: null };
+    return { laserHatchId: slots[0].id, laserHatchCount: total, laserHatches: slots };
+  }
+  function buildLinkedPatch(cat, rawSlots) {
+    const slots = rawSlots ? normalizeHatchSlots(rawSlots) : [];
+    if (cat === "energy") {
+      if (!slots.length) return { energyLinked: null, energyLinkedHatches: null };
+      if (slots.length === 1) return { energyLinked: { id: slots[0].id, count: slots[0].count }, energyLinkedHatches: null };
+      return { energyLinked: null, energyLinkedHatches: slots };
+    }
+    if (!slots.length) return { laserLinked: null, laserLinkedHatches: null };
+    if (slots.length === 1) return { laserLinked: { id: slots[0].id, count: slots[0].count }, laserLinkedHatches: null };
+    return { laserLinked: null, laserLinkedHatches: slots };
+  }
+  function sameHatchSlots(a, b) {
+    const na = normalizeHatchSlots(a);
+    const nb = normalizeHatchSlots(b);
+    if (na.length !== nb.length) return false;
+    const mb = new Map(nb.map((x) => [x.id, x.count]));
+    return na.every((x) => mb.get(x.id) === x.count);
+  }
   function linkedPower(cfg) {
     let tier = -1, count = 0, amps = 0, power = 0;
     const terms = [];
     for (const cat of ["energy", "laser"]) {
-      const src = cat === "energy" ? cfg.energyLinked : cfg.laserLinked;
-      if (!src) continue;
-      const { id, count: qty } = src;
-      const opt = parseHatchOption(id, "");
-      if (!opt || opt.category !== cat) continue;
-      if (opt.tier > tier) {
-        tier = opt.tier;
-        count = 0;
+      for (const { id, count: qty } of getLinkedHatches(cfg, cat)) {
+        const opt = parseHatchOption(id, "");
+        if (!opt || opt.category !== cat) continue;
+        if (opt.tier > tier) {
+          tier = opt.tier;
+          count = 0;
+        }
+        if (opt.tier === tier) count += qty;
+        amps += opt.amps * qty;
+        power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
+        terms.push(qty + "\xD7" + opt.tierName + " " + opt.amps + "A");
       }
-      if (opt.tier === tier) count += qty;
-      amps += opt.amps * qty;
-      power += VOLTAGE_TIERS[opt.tier].voltage * opt.amps * qty;
-      terms.push(qty + "\xD7" + opt.tierName + " " + opt.amps + "A");
     }
     return tier < 0 ? null : { tier, count: Math.min(2, count), amps, power, terms: terms.join(" + ") };
   }
@@ -4259,28 +4317,59 @@ var GTL = (() => {
     const clean = env.includes("\u7EDD\u5BF9\u8D85\u51C0") ? 3 : env.includes("\u65E0\u83CC") ? 2 : env.includes("\u8D85\u51C0") ? 1 : 0;
     const gravity = /无重力|强重力/.test(env);
     const min = (tier) => tier >= recipeTier ? 1 : 2;
-    const allows = (opt, qty) => {
+    const allowsPart = (opt) => {
       if (opt.category === "maintenance") {
         const level = opt.id.includes("law_") ? 3 : opt.id.includes("sterile_") ? 2 : opt.id.includes("cleaning_") ? 1 : 0;
-        return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes("gravity_")) && (qty ?? 1) === 1;
+        return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes("gravity_"));
+      }
+      const energy = opt.category === "energy";
+      const max = energy ? energyMax : laserMax;
+      return max > 0 && pools[energy ? e : l].has(opt.id);
+    };
+    const allows = (opt, qty) => {
+      if (opt.category === "maintenance") {
+        return allowsPart(opt) && (qty ?? 1) === 1;
       }
       const energy = opt.category === "energy";
       const max = energy ? energyMax : laserMax;
       const count = qty ?? min(opt.tier);
       return pools[energy ? e : l].has(opt.id) && count <= max && count >= min(opt.tier) && opt.tier + Number(count >= 2 && !fusion(m)) >= recipeTier;
     };
-    return { energyMax, laserMax, maintenanceMax: Number(!!h), recipeTier, allows, min, env };
+    const allowsSet = (cat, items) => {
+      if (!items.length) return true;
+      const energy = cat === "energy";
+      const max = energy ? energyMax : laserMax;
+      if (max <= 0) return false;
+      let total = 0, topTier = -1, topCount = 0;
+      for (const { opt, count } of items) {
+        if (!Number.isInteger(count) || count < 1 || opt.category !== cat || !pools[energy ? e : l].has(opt.id)) return false;
+        total += count;
+        if (opt.tier > topTier) {
+          topTier = opt.tier;
+          topCount = count;
+        } else if (opt.tier === topTier) topCount += count;
+      }
+      if (total > max) return false;
+      return topTier + Number(topCount >= 2 && !fusion(m)) >= recipeTier;
+    };
+    return { energyMax, laserMax, maintenanceMax: Number(!!h), recipeTier, allows, allowsPart, allowsSet, min, env };
   }
   function validParts(catalog, m, cfg, r) {
     const hc = getHatchCatalog(catalog), rules = hatchRules(m, r);
     const clear = {};
-    for (const cat of ["energy", "laser", "maintenance"]) {
-      const id = cfg[`${cat}HatchId`], qty = cfg[`${cat}HatchCount`];
-      const opt = id && hc.byId.get(id);
-      if (id && (!opt || opt.category !== cat || !rules.allows(opt, qty))) {
-        clear[`${cat}HatchId`] = null;
-        clear[`${cat}HatchCount`] = 0;
+    for (const cat of ["energy", "laser"]) {
+      const slots = getConfiguredHatches(cfg, cat);
+      if (!slots.length) continue;
+      const resolved = slots.map((s) => ({ opt: hc.byId.get(s.id), count: s.count }));
+      if (resolved.some((x) => !x.opt) || !rules.allowsSet(cat, resolved)) {
+        Object.assign(clear, buildHatchPatch(cat, []), buildLinkedPatch(cat, null));
       }
+    }
+    const mid = cfg.maintenanceHatchId, mqty = cfg.maintenanceHatchCount;
+    const mopt = mid && hc.byId.get(mid);
+    if (mid && (!mopt || mopt.category !== "maintenance" || !rules.allows(mopt, mqty))) {
+      clear.maintenanceHatchId = null;
+      clear.maintenanceHatchCount = 0;
     }
     return clear;
   }
@@ -4292,8 +4381,10 @@ var GTL = (() => {
     const patch = {
       energyHatchId: null,
       energyHatchCount: 0,
+      energyHatches: null,
       laserHatchId: null,
       laserHatchCount: 0,
+      laserHatches: null,
       maintenanceHatchId: null,
       maintenanceHatchCount: 0
     };
@@ -4630,7 +4721,10 @@ var GTL = (() => {
   var fakeTier = (v) => v < 32 ? 0 : 1 + Math.floor(Math.log2(Math.floor(v / 32)) / 2);
   function computeMachinePhysics(r, m, c) {
     if (m) m = machineRules(m);
-    const base = r.eu || 0, gen = r.eup || 0, d = Math.max(1, r.d || 1);
+    const base = r.eu || 0, gen = r.eup || 0, rawD = Math.max(1, r.d || 1);
+    const rawMaint = c.maintenanceDurationMultiplier;
+    const maintMul = m?.multi && structures[m.id]?.[4] && !(gen && !base) && !r.data?.duration_is_total_cwu && typeof rawMaint === "number" && Number.isFinite(rawMaint) && rawMaint > 0 && Math.abs(rawMaint - 1) > 1e-9 ? rawMaint : 1;
+    const d = maintMul === 1 ? rawD : Math.max(1, Math.floor(rawD * maintMul));
     const supply = linkedPower(c);
     const tier = supply?.tier ?? Math.min(14, Math.max(0, c.voltageTier)), v = getTierVoltage(tier);
     const amps = supply?.amps ?? c.amps, power = supply?.power ?? v * amps, rt = getTierForVoltage(base || gen);
@@ -4643,7 +4737,7 @@ var GTL = (() => {
       supplyAmps: amps,
       supplyEUt: power,
       baseEUt: base,
-      baseDuration: d,
+      baseDuration: rawD,
       adjustedBaseEUt: base,
       adjustedBaseDuration: d,
       actualEUt: 0,
@@ -4690,6 +4784,12 @@ var GTL = (() => {
     const required = Number(r.data?.ebf_temp || 0), temp = coil.temperature + 100 * Math.max(0, mt - 2);
     if ((r.ii ?? []).some((i) => i.id.startsWith("#"))) return fail("\u672A\u89E3\u6790\u539F\u6599\u6807\u7B7E\uFF0C\u65E0\u6CD5\u786E\u8BA4\u914D\u65B9\u53EF\u7528");
     if (r.ii?.some((i) => i.inferred)) p.caution = "\u90E8\u5206\u6807\u7B7E\u6309\u7269\u54C1\u76EE\u5F55\u63A8\u65AD\uFF0C\u8BF7\u6838\u5BF9\u6E38\u620F\u5185 JEI";
+    if (maintMul !== 1) {
+      step(
+        "\u7EF4\u62A4\u4ED3\u8017\u65F6",
+        rawD + " t \xD7 " + formatNumber(maintMul, 4) + " (" + formatNumber(1 / maintMul, 2) + "\xD7) \u2192 " + d + " t"
+      );
+    }
     if (multiOnlyLaser(m) && amps < 256) return fail("\u9700\u8981\u6FC0\u5149\u4ED3\uFF0C\u8BF7\u8BBE\u7F6E\u5BF9\u5E94\u603B\u5B89\u57F9");
     if (profile === "crafting" || r.t === "minecraft:crafting" || r.t === "minecraft:smelting") {
       if (r.t === "minecraft:campfire_cooking") {
@@ -4780,7 +4880,7 @@ var GTL = (() => {
     if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
       return fail("\u5E76\u884C\u8BBE\u7F6E\u8D85\u8FC7 MAX \u5E76\u884C\u4ED3\u4E0A\u9650");
     if (!m.multi && (amps !== 1 || c.parallelLimit > 1)) return fail("\u5355\u65B9\u5757\u4E0D\u652F\u6301\u5916\u63A5\u5E76\u884C\u4ED3\u6216\u8C03\u6574\u7535\u6D41");
-    if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked) return fail("\u6B64\u673A\u5668\u672A\u6807\u6CE8\u6FC0\u5149\u4ED3\u652F\u6301");
+    if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked && !c.energyLinkedHatches?.length) return fail("\u6B64\u673A\u5668\u672A\u6807\u6CE8\u6FC0\u5149\u4ED3\u652F\u6301");
     if (dual && amps < 2) return fail("\u53CC\u4ED3\u603B\u7535\u6D41\u4E0D\u8DB3");
     if (recipeTier > mt) return fail("\u914D\u65B9\u9700\u8981 " + getTierName(recipeTier) + "\uFF0C\u5F53\u524D\u51C6\u5165 " + getTierName(mt));
     if (id === "gtladditions:biological_simulation_laboratory") {
@@ -5980,12 +6080,17 @@ var GTL = (() => {
       coilCount: cfg.coilCount,
       energyHatchId: cfg.energyHatchId ?? null,
       energyHatchCount: cfg.energyHatchCount ?? 0,
+      energyHatches: cfg.energyHatches ? cfg.energyHatches.map((s) => ({ ...s })) : null,
       laserHatchId: cfg.laserHatchId ?? null,
       laserHatchCount: cfg.laserHatchCount ?? 0,
+      laserHatches: cfg.laserHatches ? cfg.laserHatches.map((s) => ({ ...s })) : null,
       maintenanceHatchId: cfg.maintenanceHatchId ?? null,
       maintenanceHatchCount: cfg.maintenanceHatchCount ?? 0,
+      maintenanceDurationMultiplier: cfg.maintenanceDurationMultiplier,
       energyLinked: cfg.energyLinked ? { ...cfg.energyLinked } : null,
-      laserLinked: cfg.laserLinked ? { ...cfg.laserLinked } : null
+      energyLinkedHatches: cfg.energyLinkedHatches ? cfg.energyLinkedHatches.map((s) => ({ ...s })) : null,
+      laserLinked: cfg.laserLinked ? { ...cfg.laserLinked } : null,
+      laserLinkedHatches: cfg.laserLinkedHatches ? cfg.laserLinkedHatches.map((s) => ({ ...s })) : null
     };
   }
   function applyBaselineToConfig(cfg, base) {
@@ -6000,12 +6105,17 @@ var GTL = (() => {
       coilCount: base.coilCount,
       energyHatchId: base.energyHatchId ?? null,
       energyHatchCount: base.energyHatchCount ?? 0,
+      energyHatches: base.energyHatches ? base.energyHatches.map((s) => ({ ...s })) : null,
       laserHatchId: base.laserHatchId ?? null,
       laserHatchCount: base.laserHatchCount ?? 0,
+      laserHatches: base.laserHatches ? base.laserHatches.map((s) => ({ ...s })) : null,
       maintenanceHatchId: base.maintenanceHatchId ?? null,
       maintenanceHatchCount: base.maintenanceHatchCount ?? 0,
+      maintenanceDurationMultiplier: base.maintenanceDurationMultiplier,
       energyLinked: base.energyLinked ? { ...base.energyLinked } : null,
-      laserLinked: base.laserLinked ? { ...base.laserLinked } : null
+      energyLinkedHatches: base.energyLinkedHatches ? base.energyLinkedHatches.map((s) => ({ ...s })) : null,
+      laserLinked: base.laserLinked ? { ...base.laserLinked } : null,
+      laserLinkedHatches: base.laserLinkedHatches ? base.laserLinkedHatches.map((s) => ({ ...s })) : null
     };
   }
   function getMachinePartsSpec(cfg, machine, dataset) {
@@ -6021,11 +6131,11 @@ var GTL = (() => {
         parts.push({ id: ph, category: "parallel", perMachine: 1 });
       }
     }
-    if (cfg.energyHatchId && (cfg.energyHatchCount ?? 0) > 0) {
-      parts.push({ id: cfg.energyHatchId, category: "energy", perMachine: cfg.energyHatchCount });
+    for (const s of getConfiguredHatches(cfg, "energy")) {
+      parts.push({ id: s.id, category: "energy", perMachine: s.count });
     }
-    if (cfg.laserHatchId && (cfg.laserHatchCount ?? 0) > 0) {
-      parts.push({ id: cfg.laserHatchId, category: "laser", perMachine: cfg.laserHatchCount });
+    for (const s of getConfiguredHatches(cfg, "laser")) {
+      parts.push({ id: s.id, category: "laser", perMachine: s.count });
     }
     if (cfg.maintenanceHatchId && (cfg.maintenanceHatchCount ?? 0) > 0) {
       parts.push({
@@ -6042,7 +6152,7 @@ var GTL = (() => {
     return parts;
   }
   function isConfigHardwareChanged(oldCfg, newCfg) {
-    return oldCfg.machineId !== newCfg.machineId || oldCfg.voltageTier !== newCfg.voltageTier || oldCfg.amps !== newCfg.amps || (oldCfg.hatchCount ?? 1) !== (newCfg.hatchCount ?? 1) || oldCfg.parallelLimit !== newCfg.parallelLimit || oldCfg.coilIndex !== newCfg.coilIndex || (oldCfg.coilCount ?? 0) !== (newCfg.coilCount ?? 0) || (oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) || (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) || (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null) || (oldCfg.laserHatchCount ?? 0) !== (newCfg.laserHatchCount ?? 0) || (oldCfg.maintenanceHatchId ?? null) !== (newCfg.maintenanceHatchId ?? null) || (oldCfg.maintenanceHatchCount ?? 0) !== (newCfg.maintenanceHatchCount ?? 0);
+    return oldCfg.machineId !== newCfg.machineId || oldCfg.voltageTier !== newCfg.voltageTier || oldCfg.amps !== newCfg.amps || (oldCfg.hatchCount ?? 1) !== (newCfg.hatchCount ?? 1) || oldCfg.parallelLimit !== newCfg.parallelLimit || oldCfg.coilIndex !== newCfg.coilIndex || (oldCfg.coilCount ?? 0) !== (newCfg.coilCount ?? 0) || !sameHatchSlots(getConfiguredHatches(oldCfg, "energy"), getConfiguredHatches(newCfg, "energy")) || !sameHatchSlots(getConfiguredHatches(oldCfg, "laser"), getConfiguredHatches(newCfg, "laser")) || (oldCfg.maintenanceHatchId ?? null) !== (newCfg.maintenanceHatchId ?? null) || (oldCfg.maintenanceHatchCount ?? 0) !== (newCfg.maintenanceHatchCount ?? 0) || Math.abs((oldCfg.maintenanceDurationMultiplier ?? 1) - (newCfg.maintenanceDurationMultiplier ?? 1)) > 1e-6;
   }
   function describeHardwareUpgrade(oldCfg, newCfg) {
     const parts = [];
@@ -6059,7 +6169,10 @@ var GTL = (() => {
       const nc = GTL_COILS[newCfg.coilIndex]?.name ?? String(newCfg.coilIndex);
       parts.push(`${oc} \u2192 ${nc}`);
     }
-    if (!parts.length && ((oldCfg.energyHatchId ?? null) !== (newCfg.energyHatchId ?? null) || (oldCfg.energyHatchCount ?? 0) !== (newCfg.energyHatchCount ?? 0) || (oldCfg.laserHatchId ?? null) !== (newCfg.laserHatchId ?? null))) {
+    if (Math.abs((oldCfg.maintenanceDurationMultiplier ?? 1) - (newCfg.maintenanceDurationMultiplier ?? 1)) > 1e-6) {
+      parts.push(`\u7EF4\u62A4\u8017\u65F6 ${oldCfg.maintenanceDurationMultiplier ?? 1}\xD7 \u2192 ${newCfg.maintenanceDurationMultiplier ?? 1}\xD7`);
+    }
+    if (!parts.length && (!sameHatchSlots(getConfiguredHatches(oldCfg, "energy"), getConfiguredHatches(newCfg, "energy")) || !sameHatchSlots(getConfiguredHatches(oldCfg, "laser"), getConfiguredHatches(newCfg, "laser")))) {
       parts.push("\u66F4\u6362\u4F9B\u7535\u4ED3\u5BA4");
     }
     return parts.length ? parts.join(" \xB7 ") : void 0;
@@ -6102,7 +6215,7 @@ var GTL = (() => {
       const cleanCfg = { ...st.newCfg, ...validParts(dataset.catalog, newM, st.newCfg, dataset.recipesById.get(st.newCfg.recipeId)) };
       if (mRules?.multi && (newCount > 0 || machineDelta > 0)) {
         const missingParts = [];
-        const hasPowerHatch = cleanCfg.energyHatchId && (cleanCfg.energyHatchCount ?? 0) > 0 || cleanCfg.laserHatchId && (cleanCfg.laserHatchCount ?? 0) > 0;
+        const hasPowerHatch = getConfiguredHatches(cleanCfg, "energy").length > 0 || getConfiguredHatches(cleanCfg, "laser").length > 0;
         if (!hasPowerHatch && (structures[mRules.id]?.[0] || structures[mRules.id]?.[1])) missingParts.push("\u9002\u914D\u7684\u4F9B\u7535\u4ED3");
         if (mRules.supportsCoil && !(st.newCfg.coilCount && st.newCfg.coilCount > 0)) {
           missingParts.push("\u5355\u673A\u7EBF\u5708\u5757\u6570\uFF08\u5DF2\u6309\u63A8\u8350\u7ED3\u6784\u6570\u6838\u7B97\u6216\u53EF\u4E00\u952E\u914D\u4ED3\uFF09");
@@ -6396,20 +6509,28 @@ var GTL = (() => {
           hatchCount: qty,
           laserHatchId: hatchOpt.id,
           laserHatchCount: qty,
+          laserHatches: null,
           laserLinked: { id: hatchOpt.id, count: qty },
+          laserLinkedHatches: null,
           energyHatchId: m.id === "gtceu:qft" ? cfg.energyHatchId : null,
           energyHatchCount: m.id === "gtceu:qft" ? cfg.energyHatchCount ?? 1 : 0,
-          energyLinked: m.id === "gtceu:qft" ? cfg.energyLinked : null
+          energyHatches: m.id === "gtceu:qft" ? cfg.energyHatches : null,
+          energyLinked: m.id === "gtceu:qft" ? cfg.energyLinked : null,
+          energyLinkedHatches: m.id === "gtceu:qft" ? cfg.energyLinkedHatches : null
         } : {
           voltageTier: curTier,
           amps: totalAmps,
           hatchCount: qty,
           energyHatchId: hatchOpt.id,
           energyHatchCount: qty,
+          energyHatches: null,
           energyLinked: { id: hatchOpt.id, count: qty },
+          energyLinkedHatches: null,
           laserHatchId: null,
           laserHatchCount: 0,
-          laserLinked: null
+          laserHatches: null,
+          laserLinked: null,
+          laserLinkedHatches: null
         };
         const testPhys = computeMachinePhysics(recipe, m, { ...cfg, ...patch });
         if (testPhys.valid && testPhys.craftsPerSec > curPhys.craftsPerSec * (1 + EPS2)) {
@@ -6429,7 +6550,9 @@ var GTL = (() => {
         ...cfg,
         voltageTier: nextTier,
         energyLinked: null,
-        laserLinked: null
+        energyLinkedHatches: null,
+        laserLinked: null,
+        laserLinkedHatches: null
       };
       const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext, void 0, recipe);
       if (!suggested.laserHatchId && !suggested.energyHatchId) continue;
@@ -6441,7 +6564,10 @@ var GTL = (() => {
         // Preserve maintenance & coil count from existing config
         maintenanceHatchId: cfg.maintenanceHatchId,
         maintenanceHatchCount: cfg.maintenanceHatchCount,
-        coilCount: cfg.coilCount
+        maintenanceDurationMultiplier: cfg.maintenanceDurationMultiplier,
+        coilCount: cfg.coilCount,
+        energyLinkedHatches: null,
+        laserLinkedHatches: null
       };
       if (patch.energyHatchId && (patch.energyHatchCount ?? 0) > 0) {
         patch.energyLinked = { id: patch.energyHatchId, count: patch.energyHatchCount };
@@ -8237,22 +8363,44 @@ var GTL = (() => {
           d.subtickEnabled = true;
         }
         check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && (d.plannedCount == null || rate(d.plannedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, Math.max(2, structures[m.id]?.[0] || 0)) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, Math.max(1, structures[m.id]?.[1] || 0)) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && (d.plannedCount == null || rate(d.plannedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, Math.max(2, structures[m.id]?.[0] || 0)) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, Math.max(1, structures[m.id]?.[1] || 0)) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && (d.maintenanceDurationMultiplier == null || typeof d.maintenanceDurationMultiplier === "number" && Number.isFinite(d.maintenanceDurationMultiplier) && d.maintenanceDurationMultiplier >= 0.01 && d.maintenanceDurationMultiplier <= 15) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
             (v) => v == null || typeof v === "boolean"
           ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
           "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
         );
+        const hc = getHatchCatalog(ds.catalog);
         for (const cat of ["energy", "laser"]) {
+          const capMax = Math.max(cat === "energy" ? 2 : 1, structures[m.id]?.[cat === "energy" ? 0 : 1] || 0);
+          const slots = cat === "energy" ? d.energyHatches : d.laserHatches;
+          if (slots != null) {
+            check(Array.isArray(slots), "\u4ED3\u5BA4\u5217\u8868\u65E0\u6548");
+            let sum = 0;
+            for (const s of slots) {
+              check(s && typeof s.id === "string" && int(s.count, 1, capMax) && hc.byId.get(s.id)?.category === cat, "\u4ED3\u5BA4\u5217\u8868\u9879\u65E0\u6548");
+              sum += s.count;
+            }
+            check(sum <= capMax, "\u4ED3\u5BA4\u6570\u91CF\u8D85\u51FA\u4E0A\u9650");
+          }
           const src = cat === "energy" ? d.energyLinked : d.laserLinked;
           if (src != null)
-            check(!fixedTier(m) && int(src.count, 1, Math.max(cat === "energy" ? 2 : 1, structures[m.id]?.[cat === "energy" ? 0 : 1] || 0)) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
+            check(!fixedTier(m) && int(src.count, 1, capMax) && hc.byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
+          const lslots = cat === "energy" ? d.energyLinkedHatches : d.laserLinkedHatches;
+          if (lslots != null) {
+            check(!fixedTier(m) && Array.isArray(lslots), "\u540C\u6B65\u4ED3\u5BA4\u5217\u8868\u65E0\u6548");
+            let sum = 0;
+            for (const s of lslots) {
+              check(s && typeof s.id === "string" && int(s.count, 1, capMax) && hc.byId.get(s.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u5217\u8868\u9879\u65E0\u6548");
+              sum += s.count;
+            }
+            check(sum <= capMax, "\u540C\u6B65\u4ED3\u5BA4\u6570\u91CF\u8D85\u51FA\u4E0A\u9650");
+          }
         }
         const supply = linkedPower(d);
         if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier && d.hatchCount === supply.count, "\u540C\u6B65\u4F9B\u7535\u53C2\u6570\u4E0D\u5339\u914D");
         if (d.installedBaseline != null) {
           const ib = d.installedBaseline;
           check(
-            typeof ib === "object" && text(ib.machineId) && int(ib.voltageTier, 0, 14) && int(ib.amps, 1, MAX_VALID_AMPS) && int(ib.parallelLimit, 1, 2147483647) && int(ib.coilIndex, 0, GTL_COILS.length - 1) && int(ib.coilCount ?? 0, 0, 65536) && (ib.energyHatchId == null || typeof ib.energyHatchId === "string") && int(ib.energyHatchCount ?? 0, 0, 32) && (ib.laserHatchId == null || typeof ib.laserHatchId === "string") && int(ib.laserHatchCount ?? 0, 0, 32) && (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === "string") && int(ib.maintenanceHatchCount ?? 0, 0, 1),
+            typeof ib === "object" && text(ib.machineId) && int(ib.voltageTier, 0, 14) && int(ib.amps, 1, MAX_VALID_AMPS) && int(ib.parallelLimit, 1, 2147483647) && int(ib.coilIndex, 0, GTL_COILS.length - 1) && int(ib.coilCount ?? 0, 0, 65536) && (ib.energyHatchId == null || typeof ib.energyHatchId === "string") && int(ib.energyHatchCount ?? 0, 0, 32) && (ib.laserHatchId == null || typeof ib.laserHatchId === "string") && int(ib.laserHatchCount ?? 0, 0, 32) && (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === "string") && int(ib.maintenanceHatchCount ?? 0, 0, 1) && (ib.maintenanceDurationMultiplier == null || typeof ib.maintenanceDurationMultiplier === "number" && Number.isFinite(ib.maintenanceDurationMultiplier) && ib.maintenanceDurationMultiplier >= 0.01 && ib.maintenanceDurationMultiplier <= 15),
             "\u5DF2\u88C5\u57FA\u7EBF\u914D\u7F6E\u4E0D\u5408\u6CD5"
           );
         }
@@ -9510,13 +9658,16 @@ var GTL = (() => {
                 inputChoices: cfg2.inputChoices,
                 energyHatchId: cfg2.energyHatchId,
                 energyHatchCount: cfg2.energyHatchCount,
+                energyHatches: cfg2.energyHatches,
                 laserHatchId: cfg2.laserHatchId,
                 laserHatchCount: cfg2.laserHatchCount,
+                laserHatches: cfg2.laserHatches,
                 maintenanceHatchId: cfg2.maintenanceHatchId,
                 maintenanceHatchCount: cfg2.maintenanceHatchCount,
+                maintenanceDurationMultiplier: cfg2.maintenanceDurationMultiplier,
                 coilCount: cfg2.coilCount,
                 ...patch.machineId ? validParts(ds.catalog, ds.machinesById.get(patch.machineId), cfg2, r) : {},
-                ...patch.amps != null || patch.voltageTier != null || patch.hatchCount != null ? { energyLinked: null, laserLinked: null } : {},
+                ...patch.amps != null || patch.voltageTier != null || patch.hatchCount != null ? { energyLinked: null, energyLinkedHatches: null, laserLinked: null, laserLinkedHatches: null } : {},
                 ...patch
               }
             };
@@ -9922,8 +10073,32 @@ var GTL = (() => {
       info.environment = rules.env;
       const invalid = validParts(ds.catalog, m, d, r);
       info.invalidHatches = Object.keys(invalid).length > 0;
-      info.energySync = !!d.energyLinked && d.energyLinked.id === d.energyHatchId && d.energyLinked.count === d.energyHatchCount;
-      info.laserSync = !!d.laserLinked && d.laserLinked.id === d.laserHatchId && d.laserLinked.count === d.laserHatchCount;
+      const eSlots = getConfiguredHatches(d, "energy"), lSlots = getConfiguredHatches(d, "laser");
+      const eLinked = getLinkedHatches(d, "energy"), lLinked = getLinkedHatches(d, "laser");
+      info.energySync = eSlots.length > 0 && sameHatchSlots(eLinked, eSlots);
+      info.laserSync = lSlots.length > 0 && sameHatchSlots(lLinked, lSlots);
+      const mapSlotsInfo = (slots) => slots.map((sl) => {
+        const hname = ds.getResourceName("item", sl.id);
+        const opt = parseHatchOption(sl.id, hname);
+        return {
+          id: sl.id,
+          name: hname,
+          count: sl.count,
+          tier: opt?.tier ?? 0,
+          tierName: opt?.tierName ?? "",
+          amps: opt?.amps ?? 0,
+          eut: opt ? (VOLTAGE_TIERS[opt.tier]?.voltage ?? 0) * opt.amps : 0,
+          wireless: !!opt?.wireless
+        };
+      });
+      info.energySlots = mapSlotsInfo(eSlots);
+      info.laserSlots = mapSlotsInfo(lSlots);
+      info.energyTotalCount = eSlots.reduce((acc, x) => acc + x.count, 0);
+      info.laserTotalCount = lSlots.reduce((acc, x) => acc + x.count, 0);
+      info.energyTotalEUt = info.energySlots.reduce((acc, x) => acc + x.eut * x.count, 0);
+      info.laserTotalEUt = info.laserSlots.reduce((acc, x) => acc + x.eut * x.count, 0);
+      info.maintenanceDurationMultiplier = d.maintenanceDurationMultiplier ?? 1;
+      info.maintenanceConfigurable = isConfigurableMaintenance(d.maintenanceHatchId);
       info.fixed = fixedTier(m);
       info.multi = !!m?.multi;
       info.supportsLaser = !!m && laser(m);
@@ -9986,8 +10161,8 @@ var GTL = (() => {
         if (m?.multi) {
           const ph = info.parallel && d.parallelLimit > 1 ? parallelHatch(d.parallelLimit) : null;
           if (ph && ds.catalog.items[ph]) addBomItem("parallel", ph, z.ceilMachineCount);
-          if (invalid.energyHatchId !== null && d.energyHatchId && (d.energyHatchCount ?? 0) > 0) addBomItem("energy", d.energyHatchId, z.ceilMachineCount * d.energyHatchCount);
-          if (invalid.laserHatchId !== null && d.laserHatchId && (d.laserHatchCount ?? 0) > 0) addBomItem("laser", d.laserHatchId, z.ceilMachineCount * d.laserHatchCount);
+          if (invalid.energyHatchId !== null) for (const sl of eSlots) addBomItem("energy", sl.id, z.ceilMachineCount * sl.count);
+          if (invalid.laserHatchId !== null) for (const sl of lSlots) addBomItem("laser", sl.id, z.ceilMachineCount * sl.count);
           if (invalid.maintenanceHatchId !== null && d.maintenanceHatchId && (d.maintenanceHatchCount ?? 0) > 0) addBomItem("maintenance", d.maintenanceHatchId, z.ceilMachineCount * d.maintenanceHatchCount);
           if (m.supportsCoil && (d.coilCount ?? 0) > 0 && coilObj) addBomItem("coil", coilObj.itemId, z.ceilMachineCount * d.coilCount);
         }
@@ -10088,13 +10263,13 @@ var GTL = (() => {
     }
     if (op === "machines") return { rows: ds.candidates(ds.recipesById.get(a[0]), p.maxTier).map((m) => ({ name: m.n, id: m.id, multi: !!m.multi, tier: m.tier, tierName: VOLTAGE_TIERS[m.tier]?.name || "" })) };
     if (op === "hatches") {
-      const cat = a[0], tierFilter = a[1];
+      const cat = a[0], tierFilter = a[1], allowLower = !!a[3];
       const hc = getHatchCatalog(ds.catalog);
       const list = cat === "energy" ? hc.energy : cat === "laser" ? hc.laser : hc.maintenance;
       const node = a[2] && p.nodes.find((n) => n.id === a[2]);
       if (a[2] && !node) throw Error("\u8282\u70B9\u5DF2\u79FB\u9664");
       const rules = node && hatchRules(ds.machinesById.get(node.data.machineId), ds.recipesById.get(node.data.recipeId));
-      const filtered = list.filter((h) => (!rules || rules.allows(h)) && (typeof tierFilter !== "number" || cat === "maintenance" || h.tier === tierFilter));
+      const filtered = list.filter((h) => (!rules || (allowLower && cat !== "maintenance" ? rules.allowsPart(h) : rules.allows(h))) && (typeof tierFilter !== "number" || cat === "maintenance" || h.tier === tierFilter));
       return { rows: filtered.map((h) => ({ ...h, eut: cat === "maintenance" ? 0 : (VOLTAGE_TIERS[h.tier]?.voltage ?? 0) * h.amps })) };
     }
     if (op === "coils") {
@@ -10143,20 +10318,72 @@ var GTL = (() => {
       const rules = hatchRules(m, ds.recipesById.get(node.data.recipeId));
       const opt = getHatchCatalog(ds.catalog).byId.get(hatchId);
       if (!Number.isInteger(count) || count < 0 || count > 0 && (!opt || opt.category !== cat || !rules.allows(opt, count))) throw Error("\u4ED3\u5BA4\u578B\u53F7\u3001\u6570\u91CF\u6216\u7535\u538B\u4E0D\u7B26\u5408\u7ED3\u6784\u548C\u914D\u65B9\u8981\u6C42");
-      const patch = { [cat + "HatchId"]: count ? hatchId : null, [cat + "HatchCount"]: count };
+      const patch = cat === "maintenance" ? { maintenanceHatchId: count ? hatchId : null, maintenanceHatchCount: count } : buildHatchPatch(cat, count > 0 ? [{ id: hatchId, count }] : []);
       if ((cat === "energy" || cat === "laser") && !fixedTier(m)) {
         const d = node.data;
-        const key2 = cat + "Linked";
-        if (syncPower && count > 0 || !count && d[key2]) {
+        const hadLinked = getLinkedHatches(d, cat).length > 0;
+        if (syncPower && count > 0 || !count && hadLinked) {
           patch.energyLinked = d.energyLinked ?? null;
+          patch.energyLinkedHatches = d.energyLinkedHatches ?? null;
           patch.laserLinked = d.laserLinked ?? null;
-          patch[key2] = count > 0 ? { id: hatchId, count } : null;
+          patch.laserLinkedHatches = d.laserLinkedHatches ?? null;
+          Object.assign(patch, buildLinkedPatch(cat, syncPower && count > 0 ? [{ id: hatchId, count }] : null));
           const supply = linkedPower({ ...d, ...patch });
           if (supply) Object.assign(patch, { voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count });
           else if (!count) patch.hatchCount = 1;
         }
       }
       s.updateMachineConfig(nodeId, patch);
+    } else if (op === "setHatchSlots") {
+      const [nodeId, cat, rawSlots, syncPower, explicitUnsync] = a;
+      const node = p.nodes.find((n) => n.id === nodeId);
+      if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
+      const m = ds.machinesById.get(node.data.machineId);
+      if (cat !== "energy" && cat !== "laser") throw Error("\u4EC5\u80FD\u6E90\u4ED3\u4E0E\u6FC0\u5149\u9776\u4ED3\u652F\u6301\u591A\u4ED3\u4F4D\u914D\u7F6E");
+      if (!Array.isArray(rawSlots)) throw Error("\u4ED3\u5BA4\u5217\u8868\u65E0\u6548");
+      const hc = getHatchCatalog(ds.catalog);
+      const rules = hatchRules(m, ds.recipesById.get(node.data.recipeId));
+      const items = [];
+      const cleanSlots = [];
+      for (const entry of rawSlots) {
+        if (!entry || typeof entry.id !== "string" || !entry.id) continue;
+        const count = Number(entry.count);
+        if (!Number.isInteger(count) || count < 1) throw Error("\u4ED3\u5BA4\u6570\u91CF\u5FC5\u987B\u4E3A\u6B63\u6574\u6570");
+        const opt = hc.byId.get(entry.id);
+        if (!opt || opt.category !== cat) throw Error("\u4ED3\u5BA4\u578B\u53F7\u65E0\u6548\uFF1A" + entry.id);
+        items.push({ opt, count });
+        cleanSlots.push({ id: entry.id, count });
+      }
+      if (!rules.allowsSet(cat, items))
+        throw Error("\u6240\u9009\u4ED3\u5BA4\u7EC4\u5408\u4E0D\u7B26\u5408\u7ED3\u6784\u4E0A\u9650\u6216\u914D\u65B9\u6700\u4F4E\u7535\u538B\u8981\u6C42");
+      const patch = buildHatchPatch(cat, cleanSlots);
+      if (!fixedTier(m)) {
+        const d = node.data;
+        const hadLinked = getLinkedHatches(d, cat).length > 0;
+        if (syncPower && cleanSlots.length > 0 || !cleanSlots.length && hadLinked || explicitUnsync && !syncPower && hadLinked) {
+          patch.energyLinked = d.energyLinked ?? null;
+          patch.energyLinkedHatches = d.energyLinkedHatches ?? null;
+          patch.laserLinked = d.laserLinked ?? null;
+          patch.laserLinkedHatches = d.laserLinkedHatches ?? null;
+          Object.assign(patch, buildLinkedPatch(cat, syncPower && cleanSlots.length > 0 ? cleanSlots : null));
+          const supply = linkedPower({ ...d, ...patch });
+          if (supply) Object.assign(patch, { voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count });
+          else if (!cleanSlots.length) patch.hatchCount = 1;
+        }
+      }
+      s.updateMachineConfig(nodeId, patch);
+    } else if (op === "setMaintenanceDuration") {
+      const [nodeId, rawMul] = a;
+      const node = p.nodes.find((n) => n.id === nodeId);
+      if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
+      if (rawMul == null) {
+        s.updateMachineConfig(nodeId, { maintenanceDurationMultiplier: void 0 });
+      } else {
+        const n = Number(rawMul);
+        if (!Number.isFinite(n) || n < 0.01 || n > 15) throw Error("\u7EF4\u62A4\u4ED3\u5904\u7406\u8017\u65F6\u500D\u7387\u987B\u5728 0.01 ~ 15 \u4E4B\u95F4");
+        const rounded = Math.round(n * 1e4) / 1e4;
+        s.updateMachineConfig(nodeId, { maintenanceDurationMultiplier: Math.abs(rounded - 1) < 1e-6 ? void 0 : rounded });
+      }
     } else if (op === "autoFillHatches") {
       const targetId = a[0];
       const liveCoils = a[1] && typeof a[1] === "object" ? a[1] : {};
@@ -10166,7 +10393,7 @@ var GTL = (() => {
         if (targetId && n.id !== targetId) continue;
         const m = ds.machinesById.get(n.data.machineId);
         if (!m?.multi) continue;
-        const hasAny = (n.data.energyHatchCount ?? 0) > 0 || (n.data.laserHatchCount ?? 0) > 0 || (n.data.maintenanceHatchCount ?? 0) > 0;
+        const hasAny = getConfiguredHatches(n.data, "energy").length > 0 || getConfiguredHatches(n.data, "laser").length > 0 || (n.data.maintenanceHatchCount ?? 0) > 0;
         const needsCoil = m.supportsCoil && !(n.data.coilCount && n.data.coilCount > 0);
         if (!targetId && hasAny && !needsCoil) continue;
         const liveCnt = Number(liveCoils[n.data.machineId] || 0);
@@ -10179,9 +10406,11 @@ var GTL = (() => {
         const invalid = validParts(ds.catalog, m, n.data, ds.recipesById.get(n.data.recipeId));
         if (invalid.energyHatchId === null || invalid.laserHatchId === null) {
           patch.energyLinked = null;
+          patch.energyLinkedHatches = null;
           patch.laserLinked = null;
-        } else if (n.data.energyLinked || n.data.laserLinked) {
-          for (const k of ["energyHatchId", "energyHatchCount", "laserHatchId", "laserHatchCount"]) delete patch[k];
+          patch.laserLinkedHatches = null;
+        } else if (n.data.energyLinked || n.data.energyLinkedHatches?.length || n.data.laserLinked || n.data.laserLinkedHatches?.length) {
+          for (const k of ["energyHatchId", "energyHatchCount", "energyHatches", "laserHatchId", "laserHatchCount", "laserHatches"]) delete patch[k];
         }
         if (Object.keys(patch).length) patches.set(n.id, patch);
       }
