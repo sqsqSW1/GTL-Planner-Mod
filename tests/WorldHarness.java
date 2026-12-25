@@ -16,6 +16,13 @@ public class WorldHarness {
     static void shot(Minecraft mc,int id){
         Screenshot.m_92295_(new File("."),"world"+id+".png",mc.m_91385_(),c->System.out.println("[WORLD] "+c.getString()));
     }
+    static void check(boolean ok,String msg){
+        if(!ok)throw new AssertionError("paging: "+msg);
+    }
+    static void click(BoardScreen b,String prefix,int skip){
+        b.hits.stream().filter(h->h.tip()!=null&&h.tip().startsWith(prefix)&&h.left()!=null)
+            .skip(skip).findFirst().orElseThrow().left().run();
+    }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
         Minecraft mc=Minecraft.m_91087_();
@@ -101,6 +108,10 @@ public class WorldHarness {
                 else if(stage==22){b.capacityPanel();stage=23;}
                 else if(stage==23){b.recipes("item:gtceu:meat_dust",false,null);stage=24;}
                 else if(stage==24){
+                    check(b.inlineCards.size()==10&&b.recipeCards.size()==10,"inline meat recipes");
+                    b.chooseRecipeType(b.recipeTabs.get(0).typeId());
+                    check(b.recipeCards.size()==b.recipeTabs.get(0).count()&&b.pending==0,"inline category");
+                    System.out.println("[WORLD] INLINE PASS");
                     BoardScreen.Box pyro=b.boxes.values().stream().filter(x->"gtceu:large_pyrolyse_oven".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElse(null);
                     if(pyro!=null){b.configure(pyro);stage=25;}
                     else{b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
@@ -121,7 +132,45 @@ public class WorldHarness {
             b.search("H2SO4");stage++;return;
         }
         if(stage==9 && mc.f_91080_ instanceof BoardScreen b && b.pending==0){
-            shot(mc,stage++);System.out.println("[WORLD] search "+b.rows.size());b.bom();return;
+            shot(mc,stage);check(b.searchItems.size()==6,"H2SO4");
+            b.search("");stage=30;return;
+        }
+        if(stage>=30&&stage<=37){
+            if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending!=0)return;
+            System.out.println("[WORLD] paging "+stage+" total="+b.searchTotal+" page="+b.searchPage+" types="+b.recipeTabs.size()+" cards="+b.recipeCards.size());
+            switch(stage){
+                case 30 -> {check(b.searchTotal>300,"all");click(b,"按类别筛选",2);}
+                case 31 -> {
+                    check(b.searchTotal>300&&b.searchItems.stream().allMatch(r->BoardScreen.s(r,"key").startsWith("fluid:")),"fluid");
+                    click(b,"下一页",0);
+                }
+                case 32 -> {
+                    check(b.searchPage==1,"search page");shot(mc,stage);
+                    b.scroll=2;b.recipes("fluid:minecraft:water",true,null);
+                }
+                case 33 -> {
+                    check(b.recipeTabs.size()>10&&b.recipeCards.size()==48,"water");
+                    shot(mc,stage);b.m_7933_(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN,0,0);
+                }
+                case 34 -> {
+                    check(b.recipePage==1&&BoardScreen.s(b.recipeCards.get(0),"id").equals(b.recipeIds.get("").get(48)),"recipe page");
+                    click(b,"上一组机器类别",0);
+                }
+                case 35 -> {
+                    check(b.recipeTabPage>0,"category strip");
+                    var last=b.recipeTabs.get(b.recipeTabs.size()-1);
+                    click(b,last.name()+"（"+last.count()+" 条配方）",0);
+                }
+                case 36 -> {
+                    check(!b.recipeCards.isEmpty()&&b.recipeCards.stream().allMatch(r->b.activeRecipeType.equals(BoardScreen.s(r,"typeId"))),"last category");
+                    shot(mc,stage);click(b,"返回物料搜索卡片",0);
+                }
+                case 37 -> {
+                    check(b.searchPage==1&&b.scroll==2&&b.searchKindFilter==2,"restore search");
+                    System.out.println("[WORLD] PAGING PASS");b.bom();stage=10;return;
+                }
+            }
+            stage++;return;
         }
         if(stage==10){shot(mc,stage++);return;}
         if(stage==11&&Boolean.getBoolean("gtlp.combined")){

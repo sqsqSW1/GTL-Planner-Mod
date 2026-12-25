@@ -43,6 +43,31 @@ describe('GTL 1.4.5.5 · 本地导出数据', () => {
     expect(ds.recipesById.get('minecraft:chest')?.ii?.[0].alts).toContain('minecraft:birch_planks');
     expect(ds.getRecipesUsing('item', 'gtceu:flawed_ruby_gem').length).toBeGreaterThan(0);
   });
+  it('filters before paging and can reach the complete item and fluid indexes', () => {
+    const ds = data();
+    for (const kind of ['all', 'fluid', 'item'] as const) {
+      const expected = ds.searchableEntries.filter(e => kind === 'all' || e.kind === kind);
+      const keys = [];
+      for (let page = 0; page * 96 < expected.length; page++) {
+        const part = ds.searchPage('', kind, page, 96);
+        expect(part.total).toBe(expected.length);
+        expect(part.page).toBe(page);
+        keys.push(...part.rows.map(e => e.kind + ':' + e.id));
+      }
+      expect(keys).toEqual(expected.map(e => e.kind + ':' + e.id));
+    }
+  });
+  it('clamps page bounds and refreshes the last search on a new query', () => {
+    const ds = data();
+    const all = ds.searchPage('@gtceu', 'all', -1, 96);
+    expect(all.page).toBe(0);
+    const last = ds.searchPage('@gtceu', 'fluid', 9999, 96);
+    expect(last.page).toBe(Math.ceil(last.total / 96) - 1);
+    expect(last.rows.every(e => e.kind === 'fluid' && e.mod.includes('gtceu'))).toBe(true);
+    expect(ds.searchPage('=gtceu:sulfuric_acid', 'fluid', 2, 96).rows[0].id).toBe('gtceu:sulfuric_acid');
+    expect(ds.searchPage('=gtceu:sulfuric_acid', 'item', 2, 96)).toEqual({total: 0, page: 0, rows: []});
+    expect(ds.searchPage('H₂SO₄', 'fluid', 0, 96).rows[0].id).toBe('gtceu:sulfuric_acid');
+  });
   it('closes PTFE and balances both hydrochloric acid edges', () => {
     expect(product('polytetrafluoroethylene').netPerSec).toBeCloseTo(144, 5);
     expect(product('chlorine').netPerSec).toBeCloseTo(0, 6);

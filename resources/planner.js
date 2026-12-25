@@ -5285,14 +5285,33 @@ var GTL = (() => {
     getRecipesUsing(kind, id) {
       return this.recipesByInput.get(`${kind}:${id}`) ?? [];
     }
+    // A dataset is immutable. Keep only the last query, so switching kinds or
+    // paging never rescans the catalog or retains a history of user searches.
+    lastSearch;
     searchResources(query, filterKind = "all", limit = 180) {
+      return this.searchPage(query, filterKind, 0, limit).rows;
+    }
+    searchPage(query, kind, page, size) {
       const raw = normalize(query.trim());
+      if (this.lastSearch?.raw !== raw) {
+        const all = this.matchResources(raw);
+        const item = [], fluid = [];
+        for (const entry of all) (entry.kind === "item" ? item : fluid).push(entry);
+        this.lastSearch = { raw, all, item, fluid };
+      }
+      const matches = this.lastSearch[kind];
+      size = Math.max(1, Math.trunc(size) || 1);
+      const last = Math.max(0, Math.ceil(matches.length / size) - 1);
+      page = Math.min(last, Math.max(0, Math.trunc(page) || 0));
+      return { total: matches.length, page, rows: matches.slice(page * size, (page + 1) * size) };
+    }
+    matchResources(raw) {
+      if (!raw) return this.searchableEntries;
       const exactMode = raw.startsWith("=") && raw.length > 1;
       const cleaned = exactMode ? raw.slice(1).trim() : raw;
       const tokens = cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
-      const results = [];
+      const exact = [], prefix = [], other = [];
       for (const entry of this.searchableEntries) {
-        if (filterKind !== "all" && entry.kind !== filterKind) continue;
         if (exactMode) {
           if (entry.normName !== cleaned && entry.id.toLowerCase() !== cleaned) continue;
         } else if (tokens.length > 0) {
@@ -5312,18 +5331,11 @@ var GTL = (() => {
           }
           if (!match) continue;
         }
-        results.push(entry);
-        if (!cleaned && results.length >= limit) break;
+        if (exactMode || entry.normName === cleaned) exact.push(entry);
+        else if (entry.normName.startsWith(cleaned)) prefix.push(entry);
+        else other.push(entry);
       }
-      if (cleaned.length > 0 && !exactMode) {
-        results.sort((a, b) => {
-          const aExact = a.normName === cleaned ? 0 : a.normName.startsWith(cleaned) ? 1 : 2;
-          const bExact = b.normName === cleaned ? 0 : b.normName.startsWith(cleaned) ? 1 : 2;
-          if (aExact !== bExact) return aExact - bExact;
-          return b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount);
-        });
-      }
-      return results.slice(0, limit);
+      return exact.concat(prefix, other);
     }
   };
   async function loadGtlDataset() {
@@ -7316,10 +7328,22 @@ var GTL = (() => {
   function dispatch(op, a) {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset;
     if (op === "view") return view();
-    if (op === "search") return { rows: ds.searchResources(a[0], "all", 300).map((e) => ({ key: e.kind + ":" + e.id, name: e.name, formula: e.formula, make: e.recipeCount, use: e.usageCount })) };
-    if (op === "recipes") {
+    if (op === "search") {
+      const kind = a[1] === "item" || a[1] === "fluid" ? a[1] : "all";
+      const { total, page, rows } = ds.searchPage(a[0], kind, a[2] ?? 0, Math.min(300, a[3] ?? 300));
+      return { total, page, rows: rows.map((e) => ({ key: e.kind + ":" + e.id, name: e.name, formula: e.formula, make: e.recipeCount, use: e.usageCount })) };
+    }
+    if (op === "recipeIndex" || op === "recipes" || op === "recipePage") {
       const [kind, id] = split(a[0]);
-      const rs = a[1] ? ds.getRecipesUsing(kind, id) : ds.getRecipesProducing(kind, id);
+      const rs = op === "recipePage" ? a[1].slice(0, 64).map((rid) => ds.recipesById.get(rid)) : a[1] ? ds.getRecipesUsing(kind, id) : ds.getRecipesProducing(kind, id);
+      if (op === "recipeIndex" && rs.length > Math.min(64, a[2] ?? 0)) {
+        const types = /* @__PURE__ */ new Map();
+        const rows = rs.map((r) => {
+          if (!types.has(r.t)) types.set(r.t, { name: ds.getRecipeTypeName(r.t), machineId: ds.getDefaultMachineForRecipe(r, p.maxTier)?.id || "" });
+          return [r.id, r.t];
+        });
+        return { resourceName: ds.getResourceName(kind, id), types: Object.fromEntries(types), rows };
+      }
       const mapSlots = (items, fluids) => [
         ...(items || []).map((x) => ({ key: "item:" + x.id, name: ds.getResourceName("item", x.id), amount: x.n, fluid: false, chance: x.ch ?? 1e4, catalyst: x.ch === 0 })),
         ...(fluids || []).map((x) => ({ key: "fluid:" + x.id, name: ds.getResourceName("fluid", x.id), amount: x.n, fluid: true, chance: x.ch ?? 1e4, catalyst: x.ch === 0 }))

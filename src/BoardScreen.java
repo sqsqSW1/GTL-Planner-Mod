@@ -105,7 +105,8 @@ public final class BoardScreen extends Screen {
     }
     GuiGraphics g;
     int w,h,mx,my,unit,zeroFlowMode=1,overviewScroll,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
-    long until,revision;
+    long until;
+    volatile long revision;
     double px,py,zoom=1,dx,dy;
     JsonObject state,plan,solve;
     String message="",title,drag,hoverKey="",lastHoverKey="",hoverWire="",filter="",tip="";
@@ -117,8 +118,12 @@ public final class BoardScreen extends Screen {
     boolean showLeft=true,moved,wiresDirty=true,adjacencyDirty=true,hasViewport,pendingOpenBom;
     PanelMode panelMode=PanelMode.LIST;
     final List<JsonObject> searchItems=new ArrayList<>();
-    int searchKindFilter=0;
+    static final int SEARCH_SIZE=96, RECIPE_SIZE=48;
+    int searchKindFilter,searchPage,searchTotal,searchScroll;
+    int recipePage,recipeTabPage;
+    final Map<String,List<String>> recipeIds=new LinkedHashMap<>();
     final List<JsonObject> recipeCards=new ArrayList<>();
+    final Map<String,JsonObject> inlineCards=new HashMap<>();
     final List<RecipeTab> recipeTabs=new ArrayList<>();
     String recipeResourceKey="",recipeResourceName="",activeRecipeType="";
     boolean recipeUseMode=false;
@@ -280,13 +285,14 @@ public final class BoardScreen extends Screen {
     }
     void query(Consumer<JsonObject> fn,Object... args){
         long token=++revision;pending++;
-        Session.request(v->{pending--;if(revision!=token)return;if(v.has("error"))notice(s(v,"error"));else fn.accept(v);},args);
+        Session.query(()->revision==token,v->{pending--;if(revision!=token)return;if(v.has("error"))notice(s(v,"error"));else fn.accept(v);},args);
     }
     void closeDropdown(){activeDropdown=null;dropdownTitle="";dropdownItems.clear();dropdownScroll=0;}
     void closePanel(){
         if(input!=null)m_7522_(null);
+        if(panelMode==PanelMode.SEARCH)searchScroll=scroll;
         title=null;input=null;submit=null;rows.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
-        panelMode=PanelMode.LIST;searchItems.clear();recipeCards.clear();recipeTabs.clear();recipeSourceBox=null;
+        panelMode=PanelMode.LIST;searchItems.clear();recipeCards.clear();recipeTabs.clear();recipeIds.clear();inlineCards.clear();recipeSourceBox=null;
         configNodeId=null;closeDropdown();
     }
     void fill(int x,int y,int a,int b,int c){g.m_280509_(x,y,a,b,c);}
@@ -720,7 +726,7 @@ public final class BoardScreen extends Screen {
         if(link!=null)curve(link.x+link.w,link.y+link.h/2,mx,my,color(link.key),false,2);
         if(boxes.isEmpty()){
             int x=(w+l)/2,y=(bottom()+TOP)/2;
-            String line=state==null?(pending>0?"正在建立 59,131 条 GTL 配方索引…":"加载失败，请查看底部信息"):"按 F 搜索物品，或在 JEI 配方页点击加入规划";
+            String line=state==null?(pending>0?"正在建立 GTL 配方索引…":"加载失败，请查看底部信息"):"按 F 搜索物品，或在 JEI 配方页点击加入规划";
             text(line,x-width(line)/2,y-12,WHITE);
             String sub=state==null?"首次加载需要一些时间，关闭画布后仍会继续":"也可以在规划库中导入原来的 JSON 方案";
             text(sub,x-width(sub)/2,y+8,MUTED);
@@ -1017,6 +1023,21 @@ public final class BoardScreen extends Screen {
         tipSb.append("\n").append(k).append("\n悬停按 R / U 查询 JEI");
         hit(sx,sy,20,20,tipSb.toString(),null,null,k,null,isOutput);
     }
+    static int pageCount(int total,int size){return Math.max(1,(total+size-1)/size);}
+    void pageBar(int x,int y,int a,int total,int page,int size,String hint,java.util.function.IntConsumer jump){
+        int pages=pageCount(total,size);
+        String label="共 "+total+" 项";
+        int end=x+a-10;
+        if(pages>1){
+            String pos=(page+1)+" / "+pages;
+            int prev=end-92-width(pos);
+            if(page>0)button("上一页",prev,y,40,"上一页 · Page Up",()->jump.accept(page-1));
+            text(pos,prev+46,y+4,WHITE);
+            if(page+1<pages)button("下一页",end-40,y,40,"下一页 · Page Down",()->jump.accept(page+1));
+            end=prev-6;
+        }
+        text(cut(label+"  ·  "+hint,end-x-10),x+10,y+4,MUTED);
+    }
     void drawSearchGrid(float frame,int x,int y,int a,int b){
         int top=y+28;
         if(input!=null){
@@ -1028,34 +1049,27 @@ public final class BoardScreen extends Screen {
         for(int i=0;i<3;i++){
             final int fi=i;
             boolean act=searchKindFilter==i;
-            button(fl[i],fx+i*36,top,34,"按类别筛选",()->{searchKindFilter=fi;scroll=0;},act?TEAL:0,act?0xff164446:0,act?TEAL:0);
+            button(fl[i],fx+i*36,top,34,"按类别筛选",()->{searchKindFilter=fi;results(filter);},act?TEAL:0,act?0xff164446:0,act?TEAL:0);
         }
         button("确定",x+a-48,top,38,"Enter",()->submit.accept(input!=null?input.m_94155_():""));
         top+=22;
-        List<JsonObject> filtered=new ArrayList<>();
-        for(JsonObject r:searchItems){
-            String k=s(r,"key");
-            if(searchKindFilter==1&&!k.startsWith("item:"))continue;
-            if(searchKindFilter==2&&!k.startsWith("fluid:"))continue;
-            filtered.add(r);
-        }
         int pad=8,gap=6;
-        int cols=Math.max(3,(a-pad*2+gap)/132);
+        int cols=Math.max(2,(a-pad*2+gap)/132);
         int cardW=(a-pad*2-gap*(cols-1)-6)/cols;
         int cardH=44;
-        int areaH=y+b-top-18;
+        int areaH=y+b-top-23;
         int visRows=Math.max(1,areaH/(cardH+gap));
-        int totalRows=(filtered.size()+cols-1)/cols;
+        int totalRows=(searchItems.size()+cols-1)/cols;
         scroll=Math.max(0,Math.min(scroll,Math.max(0,totalRows-visRows)));
-        if(filtered.isEmpty()){
+        if(searchItems.isEmpty()){
             String msg=pending>0?"正在搜索…":"没有匹配结果，可尝试 PTFE、H2SO4 或 @gtceu";
             text(msg,x+(a-width(msg))/2,top+40,MUTED);
         }
         for(int r=scroll;r<Math.min(totalRows,scroll+visRows);r++){
             for(int c=0;c<cols;c++){
                 int idx=r*cols+c;
-                if(idx>=filtered.size())break;
-                JsonObject item=filtered.get(idx);
+                if(idx>=searchItems.size())break;
+                JsonObject item=searchItems.get(idx);
                 String k=s(item,"key"),iname=s(item,"name"),formula=s(item,"formula");
                 int make=(int)num(item,"make"),use=(int)num(item,"use");
                 int cx=x+pad+c*(cardW+gap),cy=top+(r-scroll)*(cardH+gap);
@@ -1088,41 +1102,49 @@ public final class BoardScreen extends Screen {
             int sy=top+barH*scroll/totalRows;
             fill(x+a-6,sy,x+a-4,sy+Math.max(8,barH*visRows/totalRows),TEAL);
         }
-        text("共 "+filtered.size()+" 项  ·  左键卡片展开 JEI 配方  ·  右键设定目标  ·  Alt+R/U 查 JEI",x+10,y+b-13,MUTED);
+        pageBar(x,y+b-20,a,searchTotal,searchPage,SEARCH_SIZE,"左键查配方  ·  右键设目标  ·  Alt+R/U 查 JEI",this::goSearchPage);
     }
+    // Keep a fixed number of tabs per strip so every category is reachable at any scale.
+    static int tabsPerStrip(int width){return Math.max(1,(width-224)/82);}
     void drawRecipeCards(int x,int y,int a,int b){
         int top=y+28;
         // Top JEI-style machine category tabs + quick actions
         int tx=x+8;
-        int maxTabX=x+a-118;
+        int perStrip=tabsPerStrip(a);
+        int strips=pageCount(recipeTabs.size(),perStrip);
+        recipeTabPage=Math.min(recipeTabPage,strips-1);
         boolean allAct=activeRecipeType.isEmpty();
-        int allW=Math.min(56,width("全部 "+recipeCards.size())+10);
-        button("全部 "+recipeCards.size(),tx,top,allW,"显示全部机器类别的配方",()->{activeRecipeType="";scroll=0;},allAct?TEAL:0,allAct?0xff154143:0,allAct?TEAL:0);
-        tx+=allW+4;
-        for(RecipeTab tab:recipeTabs){
-            String lbl=cut(tab.name,42)+" "+tab.count;
-            int tw=Math.min(82,width(lbl)+22);
-            if(tx+tw>maxTabX)break;
+        button("全部 "+recipeIds.get("").size(),tx,top,56,"显示全部机器类别的配方",()->chooseRecipeType(""),allAct?TEAL:0,allAct?0xff154143:0,allAct?TEAL:0);
+        tx+=60;
+        if(strips>1){
+            String pos="（"+(recipeTabPage+1)+"/"+strips+"）";
+            button("<",tx,top,16,"上一组机器类别"+pos,()->recipeTabPage=(recipeTabPage+strips-1)%strips);
+            button(">",x+a-133,top,16,"下一组机器类别"+pos,()->recipeTabPage=(recipeTabPage+1)%strips);
+            tx+=19;
+        }
+        int start=recipeTabPage*perStrip;
+        for(int t=start;t<Math.min(recipeTabs.size(),start+perStrip);t++){
+            RecipeTab tab=recipeTabs.get(t);
+            int tw=Math.min(79,x+a-(strips>1?136:116)-tx);
+            String count=" "+tab.count;
+            String lbl=cut(tab.name,tw-19-width(count))+count;
             boolean act=tab.typeId.equals(activeRecipeType);
-            boolean over=hit(tx,top,tw,16,tab.name+"（"+tab.count+" 条配方）",()->{activeRecipeType=tab.typeId;scroll=0;},null,tab.machineId,null,false).contains(mx,my);
+            boolean over=hit(tx,top,tw,16,tab.name+"（"+tab.count+" 条配方）",()->chooseRecipeType(tab.typeId),null,tab.machineId,null,false).contains(mx,my);
             box(tx,top,tw,16,over?TEAL:(act?TEAL:BORDER),over?0xff215051:(act?0xff154143:CARD));
             if(!tab.machineId.isEmpty())iconScaled(tab.machineId,tx+3,top+2,12);
             text(cut(lbl,tw-18),tx+(tab.machineId.isEmpty()?4:17),top+4,act||over?TEAL:WHITE);
             tx+=tw+3;
         }
         button("JEI查看",x+a-112,top,50,"在原生 JEI 合成表中查看此物料",()->{if(!JeiLink.lookup(recipeResourceKey,recipeUseMode))notice("当前无法打开 JEI");},BLUE,0xff132e44,BLUE);
-        button("搜物料",x+a-58,top,48,"返回物料搜索卡片",()->search(filter));
+        button("搜物料",x+a-58,top,48,"返回物料搜索卡片",this::resumeSearch);
         top+=21;
-        List<JsonObject> shown=new ArrayList<>();
-        for(JsonObject r:recipeCards){
-            if(activeRecipeType.isEmpty()||activeRecipeType.equals(s(r,"typeId")))shown.add(r);
-        }
+        List<JsonObject> shown=recipeCards;
         int cardH=76,gap=6;
-        int areaH=y+b-top-18;
+        int areaH=y+b-top-23;
         int vis=Math.max(1,areaH/(cardH+gap));
         scroll=Math.max(0,Math.min(scroll,Math.max(0,shown.size()-vis)));
         if(shown.isEmpty()){
-            String msg="没有收录或当前客户端未加载该路线，可点右上角「JEI查看」。";
+            String msg=pending>0?"正在读取配方…":"暂无可用配方，可点右上角「JEI查看」。";
             text(msg,x+(a-width(msg))/2,top+44,MUTED);
         }
         int cardW=a-20;
@@ -1184,7 +1206,9 @@ public final class BoardScreen extends Screen {
             int sy=top+barH*scroll/shown.size();
             fill(x+a-6,sy,x+a-4,sy+Math.max(8,barH*vis/shown.size()),TEAL);
         }
-        text("共 "+shown.size()+" 条配方  ·  点「+ 加入产线」直接添加  ·  悬停槽位按 R/U 查 JEI  ·  Esc 关闭",x+10,y+b-13,MUTED);
+        String category=activeRecipeType.isEmpty()?"全部类别":s(shown.isEmpty()?null:shown.get(0),"name");
+        pageBar(x,y+b-20,a,recipeIds.get(activeRecipeType).size(),recipePage,RECIPE_SIZE,
+            category+"  ·  悬停槽位按 R/U 查 JEI  ·  Esc 关闭",this::goRecipePage);
     }
     List<ConfigCard> buildConfigCards(Box b){
         List<ConfigCard> cards=new ArrayList<>();
@@ -1646,26 +1670,34 @@ public final class BoardScreen extends Screen {
     }
     void choose(String t,String[] values,Consumer<String> fn){menu(t);for(String v:values)row(v,()->fn.accept(v));}
     void search(String q){
+        filter=q;searchKindFilter=0;searchPage=0;searchScroll=0;
+        resumeSearch();
+    }
+    void resumeSearch(){
+        String q=filter;
         menu("搜索物料与配方  /  中文、ID、化学式、@模组、=精确名称");
         panelMode=PanelMode.SEARCH;
-        searchKindFilter=0;
         geometry();
         submit=this::results;
         input=new EditBox(f_96547_,modalX+10,modalY+28,modalWidth-176,16,Component.m_237113_("搜索物料"));
         input.m_94199_(256);input.m_94144_(q);input.m_93692_(true);
         input.m_94201_();input.m_94208_(0);m_7522_(input);
-        results(q);input.m_94151_(this::results);
+        loadSearchPage(searchPage,searchScroll);input.m_94151_(this::results);
     }
     void results(String q){
-        filter=q;
+        filter=q;loadSearchPage(0,0);
+    }
+    void goSearchPage(int page){
+        if(page>=0&&page<pageCount(searchTotal,SEARCH_SIZE))loadSearchPage(page,0);
+    }
+    void loadSearchPage(int page,int restoreScroll){
+        searchItems.clear();searchTotal=0;scroll=0;
+        String kind=switch(searchKindFilter){case 1->"item";case 2->"fluid";default->"all";};
         query(v->{
-            scroll=0;rows.clear();searchItems.clear();
-            for(var e:arr(v,"rows")){
-                var r=e.getAsJsonObject();String k=s(r,"key");
-                searchItems.add(r);
-                row(s(r,"name")+"   "+s(r,"formula"),color(k),"",()->resource(k,null,false),k);
-            }
-        },"search",q);
+            searchPage=(int)num(v,"page");searchTotal=(int)num(v,"total");
+            for(var e:arr(v,"rows"))searchItems.add(e.getAsJsonObject());
+            scroll=restoreScroll;
+        },"search",filter,kind,page,SEARCH_SIZE);
     }
     boolean absent(String id){
         if(f_96541_==null||f_96541_.f_91073_==null)return false;
@@ -1679,22 +1711,51 @@ public final class BoardScreen extends Screen {
             menu((use?"用途配方  /  ":"制造配方  /  ")+rname);
             panelMode=PanelMode.RECIPES;
             recipeResourceKey=k;recipeResourceName=rname;recipeUseMode=use;recipeSourceBox=b;activeRecipeType="";
-            recipeCards.clear();recipeTabs.clear();
-            Map<String,Integer> counts=new LinkedHashMap<>();
-            Map<String,String> typeNames=new HashMap<>(),typeMachines=new HashMap<>();
+            recipeTabPage=0;
+            List<String> all=new ArrayList<>();
+            recipeIds.put("",all);
+            JsonObject types=o(v,"types");
             for(var e:arr(v,"rows")){
-                JsonObject r=e.getAsJsonObject();String id=s(r,"id");
+                String id,type;
+                if(e.isJsonObject()){
+                    JsonObject card=e.getAsJsonObject();
+                    id=s(card,"id");type=s(card,"typeId");
+                    inlineCards.put(id,card);
+                    if(!types.has(type))types.add(type,card);
+                }else{
+                    JsonArray pair=e.getAsJsonArray();
+                    id=pair.get(0).getAsString();type=pair.get(1).getAsString();
+                }
                 if(absent(id))continue;
-                recipeCards.add(r);
-                String tid=s(r,"typeId");
-                counts.merge(tid,1,Integer::sum);
-                typeNames.putIfAbsent(tid,s(r,"name"));
-                if(!s(r,"machineId").isEmpty())typeMachines.putIfAbsent(tid,s(r,"machineId"));
+                all.add(id);
+                recipeIds.computeIfAbsent(type,unused->new ArrayList<>()).add(id);
             }
-            for(var en:counts.entrySet()){
-                recipeTabs.add(new RecipeTab(en.getKey(),typeNames.getOrDefault(en.getKey(),en.getKey()),typeMachines.getOrDefault(en.getKey(),""),en.getValue()));
-            }
-        },"recipes",k,use);
+            recipeIds.forEach((type,ids)->{
+                if(type.isEmpty())return;
+                JsonObject meta=o(types,type);
+                recipeTabs.add(new RecipeTab(type,s(meta,"name"),s(meta,"machineId"),ids.size()));
+            });
+            goRecipePage(0);
+        },"recipeIndex",k,use,RECIPE_SIZE);
+    }
+    void chooseRecipeType(String type){
+        activeRecipeType=type;
+        goRecipePage(0);
+    }
+    void goRecipePage(int page){
+        List<String> ids=recipeIds.get(activeRecipeType);
+        if(page<0||page>=pageCount(ids.size(),RECIPE_SIZE))return;
+        recipePage=page;scroll=0;recipeCards.clear();
+        if(ids.isEmpty())return;
+        if(!inlineCards.isEmpty()){
+            for(String id:ids)recipeCards.add(inlineCards.get(id));
+            return;
+        }
+        int from=page*RECIPE_SIZE;
+        query(v->{
+            for(var e:arr(v,"rows"))recipeCards.add(e.getAsJsonObject());
+            scroll=0;
+        },"recipePage",recipeResourceKey,ids.subList(from,Math.min(ids.size(),from+RECIPE_SIZE)));
     }
     void machines(String rid,Box b,String k,boolean use){
         query(v->{
@@ -1732,7 +1793,7 @@ public final class BoardScreen extends Screen {
             row("添加独立节点   /   "+label,()->number(label+"  /"+units[unit],1,n->action("addUtilityNode",Map.of("utilityKind",val,"resourceKind",kind(k),"resourceId",rid(k),"ratePerSec",n/multipliers[unit]),center())));
         }
         row("定位相关机器",()->{menu(name(k)+"  /  使用此物料的节点");for(Box n:boxes.values())if(arr(n.info,"input").contains(new JsonPrimitive(k))||arr(n.info,"output").contains(new JsonPrimitive(k)))row(s(n.info,"name")+"    "+s(n.d,"recipeId"),()->focus(n.id));});
-        row("返回物料搜索",()->search(filter));
+        row("返回物料搜索",this::resumeSearch);
     }
     void patch(Box b,String key,Object value){
         Map<String,Object> map=new HashMap<>();map.put(key,value);
@@ -2090,8 +2151,8 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.3.0   /   快捷操作");
-        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","左键物料端口或按 F 搜索，均采用 JEI 风格图标卡片视图：支持按机器类别切换标签、查看槽位输入输出并一键「+ 加入产线」。","右键机器卡片进入「机器属性卡片」界面：每个属性卡片展示当前方块图标与实时参数（能源仓含电压等级与 EU/t 输入速率），点击展开内联下拉栏直接更换并留在当前页。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」，求出最高净产、设备利用率与瓶颈。","右键机器卡片的「台数与产能」卡片可分别设置「已建台数上限（产能模式）」和「满载锁定台数」，两者语义互不干扰。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","悬停任意物料、端口或配方槽位按 R / U 可跳转原生 JEI（搜索框内用 Alt + R / U）。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
+        menu("GTL Planner  0.3.1   /   快捷操作");
+        for(String line:List.of("Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。","按 F 搜索，点上一页 / 下一页或按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组。","右键机器卡片进入「机器属性卡片」界面：每个属性卡片展示当前方块图标与实时参数（能源仓含电压等级与 EU/t 输入速率），点击展开内联下拉栏直接更换并留在当前页。","卡片右上角醒目徽标表示机器台数（×N台 / 锁×N台 / 预×N台 / 建N台 / 瓶 N台），卡片内标注「单机并行 N」，二者严格区分。","左侧总览顶部和底部状态栏实时显示当前配平依据（无目标预览 / 按目标产量 / 按满载锁定 / 按已建算产能）。","点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」，求出最高净产、设备利用率与瓶颈。","右键机器卡片的「台数与产能」卡片可分别设置「已建台数上限（产能模式）」和「满载锁定台数」，两者语义互不干扰。","打开 ME 样板编码终端后点左侧「GTL订单」可一键写入假合成书样板下单全套机器、仓室与线圈。","悬停任意物料、端口或配方槽位按 R / U 可跳转原生 JEI（搜索框内用 Alt + R / U）。","点击机器高亮直接上下游；悬停物料或连线高亮同类物流路径；工具栏可切换零流量连线显示。","中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，B 打开清单。"))info(line);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -2178,6 +2239,11 @@ public final class BoardScreen extends Screen {
             if(activeDropdown!=null){closeDropdown();return true;}
             if(title!=null){closePanel();return true;}
             m_7379_();return true;
+        }
+        if(key==GLFW_KEY_PAGE_UP||key==GLFW_KEY_PAGE_DOWN){
+            int step=key==GLFW_KEY_PAGE_UP?-1:1;
+            if(panelMode==PanelMode.SEARCH){goSearchPage(searchPage+step);return true;}
+            if(panelMode==PanelMode.RECIPES){goRecipePage(recipePage+step);return true;}
         }
         if(input!=null&&!(m_96639_()&&(key==GLFW_KEY_R||key==GLFW_KEY_U))){
             if(key==GLFW_KEY_ENTER||key==GLFW_KEY_KP_ENTER){submit.accept(input.m_94155_());return true;}

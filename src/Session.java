@@ -10,7 +10,7 @@ final class Session {
     static final Gson G=new GsonBuilder().serializeNulls().create();
     static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner");
     static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r,"GTL Planner / Solver");th.setDaemon(false);return th;});
-    private static final java.util.Set<String> READ_ONLY=java.util.Set.of("view","search","recipes","machines","hatches","coils","export");
+    private static final java.util.Set<String> READ_ONLY=java.util.Set.of("view","search","recipeIndex","recipePage","recipes","machines","hatches","coils","export");
     private static RuntimeEngine engine;
     private static PlanFiles files;
     static{
@@ -23,8 +23,13 @@ final class Session {
         WORK.execute(()->{});
     }
     static void request(Consumer<JsonObject> callback,Object... args){
+        query(()->true,callback,args);
+    }
+    static void query(java.util.function.BooleanSupplier current,Consumer<JsonObject> callback,Object... args){
         String json=G.toJson(args);
         WORK.execute(()->{
+            // Abandoned read-only requests still finish their UI pending counter.
+            if(!current.getAsBoolean()){post(callback,new JsonObject());return;}
             JsonObject result;
             try{
                 if(engine==null){

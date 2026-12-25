@@ -273,20 +273,38 @@ export class GtlDataset {
     return this.recipesByInput.get(`${kind}:${id}`) ?? [];
   }
 
-  searchResources(
-    query: string,
-    filterKind: 'all' | 'item' | 'fluid' = 'all',
-    limit = 180,
-  ): SearchableEntry[] {
+  // A dataset is immutable. Keep only the last query, so switching kinds or
+  // paging never rescans the catalog or retains a history of user searches.
+  private lastSearch?: { raw: string; all: SearchableEntry[]; item: SearchableEntry[]; fluid: SearchableEntry[] };
+
+  searchResources(query: string, filterKind: 'all' | 'item' | 'fluid' = 'all', limit = 180) {
+    return this.searchPage(query, filterKind, 0, limit).rows;
+  }
+
+  searchPage(query: string, kind: 'all' | 'item' | 'fluid', page: number, size: number) {
     const raw = normalize(query.trim());
+    if (this.lastSearch?.raw !== raw) {
+      const all = this.matchResources(raw);
+      const item: SearchableEntry[] = [], fluid: SearchableEntry[] = [];
+      for (const entry of all) (entry.kind === 'item' ? item : fluid).push(entry);
+      this.lastSearch = { raw, all, item, fluid };
+    }
+    const matches = this.lastSearch[kind];
+    size = Math.max(1, Math.trunc(size) || 1);
+    const last = Math.max(0, Math.ceil(matches.length / size) - 1);
+    page = Math.min(last, Math.max(0, Math.trunc(page) || 0));
+    return { total: matches.length, page, rows: matches.slice(page * size, (page + 1) * size) };
+  }
+
+  private matchResources(raw: string): SearchableEntry[] {
+    if (!raw) return this.searchableEntries;
     // Support GTL 1.4.5.5 terminal exact search prefix `=name` and JEI `@mod` filter
     const exactMode = raw.startsWith('=') && raw.length > 1;
     const cleaned = exactMode ? raw.slice(1).trim() : raw;
     const tokens = cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
-    const results: SearchableEntry[] = [];
+    const exact: SearchableEntry[] = [], prefix: SearchableEntry[] = [], other: SearchableEntry[] = [];
 
     for (const entry of this.searchableEntries) {
-      if (filterKind !== 'all' && entry.kind !== filterKind) continue;
       if (exactMode) {
         if (entry.normName !== cleaned && entry.id.toLowerCase() !== cleaned) continue;
       } else if (tokens.length > 0) {
@@ -309,20 +327,12 @@ export class GtlDataset {
         }
         if (!match) continue;
       }
-      results.push(entry);
-      if (!cleaned && results.length >= limit) break;
+      // Entries already have popularity order. Stable buckets preserve it within each rank.
+      if (exactMode || entry.normName === cleaned) exact.push(entry);
+      else if (entry.normName.startsWith(cleaned)) prefix.push(entry);
+      else other.push(entry);
     }
-
-    if (cleaned.length > 0 && !exactMode) {
-      // Prioritize exact name and prefix matches using pre-normalized normName
-      results.sort((a, b) => {
-        const aExact = a.normName === cleaned ? 0 : a.normName.startsWith(cleaned) ? 1 : 2;
-        const bExact = b.normName === cleaned ? 0 : b.normName.startsWith(cleaned) ? 1 : 2;
-        if (aExact !== bExact) return aExact - bExact;
-        return b.recipeCount + b.usageCount - (a.recipeCount + a.usageCount);
-      });
-    }
-    return results.slice(0, limit);
+    return exact.concat(prefix, other);
   }
 }
 

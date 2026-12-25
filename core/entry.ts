@@ -135,10 +135,27 @@ function view(){
 function dispatch(op,a){
  const s=store.getState(),p=active(),ds=s.dataset;
  if(op==='view')return view();
- if(op==='search')return {rows:ds.searchResources(a[0],'all',300).map(e=>({key:e.kind+':'+e.id,name:e.name,formula:e.formula,make:e.recipeCount,use:e.usageCount}))};
- if(op==='recipes'){
+ if(op==='search'){
+   const kind=a[1]==='item'||a[1]==='fluid'?a[1]:'all';
+   const {total,page,rows}=ds.searchPage(a[0],kind,a[2]??0,Math.min(300,a[3]??300));
+   return {total,page,rows:rows.map(e=>({key:e.kind+':'+e.id,name:e.name,formula:e.formula,make:e.recipeCount,use:e.usageCount}))};
+ }
+ if(op==='recipeIndex'||op==='recipes'||op==='recipePage'){
    const [kind,id]=split(a[0]);
-   const rs=a[1]?ds.getRecipesUsing(kind,id):ds.getRecipesProducing(kind,id);
+   // Only the client knows which recipe IDs are actually loaded in this world.
+   // Send a compact index first, then render only the requested visible IDs.
+   const rs=op==='recipePage'
+     ? a[1].slice(0,64).map(rid=>ds.recipesById.get(rid))
+     : a[1]?ds.getRecipesUsing(kind,id):ds.getRecipesProducing(kind,id);
+   // Short lists already fit on one page. Return the original card payload in one call.
+   if(op==='recipeIndex' && rs.length>Math.min(64,a[2]??0)){
+     const types=new Map();
+     const rows=rs.map(r=>{
+       if(!types.has(r.t))types.set(r.t,{name:ds.getRecipeTypeName(r.t),machineId:ds.getDefaultMachineForRecipe(r,p.maxTier)?.id||''});
+       return [r.id,r.t];
+     });
+     return {resourceName:ds.getResourceName(kind,id),types:Object.fromEntries(types),rows};
+   }
    const mapSlots=(items,fluids)=>[
      ...(items||[]).map(x=>({key:'item:'+x.id,name:ds.getResourceName('item',x.id),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0})),
      ...(fluids||[]).map(x=>({key:'fluid:'+x.id,name:ds.getResourceName('fluid',x.id),amount:x.n,fluid:true,chance:x.ch??10000,catalyst:x.ch===0})),

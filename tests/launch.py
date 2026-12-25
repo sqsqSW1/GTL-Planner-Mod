@@ -5,7 +5,7 @@ from local import *
 game=root/'work/isolated'
 game.mkdir(exist_ok=True)
 for d in ['mods','config','kubejs','ldlib','defaultconfigs','packmenu','skyblockbuilder']:
- if not (game/d).exists() and (mc/d).exists():shutil.copytree(mc/d,game/d,ignore=shutil.ignore_patterns('*.log','*.bak','*.disabled','*.old'))
+ if not (game/d).exists() and (mc/d).exists():shutil.copytree(mc/d,game/d,ignore=shutil.ignore_patterns('*.log','*.bak','*.disabled','*.old','GTL-Planner-*.jar'))
 if '--prepare' in sys.argv:sys.exit()
 if list((game/'mods').glob('GTL-Planner-*.jar')):sys.exit('Duplicate GTL Planner in isolated mods')
 jar=root/'work/gtlplanner-test.jar'

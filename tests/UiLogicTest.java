@@ -23,6 +23,13 @@ public class UiLogicTest {
     }
 
     public static void main(String[] args) throws Exception {
+        eq(1, BoardScreen.pageCount(0,96), "empty page");
+        eq(1, BoardScreen.pageCount(96,96), "exact page");
+        eq(2, BoardScreen.pageCount(97,96), "extra page");
+        for(int width=296;width<=568;width++){
+            int tabs=BoardScreen.tabsPerStrip(width);
+            req(tabs>=1 && 87+(tabs-1)*82+64<=width-136, "tab clearance "+width);
+        }
         JsonObject row=new JsonObject();
         row.addProperty("targetRate",20.276317);
         row.addProperty("deficit",1.000000082740371e-9);
