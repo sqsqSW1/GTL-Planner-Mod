@@ -7,6 +7,14 @@ import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,
 import {linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
 let readExpansion=createExpansionReader();
+// Read-only overlay for the current world. Never remove catalog recipes from
+// solver inputs or from a saved plan when moving between servers.
+let missingIds=new Set<string>();
+const worldCounts=new Map<string,{make:number,use:number,hidden:number}>();
+function resetWorldRecipes(ids:string[]){
+  missingIds=new Set(ids);
+  worldCounts.clear();
+}
 const mem=new Map(), key='gtl_planner_snapshot_v3';
 let lastSnapPlans:unknown, lastSnapActive:unknown, lastSnapStr='';
 globalThis.localStorage={
@@ -18,6 +26,7 @@ globalThis.localStorage={
 };
 export function init(catalog,recipes,current,backup,kernel?){
   installKernel(kernel);
+  resetWorldRecipes([]);
   readExpansion=createExpansionReader();
   mem.clear();lastSnapStr='';lastSnapPlans=null;lastSnapActive=null;
   if(current)mem.set(key,current);
@@ -147,19 +156,39 @@ function view(){
 function dispatch(op,a){
  const s=store.getState(),p=active(),ds=s.dataset;
  if(op==='view')return view();
+ if(op==='worldRecipes'){
+   resetWorldRecipes(a[0].filter(id=>ds.recipesById.has(id)));
+   return {missing:missingIds.size};
+ }
  if(op==='search'){
    const kind=a[1]==='item'||a[1]==='fluid'?a[1]:'all';
    const {total,page,rows}=ds.searchPage(a[0],kind,a[2]??0,Math.min(300,a[3]??300));
-   return {total,page,rows:rows.map(e=>({key:e.kind+':'+e.id,name:e.name,formula:e.formula,make:e.recipeCount,use:e.usageCount}))};
+   return {total,page,rows:rows.map(e=>{
+     const key=e.kind+':'+e.id;
+     const card={key,name:e.name,formula:e.formula,make:e.recipeCount,use:e.usageCount};
+     if(!missingIds.size)return card;
+     // Use the same deduplicated input (including alternatives) and output
+     // lists as recipeIndex. A material is counted only once per world.
+     let counts=worldCounts.get(key);
+     if(!counts){
+       const count=rs=>rs.reduce((n,r)=>n+(missingIds.has(r.id)?0:1),0);
+       const make=count(ds.getRecipesProducing(e.kind,e.id));
+       const use=count(ds.getRecipesUsing(e.kind,e.id));
+       counts={make,use,hidden:e.recipeCount+e.usageCount-make-use};
+       worldCounts.set(key,counts);
+     }
+     return counts.hidden?{...card,...counts}:card;
+   })};
  }
  if(op==='recipeIndex'||op==='recipes'||op==='recipePage'||op==='recipeDetail'){
    const full=op==='recipeDetail';
    const [kind,id]=split(a[0]);
    // Only the client knows which recipe IDs are actually loaded in this world.
    // Send a compact index first, then render only the requested visible IDs.
-   const rs=full ? [ds.recipesById.get(a[1])] : op==='recipePage'
+   const source=full ? [ds.recipesById.get(a[1])] : op==='recipePage'
      ? a[1].slice(0,64).map(rid=>ds.recipesById.get(rid))
      : a[1]?ds.getRecipesUsing(kind,id):ds.getRecipesProducing(kind,id);
+   const rs=missingIds.size?source.filter(r=>r&&!missingIds.has(r.id)):source;
    // Short lists already fit on one page. Return the original card payload in one call.
    if(op==='recipeIndex' && rs.length>Math.min(64,a[2]??0)){
      const types=new Map();

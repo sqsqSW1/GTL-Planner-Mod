@@ -63,7 +63,7 @@ async function open(bundle, snapshot = '') {
   compare('setExpansionConfirmReuse', true);
   compare('setExpansionConfirmReuse', false);
   assert.equal(old.snapshot(), orig);
-  const saved = old.call('saveExpansionAsNewPlan', '0.4.0 upgrade');
+  const saved = old.call('saveExpansionAsNewPlan', 'prior version upgrade');
   assert(saved.plan.nodes.some(n => n.data.installedBaseline));
   const oldDisk = old.snapshot();
   const loaded = await open(newBundle, oldDisk);
@@ -78,6 +78,6 @@ async function open(bundle, snapshot = '') {
   const rollback = await open(oldBundle, loaded.snapshot());
   assert.deepStrictEqual(rollback.call('view').expansion, built.expansion);
   console.log('PASS complete expansion payload parity across', checks, 'preview operations');
-  console.log('PASS 0.4.0 saved upgrade with installedBaseline -> 0.4.1 reload and export identical -> confirm -> 0.4.0 reload, no duplicate order');
+  console.log('PASS prior version saved upgrade with installedBaseline -> current reload and export identical -> confirm -> prior version reload, no duplicate order');
   if (process.argv[3]) fs.writeFileSync(process.argv[3], baseline.call('export').text, {flag:'wx'});
 })().catch(error => { console.error(error); process.exitCode = 1; });

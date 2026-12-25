@@ -16,6 +16,10 @@ final class Session {
         "fillPreviewBuiltCounts","selectExpansionCandidate","setExpansionFilter","setExpansionFocusNode","setExpansionOperatingView"
     );
     private static RuntimeEngine engine;
+    private static WorldRecipes applied;
+    private static final java.util.Set<String> CATALOG=java.util.Set.of(
+        "search","recipeIndex","recipes","recipePage","recipeDetail"
+    );
     private static PlanFiles files;
     static{
         Runtime.getRuntime().addShutdownHook(new Thread(()->{
@@ -30,6 +34,7 @@ final class Session {
         query(()->true,callback,args);
     }
     static void query(java.util.function.BooleanSupplier current,Consumer<JsonObject> callback,Object... args){
+        WorldRecipes world=CATALOG.contains(args[0])?WorldRecipes.capture():null;
         String json=G.toJson(args);
         WORK.execute(()->{
             // Abandoned read-only requests still finish their UI pending counter.
@@ -42,6 +47,13 @@ final class Session {
                     JsonObject init=JsonParser.parseString(engine.call("[\"view\"]")).getAsJsonObject();
                     if(init.has("error"))throw new IllegalStateException(init.get("error").getAsString());
                     if(init.has("notice"))files.recovered();
+                }
+                if(world!=null && world!=applied){
+                    var missing=world.missing();
+                    JsonObject ack=JsonParser.parseString(engine.call(G.toJson(new Object[]{"worldRecipes",missing}))).getAsJsonObject();
+                    if(ack.has("error") || !ack.has("missing") || ack.get("missing").getAsInt()!=missing.size())
+                        throw new IllegalStateException("规划器配方索引与数据不一致");
+                    applied=world;
                 }
                 if("example".equals(args[0]))jsonImport(callback);
                 else{

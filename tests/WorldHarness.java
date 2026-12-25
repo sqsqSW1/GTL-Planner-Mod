@@ -15,6 +15,8 @@ import static org.lwjgl.glfw.GLFW.*;
 public class WorldHarness {
     static int count,stage,wait,guardStage;
     static long beforeReuse;
+    static int worldIndexStep;
+    static WorldRecipes originalIndex;
     static volatile String origPlanId="",newExpPlanId="",origExportJson="",tempExportJson="";
     static void shot(Minecraft mc,int id){
         Screenshot.m_92295_(new File("."),"world"+id+".png",mc.m_91385_(),c->System.out.println("[WORLD] "+c.getString()));
@@ -160,7 +162,36 @@ public class WorldHarness {
             b.search("H2SO4");stage++;return;
         }
         if(stage==9 && mc.f_91080_ instanceof BoardScreen b && b.pending==0){
-            shot(mc,stage);check(b.searchItems.size()==6,"H2SO4");
+            if(worldIndexStep==0){
+                shot(mc,stage);check(b.searchItems.size()==6,"H2SO4");
+                originalIndex=WorldRecipes.capture();
+                worldIndexStep++;
+                b.search("echo_shard");return;
+            }
+            if(worldIndexStep<=2){
+                var shard=b.searchItems.stream().filter(r->"item:minecraft:echo_shard".equals(BoardScreen.s(r,"key"))).findFirst().orElseThrow();
+                var dust=b.searchItems.stream().filter(r->"item:gtceu:echo_shard_dust".equals(BoardScreen.s(r,"key"))).findFirst().orElseThrow();
+                check(BoardScreen.num(shard,"use")==23&&BoardScreen.num(dust,"make")==10,"live recipe counts");
+                check(BoardScreen.num(shard,"hidden")==1&&BoardScreen.num(dust,"hidden")==1,"missing macerator");
+                if(worldIndexStep++==1){
+                    check(originalIndex==WorldRecipes.capture(),"index reused");
+                    int nodes=b.boxes.size();
+                    b.action("add","echodustminecraft:macerator/echo_shard");
+                    check(b.pending==0&&b.boxes.size()==nodes&&b.message.contains("未加载"),"stale click refused");
+                    shot(mc,90);
+                    WorldRecipes.invalidate();b.recipesUpdated();return;
+                }
+                check(originalIndex!=WorldRecipes.capture(),"refresh invalidates snapshot");
+                b.recipes("item:minecraft:echo_shard",true,null);return;
+            }
+            if(worldIndexStep==3){
+                check(b.recipeIds.get("").size()==23,"23 shard uses");
+                worldIndexStep++;
+                b.recipes("item:gtceu:echo_shard_dust",false,null);return;
+            }
+            check(b.recipeIds.get("").size()==10,"10 dust recipes");
+            shot(mc,91);
+            System.out.println("[WORLD] WORLD RECIPE INDEX PASS shard uses=23 dust recipes=10 hidden=1 reused and invalidated");
             b.search("");stage=30;return;
         }
         if(stage>=30&&stage<=37){
@@ -319,8 +350,8 @@ public class WorldHarness {
                     b.query(v->tempExportJson=BoardScreen.s(v,"text"),"export");
                 }
                 case 73 -> {
-                    check(!tempExportJson.isEmpty(),"exported v0.3.2 1000 L/s baseline");
-                    // Re-import as an authentic v0.3.2 external JSON plan
+                    check(!tempExportJson.isEmpty(),"exported v3 1000 L/s baseline");
+                    // Re-import the exported baseline through the external v3 path
                     b.action("import",tempExportJson);
                 }
                 case 74 -> {

@@ -23,6 +23,14 @@ public class Planner {
         static void register(FMLJavaModLoadingContext ctx){
             ctx.getModEventBus().addListener((RegisterKeyMappingsEvent e)->e.register(OPEN));
             MinecraftForge.EVENT_BUS.addListener(Client::tick);
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RecipesUpdatedEvent e)->{
+                Minecraft mc=Minecraft.m_91087_();
+                mc.execute(()->{
+                    WorldRecipes.invalidate();
+                    if(mc.f_91080_ instanceof BoardScreen board)board.recipesUpdated();
+                });
+            });
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e)->WorldRecipes.invalidate());
             MinecraftForge.EVENT_BUS.addListener(Ae2OrderBridge::onScreenInit);
         }
         static void tick(TickEvent.ClientTickEvent e){

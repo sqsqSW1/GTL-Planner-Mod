@@ -292,6 +292,10 @@ public final class BoardScreen extends Screen {
     }
     void notice(String msg){message=msg;until=System.currentTimeMillis()+6500;}
     void action(Object... args){
+        if("add".equals(args[0]) && absent((String)args[1])){
+            notice("当前世界未加载此配方，未加入产线。请重新查询或查看 JEI。");
+            return;
+        }
         String keepNode=reopenConfigNodeId;
         int keepScroll=savedConfigScroll;
         reopenConfigNodeId=null;
@@ -1239,7 +1243,9 @@ public final class BoardScreen extends Screen {
                 int make=(int)num(item,"make"),use=(int)num(item,"use");
                 int cx=x+pad+c*(cardW+gap),cy=top+(r-scroll)*(cardH+gap);
                 boolean isFluid=k.startsWith("fluid:");
-                String ctip=iname+(formula.isEmpty()?"":"  ("+formula+")")+"\n"+k+"\n制造配方: "+make+"   用途配方: "+use+"\n左键查看配方 · 右键设定目标/供料 · Alt+R/U 查 JEI";
+                int hidden=(int)num(item,"hidden");
+                String unavailable=hidden>0?"\n当前世界未加载，已隐藏 "+hidden+" 项":"";
+                String ctip=iname+(formula.isEmpty()?"":"  ("+formula+")")+"\n"+k+"\n制造配方: "+make+"   用途配方: "+use+unavailable+"\n左键查看配方 · 右键设定目标/供料 · Alt+R/U 查 JEI";
                 boolean over=hit(cx,cy,cardW,cardH,ctip,()->{if(make>0)recipes(k,false,null);else if(use>0)recipes(k,true,null);else resource(k,null,false);},()->resource(k,null,false),k,null,false).contains(mx,my);
                 box(cx,cy,cardW,cardH,over?TEAL:(isFluid?0xff265474:BORDER),over?0xff1d3d4a:CARD);
                 box(cx+5,cy+7,28,28,BORDER,0xff0b1722);
@@ -1249,6 +1255,16 @@ public final class BoardScreen extends Screen {
                 text(cut(formula.isEmpty()?rid(k):formula,tw),tx,cy+16,MUTED);
                 int pillY=cy+28;
                 int pw=Math.min(54,(tw-4)/2);
+                if(hidden>0){
+                    String label=make+use==0?"当前世界未加载":"隐藏 "+hidden;
+                    int lx=tx+(make>0?pw+4:0)+(use>0?pw+4:0);
+                    int space=tx+tw-lx;
+                    if(space>=width(label))text(label,lx,pillY+2,AMBER);
+                    else {
+                        fill(cx+24,cy+4,cx+34,cy+15,0xff553810);
+                        text("!",cx+28,cy+5,GOLD);
+                    }
+                }
                 if(make>0){
                     boolean mo=hit(tx,pillY,pw,12,"查看 "+iname+" 的 "+make+" 条制造配方",()->recipes(k,false,null),null,k,null,false).contains(mx,my);
                     box(tx,pillY,pw,12,mo?TEAL:0xff245a54,mo?0xff1d5650:0xff102c2d);
@@ -1861,13 +1877,24 @@ public final class BoardScreen extends Screen {
         }
     }
     void choose(String t,String[] values,Consumer<String> fn){menu(t);for(String v:values)row(v,()->fn.accept(v));}
+    void recipesUpdated(){
+        hits.clear();
+        if(panelMode==PanelMode.SEARCH)loadSearchPage(searchPage,scroll);
+        else if(panelMode==PanelMode.RECIPES){
+            String key=recipeResourceKey;
+            boolean use=recipeUseMode;
+            Box source=recipeSourceBox;
+            closePanel();
+            recipes(key,use,source);
+        }
+    }
     void search(String q){
         filter=q;searchKindFilter=0;searchPage=0;searchScroll=0;
         resumeSearch();
     }
     void resumeSearch(){
         String q=filter;
-        menu("搜索物料与配方  /  中文、ID、化学式、@模组、=精确名称");
+        menu("搜索物料与配方  /  当前世界  ·  中文、ID、化学式、@模组、=精确名称");
         panelMode=PanelMode.SEARCH;
         geometry();
         submit=this::results;
@@ -1918,7 +1945,6 @@ public final class BoardScreen extends Screen {
                     JsonArray pair=e.getAsJsonArray();
                     id=pair.get(0).getAsString();type=pair.get(1).getAsString();
                 }
-                if(absent(id))continue;
                 all.add(id);
                 recipeIds.computeIfAbsent(type,unused->new ArrayList<>()).add(id);
             }
@@ -2868,7 +2894,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.4.1   /   快捷操作");
+        menu("GTL Planner  0.4.2   /   快捷操作");
         for(String line:List.of(
             "按 E 或点顶部「扩产」进入已有产线的智能扩产预览：对比当前上限、新目标、扩产后上限、剩余缺口与推荐扩建顺序。",
             "扩产预览、切换加机/升级候选与取消均不改写原方案；确认后可「另存方案」，建成后点「确认建成」更新已建台数。",

@@ -9424,6 +9424,12 @@ var GTL = (() => {
 
   // core/entry.ts
   var readExpansion = createExpansionReader();
+  var missingIds = /* @__PURE__ */ new Set();
+  var worldCounts = /* @__PURE__ */ new Map();
+  function resetWorldRecipes(ids2) {
+    missingIds = new Set(ids2);
+    worldCounts.clear();
+  }
   var mem = /* @__PURE__ */ new Map();
   var key = "gtl_planner_snapshot_v3";
   var lastSnapPlans;
@@ -9442,6 +9448,7 @@ var GTL = (() => {
   };
   function init(catalog, recipes, current, backup, kernel2) {
     installKernel(kernel2);
+    resetWorldRecipes([]);
     readExpansion = createExpansionReader();
     mem.clear();
     lastSnapStr = "";
@@ -9606,15 +9613,33 @@ var GTL = (() => {
   function dispatch(op, a) {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset;
     if (op === "view") return view();
+    if (op === "worldRecipes") {
+      resetWorldRecipes(a[0].filter((id) => ds.recipesById.has(id)));
+      return { missing: missingIds.size };
+    }
     if (op === "search") {
       const kind = a[1] === "item" || a[1] === "fluid" ? a[1] : "all";
       const { total, page, rows } = ds.searchPage(a[0], kind, a[2] ?? 0, Math.min(300, a[3] ?? 300));
-      return { total, page, rows: rows.map((e) => ({ key: e.kind + ":" + e.id, name: e.name, formula: e.formula, make: e.recipeCount, use: e.usageCount })) };
+      return { total, page, rows: rows.map((e) => {
+        const key2 = e.kind + ":" + e.id;
+        const card = { key: key2, name: e.name, formula: e.formula, make: e.recipeCount, use: e.usageCount };
+        if (!missingIds.size) return card;
+        let counts = worldCounts.get(key2);
+        if (!counts) {
+          const count = (rs) => rs.reduce((n, r) => n + (missingIds.has(r.id) ? 0 : 1), 0);
+          const make = count(ds.getRecipesProducing(e.kind, e.id));
+          const use = count(ds.getRecipesUsing(e.kind, e.id));
+          counts = { make, use, hidden: e.recipeCount + e.usageCount - make - use };
+          worldCounts.set(key2, counts);
+        }
+        return counts.hidden ? { ...card, ...counts } : card;
+      }) };
     }
     if (op === "recipeIndex" || op === "recipes" || op === "recipePage" || op === "recipeDetail") {
       const full = op === "recipeDetail";
       const [kind, id] = split(a[0]);
-      const rs = full ? [ds.recipesById.get(a[1])] : op === "recipePage" ? a[1].slice(0, 64).map((rid) => ds.recipesById.get(rid)) : a[1] ? ds.getRecipesUsing(kind, id) : ds.getRecipesProducing(kind, id);
+      const source = full ? [ds.recipesById.get(a[1])] : op === "recipePage" ? a[1].slice(0, 64).map((rid) => ds.recipesById.get(rid)) : a[1] ? ds.getRecipesUsing(kind, id) : ds.getRecipesProducing(kind, id);
+      const rs = missingIds.size ? source.filter((r) => r && !missingIds.has(r.id)) : source;
       if (op === "recipeIndex" && rs.length > Math.min(64, a[2] ?? 0)) {
         const types = /* @__PURE__ */ new Map();
         const rows = rs.map((r) => {
