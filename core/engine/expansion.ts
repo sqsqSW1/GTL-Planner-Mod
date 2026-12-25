@@ -1,3 +1,4 @@
+import { structures } from './structures';
 import type {
   BottleneckInfo,
   CatalogMachine,
@@ -30,7 +31,7 @@ import {
   linkedPower,
   parallelHatch,
   parseHatchOption,
-  suggestDefaultHatches,
+  hatchRules, validParts, suggestDefaultHatches,
 } from './hatches';
 import { parseResourceKey, resourceKey, solveProductionPlan, type SolverContext } from './lpSolver';
 import { resolveInputs } from './materials';
@@ -368,7 +369,7 @@ function getMachinePartsSpec(
   const m = machine ? machineRules(machine) : undefined;
   if (!m?.multi) return parts;
 
-  if (m.supportsParallelHatch && cfg.parallelLimit > 1) {
+  if (m.supportsParallelHatch && structures[m.id]?.[5] && cfg.parallelLimit > 1) {
     const ph = parallelHatch(cfg.parallelLimit);
     if (ph && dataset.catalog.items[ph]) {
       parts.push({ id: ph, category: 'parallel', perMachine: 1 });
@@ -504,12 +505,13 @@ function computeBomDiffAndFull(
     const machineDelta = Math.max(0, newCount - oldCount);
     const upgraded = isConfigHardwareChanged(st.oldCfg, st.newCfg);
 
+    const cleanCfg={...st.newCfg,...validParts(dataset.catalog,newM,st.newCfg,dataset.recipesById.get(st.newCfg.recipeId))};
     if (mRules?.multi && (newCount > 0 || machineDelta > 0)) {
       const missingParts: string[] = [];
       const hasPowerHatch =
-        (st.newCfg.energyHatchId && (st.newCfg.energyHatchCount ?? 0) > 0) ||
-        (st.newCfg.laserHatchId && (st.newCfg.laserHatchCount ?? 0) > 0);
-      if (!hasPowerHatch) missingParts.push('能源仓/激光仓');
+        (cleanCfg.energyHatchId && (cleanCfg.energyHatchCount ?? 0) > 0) ||
+        (cleanCfg.laserHatchId && (cleanCfg.laserHatchCount ?? 0) > 0);
+      if (!hasPowerHatch && (structures[mRules.id]?.[0]||structures[mRules.id]?.[1])) missingParts.push('适配的供电仓');
       if (mRules.supportsCoil && !(st.newCfg.coilCount && st.newCfg.coilCount > 0)) {
         missingParts.push('单机线圈块数（已按推荐结构数核算或可一键配仓）');
       }
@@ -519,7 +521,7 @@ function computeBomDiffAndFull(
     }
 
     const oldSpecs = oldCount > 0 ? getMachinePartsSpec(st.oldCfg, oldM, dataset) : [];
-    const newSpecs = newCount > 0 ? getMachinePartsSpec(st.newCfg, newM, dataset) : [];
+    const newSpecs = newCount > 0 ? getMachinePartsSpec(cleanCfg, newM, dataset) : [];
 
     // Full line BOM
     for (const sp of newSpecs) {
@@ -850,6 +852,7 @@ function buildUpgradedVoltageConfigs(
 
   const hc = getHatchCatalog(dataset.catalog);
 
+  const allowed=hatchRules(m,recipe);
   // Option A: Same-tier higher-amperage hatch upgrade (e.g., 2x16A -> 2x64A substation hatch, or laser hatch if supported)
   const curTier = cfg.voltageTier;
   if (curTier <= maxTier) {
@@ -859,21 +862,20 @@ function buildUpgradedVoltageConfigs(
       : [];
     for (const perHatchAmps of ampCandidates) {
       const isLaser = perHatchAmps >= 256;
-      const qty = isLaser ? 1 : curCount;
+      const qty = isLaser ? Math.min(curCount,allowed.laserMax) : curCount;
       const totalAmps = perHatchAmps * qty;
       if (totalAmps <= cfg.amps) continue;
-      const hatchOpt = isLaser
-        ? hc.laser.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps)
-        : hc.energy.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps);
+      const hatchOpt = (isLaser ? hc.laser : hc.energy).find(h=>
+        h.tier===curTier && h.amps===perHatchAmps && allowed.allows(h,qty));
       if (!hatchOpt) continue;
       const patch: Partial<MachineNodeConfig> = isLaser
         ? {
             voltageTier: curTier,
             amps: totalAmps,
-            hatchCount: 1,
+            hatchCount: qty,
             laserHatchId: hatchOpt.id,
-            laserHatchCount: 1,
-            laserLinked: { id: hatchOpt.id, count: 1 },
+            laserHatchCount: qty,
+            laserLinked: { id: hatchOpt.id, count: qty },
             energyHatchId: m.id === 'gtceu:qft' ? cfg.energyHatchId : null,
             energyHatchCount: m.id === 'gtceu:qft' ? (cfg.energyHatchCount ?? 1) : 0,
             energyLinked: m.id === 'gtceu:qft' ? cfg.energyLinked : null,
@@ -911,7 +913,8 @@ function buildUpgradedVoltageConfigs(
       energyLinked: null,
       laserLinked: null,
     };
-    const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext);
+    const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext, undefined, recipe);
+    if(!suggested.laserHatchId && !suggested.energyHatchId)continue;
     const patch: Partial<MachineNodeConfig> = {
       voltageTier: nextTier,
       amps: cfg.amps,

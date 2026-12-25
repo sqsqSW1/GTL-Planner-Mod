@@ -177,7 +177,10 @@ public class UiLogicTest {
             }
             WireSpatialIndex fullIdx = new WireSpatialIndex();
             JsonObject solvedEdges = solve.getAsJsonObject("edges");
-            int revSlot = 0;
+            var rects=boxes.values().stream().map(b->new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList();
+            var router=new WireRouter(rects);
+            int gaps=0,crossings=0;
+            long startNs=System.nanoTime();
             for (var el : plan.getAsJsonArray("edges")) {
                 JsonObject e = el.getAsJsonObject(), d = e.getAsJsonObject("data");
                 String src = e.get("source").getAsString(), tgt = e.get("target").getAsString();
@@ -190,14 +193,18 @@ public class UiLogicTest {
                 double flow = er.has("flowPerSec") ? er.get("flowPerSec").getAsDouble() : 0;
                 boolean cycle = d.has("isCycle") && d.get("isCycle").getAsBoolean();
                 boolean bottle = er.has("isBottleneck") && er.get("isBottleneck").getAsBoolean();
-                if (x2 < x1 + 8f) {
-                    int slot = Math.abs(k.hashCode() ^ revSlot++);
-                    fullIdx.insertPolyline(id, k, src, tgt, flow, cycle, bottle,
-                            BoardScreen.computeReverseRoute(a, b, x1, y1, x2, y2, slot));
-                } else {
-                    fullIdx.insertBezier(id, k, src, tgt, flow, cycle, bottle, x1, y1, x2, y2, 1f, -1f);
+                float[] path=router.route((int)x1,(int)y1,(int)x2,(int)y2,k);
+                for(int i=0;i+3<path.length;i+=2){
+                    if(!Float.isFinite(path[i])){gaps++;continue;}
+                    if(!Float.isFinite(path[i+2]))continue;
+                    int x=(int)path[i],y=(int)path[i+1],u=(int)path[i+2],v=(int)path[i+3];
+                    req(x==u||y==v,"diagonal segment");
+                    for(var rect:rects)if(rect.crosses(x,y,u,v))crossings++;
                 }
+                fullIdx.insertPolyline(id,k,src,tgt,flow,cycle,bottle,path);
             }
+            System.out.println("Platinum routes: ms="+(System.nanoTime()-startNs)/1e6+" gaps="+gaps+" crossings="+crossings);
+            req(gaps==0 && crossings==0,"full platinum routing");
             eq(310, fullIdx.allWires().size(), "all 310 wires indexed");
 
             // Categorize: forward, reverse, longest (cross-screen), and active vs zero-flow
@@ -210,7 +217,7 @@ public class UiLogicTest {
             int zeroCount = 0;
             for (var w : fullIdx.allWires()) {
                 if (w.flow() <= 1e-9) zeroCount++;
-                else if (w.polyline()) rev.add(w);
+                else if (w.x2()<w.x1()+8) rev.add(w);
                 else fwd.add(w);
             }
             req(fwd.size() >= 5 && rev.size() >= 5 && zeroCount > 0, "platinum edge categories present");
@@ -227,17 +234,10 @@ public class UiLogicTest {
                 double pickRadius = Math.min(24.0, Math.max(4.5 / z, 3.0));
                 for (var w : sample) {
                     double px, py;
-                    if (w.polyline()) {
-                        float[] pts = w.pts();
-                        // Test vertical segment (seg 1) as well as horizontal lane (seg 2)
-                        px = (pts[2] + pts[4]) * 0.5;
-                        py = (pts[3] + pts[5]) * 0.5;
-                    } else {
-                        float[] wcp = new float[4];
-                        ConnectionRenderer.computeControlPoints(w.x1(), w.y1(), w.x2(), w.y2(), 1f, -1f, wcp);
-                        px = 0.125 * w.x1() + 0.375 * wcp[0] + 0.375 * wcp[2] + 0.125 * w.x2();
-                        py = 0.125 * w.y1() + 0.375 * w.y1() + 0.375 * w.y2() + 0.125 * w.y2();
-                    }
+                    float[] pts=w.pts();
+                    int j=pts.length>4?2:0;
+                    px=(pts[j]+pts[j+2])*.5;
+                    py=(pts[j+1]+pts[j+3])*.5;
                     // Query with filter restricted to this wire's visibility (hidden zero-flow must never be picked)
                     var hit = fullIdx.findNearest(px, py, pickRadius, cand -> cand.edge().equals(w.edge()), null);
                     req(hit != null && hit.edge().equals(w.edge()),
@@ -249,8 +249,8 @@ public class UiLogicTest {
             // Hidden zero-flow filter must exclude all zero-flow wires
             for (var w : fullIdx.allWires()) {
                 if (w.flow() > 1e-9) continue;
-                double px = w.polyline() ? (w.pts()[4] + w.pts()[6]) * 0.5 : (w.x1() + w.x2()) * 0.5;
-                double py = w.polyline() ? w.pts()[5] : (w.y1() + w.y2()) * 0.5;
+                double px = (w.pts()[0]+w.pts()[2])*.5;
+                double py = w.pts()[1];
                 var hit = fullIdx.findNearest(px, py, 6.0, cand -> cand.flow() > 1e-9, null);
                 req(hit == null || hit.flow() > 1e-9, "hidden zero-flow wire must not be picked");
             }

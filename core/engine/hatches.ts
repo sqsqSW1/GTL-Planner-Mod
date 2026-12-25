@@ -1,5 +1,6 @@
-import type { CatalogMachine, GtlCatalog, MachineNodeConfig } from '../types/gtl';
-import { VOLTAGE_TIERS } from './gtlPhysics';
+import type { CatalogRecipe, CatalogMachine, GtlCatalog, MachineNodeConfig } from '../types/gtl';
+import { structures, pools } from './structures';
+import { VOLTAGE_TIERS, getTierForVoltage, fusion } from './gtlPhysics';
 
 export type HatchCategory = 'energy' | 'laser' | 'maintenance';
 
@@ -210,68 +211,79 @@ export function parallelHatch(limit:number) {
   for(let i=5;i<TIER_KEYS.length;i++) if(limit<=4**(i-2)) return 'gtceu:'+TIER_KEYS[i]+'_parallel_hatch';
 }
 
+export function hatchRules(m?: CatalogMachine, r?: CatalogRecipe) {
+  const row = m?.multi ? structures[m.id] : undefined;
+  const [energyMax,laserMax,e,l,h] = row || [0,0,0,0,0];
+  const recipeTier = Math.max(getTierForVoltage(r?.eu || 0), Number(r?.data?.euTier || 0));
+  const env = r?.cond?.map(c=>c.tip).join(' ') || '';
+  const clean = env.includes('绝对超净') ? 3 : env.includes('无菌') ? 2 : env.includes('超净') ? 1 : 0;
+  const gravity = /无重力|强重力/.test(env);
+  const min = (tier:number) => tier >= recipeTier ? 1 : 2;
+  const allows = (opt:HatchOption, qty?:number) => {
+    if (opt.category === 'maintenance') {
+      const level = opt.id.includes('law_') ? 3 : opt.id.includes('sterile_') ? 2 : opt.id.includes('cleaning_') ? 1 : 0;
+      return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes('gravity_')) && (qty ?? 1) === 1;
+    }
+    const energy = opt.category === 'energy';
+    const max = energy ? energyMax : laserMax;
+    const count = qty ?? min(opt.tier);
+    return pools[energy?e:l].has(opt.id) && count <= max && count >= min(opt.tier)
+      && opt.tier + Number(count>=2 && !fusion(m)) >= recipeTier;
+  };
+  return {energyMax,laserMax,maintenanceMax:Number(!!h),recipeTier,allows,min,env};
+}
+
+export function validParts(catalog:GtlCatalog,m:CatalogMachine|undefined,cfg:MachineNodeConfig,r?:CatalogRecipe){
+  const hc=getHatchCatalog(catalog), rules=hatchRules(m,r);
+  const clear:Partial<MachineNodeConfig>={};
+  for(const cat of ['energy','laser','maintenance'] as const){
+    const id=cfg[`${cat}HatchId`], qty=cfg[`${cat}HatchCount`];
+    const opt=id && hc.byId.get(id);
+    if(id && (!opt || opt.category!==cat || !rules.allows(opt,qty))){
+      clear[`${cat}HatchId`]=null;
+      clear[`${cat}HatchCount`]=0;
+    }
+  }
+  return clear;
+}
+
 export function suggestDefaultHatches(
   catalog: GtlCatalog,
   machine: CatalogMachine | undefined,
   cfg: MachineNodeConfig,
   liveCoilCount?: number,
+  recipe?: CatalogRecipe,
 ): Partial<MachineNodeConfig> {
   if (!machine || !machine.multi) return {};
   const hc = getHatchCatalog(catalog);
   const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
-  const tk = TIER_KEYS[tier] ?? 'iv';
-  const amps = cfg.amps / (cfg.hatchCount ?? 1);
-  const patch: Partial<MachineNodeConfig> = {};
-
-  if ((cfg.amps ?? 4) >= 256) {
-    const exactLaser =
-      hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ??
-      hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ??
-      hc.laser.find((h) => !h.wireless && h.tier === tier) ??
-      hc.laser[0];
-    if (exactLaser) {
-      patch.laserHatchId = exactLaser.id;
-      patch.laserHatchCount = 1;
-      patch.energyHatchId = null;
-      patch.energyHatchCount = 0;
+  const rules=hatchRules(machine,recipe);
+  const patch: Partial<MachineNodeConfig> = {
+    energyHatchId:null,energyHatchCount:0,laserHatchId:null,laserHatchCount:0,
+    maintenanceHatchId:null,maintenanceHatchCount:0,
+  };
+  const useLaser = rules.laserMax>0 && (!rules.energyMax || cfg.amps>=256);
+  const max = useLaser ? rules.laserMax : rules.energyMax;
+  const qty = Math.min(max,Math.max(rules.min(tier),cfg.hatchCount ?? 1));
+  const find = (cat:'laser'|'energy',count:number,amps:number) => {
+    const rows=hc[cat].filter(o=>o.tier===tier && rules.allows(o,count));
+    return rows.find(o=>o.amps===amps) || rows.find(o=>o.amps>=amps) || rows[0];
+  };
+  const opt = find(useLaser?'laser':'energy',qty,cfg.amps/qty);
+  if(opt && useLaser){
+    patch.laserHatchId=opt.id;
+    patch.laserHatchCount=qty;
+    if(machine.id==='gtceu:qft'){
+      const extra=find('energy',1,2);
+      if(extra){patch.energyHatchId=extra.id;patch.energyHatchCount=1;}
     }
-  } else {
-    const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
-    const candidateId =
-      targetAmps === 64
-        ? `gtceu:${tk}_substation_input_hatch_64a`
-        : targetAmps === 2
-          ? `gtceu:${tk}_energy_input_hatch`
-          : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
-    const exactEnergy =
-      hc.byId.get(candidateId) ??
-      hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ??
-      hc.energy.find((h) => !h.wireless && h.tier === tier) ??
-      hc.energy[0];
-    if (exactEnergy) {
-      patch.energyHatchId = exactEnergy.id;
-      patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
-      patch.laserHatchId = null;
-      patch.laserHatchCount = 0;
-    }
+  }else if(opt){
+    patch.energyHatchId=opt.id;
+    patch.energyHatchCount=qty;
   }
-
-  const maint =
-    hc.byId.get('gtceu:auto_maintenance_hatch') ??
-    hc.byId.get('gtceu:maintenance_hatch') ??
-    hc.maintenance[0];
-  if (machine.id === 'gtceu:qft') {
-    // QFT's casing accepts a laser in addition to the normal energy input.
-    if (patch.laserHatchCount) {
-      patch.energyHatchId = 'gtceu:' + tk + '_energy_input_hatch';
-      patch.energyHatchCount = 1;
-    }
-    patch.maintenanceHatchId = null;
-    patch.maintenanceHatchCount = 0;
-  } else if (maint) {
-    patch.maintenanceHatchId = maint.id;
-    patch.maintenanceHatchCount = 1;
-  }
+  const maint = hc.maintenance.find(o=>o.id==='gtceu:auto_maintenance_hatch' && rules.allows(o))
+    ?? hc.maintenance.find(o=>rules.allows(o));
+  if(maint){patch.maintenanceHatchId=maint.id;patch.maintenanceHatchCount=1;}
   if (machine.supportsCoil && !(cfg.coilCount && cfg.coilCount > 0)) {
     const cnt = liveCoilCount && liveCoilCount > 0 ? liveCoilCount : defaultCoilCount(machine);
     if (cnt > 0) patch.coilCount = cnt;

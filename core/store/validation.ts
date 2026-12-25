@@ -1,3 +1,4 @@
+import { structures } from '../engine/structures';
 import { getHatchCatalog, linkedPower } from '../engine/hatches';
 import { markFeedback } from '../engine/layout';
 import type { SavedPlan } from '../types/gtl';
@@ -89,9 +90,9 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
           (d.plannedCount == null || rate(d.plannedCount)) &&
           int(d.hatchCount ?? 1, 1, 2) &&
           (d.energyHatchId == null || typeof d.energyHatchId === 'string') &&
-          int(d.energyHatchCount ?? 0, 0, 2) &&
+          int(d.energyHatchCount ?? 0, 0, Math.max(2,structures[m.id]?.[0]||0)) &&
           (d.laserHatchId == null || typeof d.laserHatchId === 'string') &&
-          int(d.laserHatchCount ?? 0, 0, 1) &&
+          int(d.laserHatchCount ?? 0, 0, Math.max(1,structures[m.id]?.[1]||0)) &&
           (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === 'string') &&
           int(d.maintenanceHatchCount ?? 0, 0, 1) &&
           int(d.fusionHatches ?? 16, 1, 16) &&
@@ -118,7 +119,7 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
       for (const cat of ['energy','laser'] as const) {
         const src = cat === 'energy' ? d.energyLinked : d.laserLinked;
         if (src != null)
-          check(!fixedTier(m) && int(src.count,1,cat === 'energy' ? 2 : 1) &&
+          check(!fixedTier(m) && int(src.count,1,Math.max(cat==='energy'?2:1,structures[m.id]?.[cat==='energy'?0:1]||0)) &&
             getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, '同步仓室无效');
       }
       const supply = linkedPower(d);
@@ -135,9 +136,9 @@ export function validatePlan(p: SavedPlan, ds: GtlDataset, legacy = false): Save
             int(ib.coilIndex, 0, GTL_COILS.length - 1) &&
             int(ib.coilCount ?? 0, 0, 65536) &&
             (ib.energyHatchId == null || typeof ib.energyHatchId === 'string') &&
-            int(ib.energyHatchCount ?? 0, 0, 2) &&
+            int(ib.energyHatchCount ?? 0, 0, 32) &&
             (ib.laserHatchId == null || typeof ib.laserHatchId === 'string') &&
-            int(ib.laserHatchCount ?? 0, 0, 1) &&
+            int(ib.laserHatchCount ?? 0, 0, 32) &&
             (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === 'string') &&
             int(ib.maintenanceHatchCount ?? 0, 0, 1),
           '已装基线配置不合法',

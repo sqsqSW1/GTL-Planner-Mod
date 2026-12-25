@@ -1,3 +1,4 @@
+import { structures } from './structures';
 import { linkedPower } from './hatches';
 import type {
   CatalogMachine,
@@ -167,7 +168,9 @@ export const GTL_COILS: CoilTierInfo[] = [
 export const AMP_PRESETS = [
   1, 2, 4, 8, 16, 64, 256, 1024, 4096, 16384, 65536, 262144, 1048576, 4194304, 16777216, 67108864,
 ];
-export const MAX_VALID_AMPS = 67108864;
+// Largest audited controller with an explicit cap accepts four MAX laser targets + energy.
+export const MAX_HATCH_AMPS = 67108864;
+export const MAX_VALID_AMPS = 4 * MAX_HATCH_AMPS + 128;
 
 export function formatAmpsBadge(a: number): string {
   if (a >= 1048576 && a % 1048576 === 0) return `${a / 1048576}MA`;
@@ -279,9 +282,9 @@ export const fixedTier = (m?: CatalogMachine) => !!m && (!m.multi || fusion(m));
 export const nativeAmps = (m: CatalogMachine) =>
   m.ocProfile === 'generator' && !m.multi ? (m.tier > 3 ? 16 : 10) - 2 * m.tier : 1;
 export const laser = (m: CatalogMachine) =>
-  !!m.tips?.some((t) => t.includes('激光仓') && !t.includes('禁止'));
+  structures[m.id] ? !!structures[m.id][1] : !!m.tips?.some((t) => t.includes('激光仓') && !t.includes('禁止'));
 export const multiOnlyLaser = (m: CatalogMachine) =>
-  m.multi && !!m.tips?.some((t) => t.includes('只能使用激光仓'));
+  structures[m.id] ? !!structures[m.id][1] && !structures[m.id][0] : m.multi && !!m.tips?.some((t) => t.includes('只能使用激光仓'));
 export const maxParallel = (tier: number) => Math.max(1, 4 ** (tier - 2));
 export const baselinePower = (m: CatalogMachine) =>
   Number(
@@ -445,7 +448,9 @@ export function computeMachinePhysics(
     steam = profile === 'steam';
   const coil = GTL_COILS[c.coilIndex] ?? GTL_COILS[0];
   const recipeTier = Math.max(Number(r.data?.euTier ?? rt), profile === 'gcym' ? rt : 0);
-  const dual = (supply?.count ?? c.hatchCount ?? 1) > 1;
+  const layout = structures[m.id];
+  const dual = (supply?.count ?? c.hatchCount ?? 1) > 1 &&
+    (!layout || (supply ? Math.max(layout[0],layout[1]) : layout[Number(amps>=256)])>=2);
   const mt = m.multi && !fusion(m) ? Math.min(14, tier + Number(dual)) : tier;
   p.chanceBoostTiers = Math.max(0, mt - Math.max(1, recipeTier));
   const required = Number(r.data?.ebf_temp || 0),
@@ -566,7 +571,7 @@ export function computeMachinePhysics(
   if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
     return fail('并行设置超过 MAX 并行仓上限');
   if (!m.multi && (amps !== 1 || c.parallelLimit > 1)) return fail('单方块不支持外接并行仓或调整电流');
-  if (m.multi && amps >= 256 && !laser(m)) return fail('此机器未标注激光仓支持');
+  if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked) return fail('此机器未标注激光仓支持');
   if (dual && amps < 2) return fail('双仓总电流不足');
   if (recipeTier > mt) return fail('配方需要 ' + getTierName(recipeTier) + '，当前准入 ' + getTierName(mt));
   if (id === 'gtladditions:biological_simulation_laboratory') {

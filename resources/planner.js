@@ -3537,6 +3537,272 @@ var GTL = (() => {
     snapshot: () => snapshot
   });
 
+  // core/engine/structures.ts
+  var pools = [[], ["gtceu:auto_configuration_maintenance_hatch", "gtceu:auto_maintenance_hatch", "gtceu:cleaning_configuration_maintenance_hatch", "gtceu:cleaning_gravity_configuration_maintenance_hatch", "gtceu:cleaning_maintenance_hatch", "gtceu:configurable_maintenance_hatch", "gtceu:law_cleaning_gravity_configuration_maintenance_hatch", "gtceu:law_cleaning_maintenance_hatch", "gtceu:law_configuration_cleaning_maintenance_hatch", "gtceu:maintenance_hatch", "gtceu:sterile_cleaning_gravity_configuration_maintenance_hatch", "gtceu:sterile_cleaning_maintenance_hatch", "gtceu:sterile_configuration_cleaning_maintenance_hatch"], ["gtceu:ev_energy_input_hatch", "gtceu:ev_energy_input_hatch_16a", "gtceu:ev_energy_input_hatch_4a", "gtceu:ev_substation_input_hatch_64a", "gtceu:hv_energy_input_hatch", "gtceu:hv_energy_input_hatch_16a", "gtceu:hv_energy_input_hatch_4a", "gtceu:iv_energy_input_hatch", "gtceu:iv_energy_input_hatch_16a", "gtceu:iv_energy_input_hatch_4a", "gtceu:iv_substation_input_hatch_64a", "gtceu:luv_energy_input_hatch", "gtceu:luv_energy_input_hatch_16a", "gtceu:luv_energy_input_hatch_4a", "gtceu:luv_substation_input_hatch_64a", "gtceu:lv_energy_input_hatch", "gtceu:lv_energy_input_hatch_16a", "gtceu:lv_energy_input_hatch_4a", "gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:max_substation_input_hatch_64a", "gtceu:mv_energy_input_hatch", "gtceu:mv_energy_input_hatch_16a", "gtceu:mv_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:opv_substation_input_hatch_64a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uev_substation_input_hatch_64a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uhv_substation_input_hatch_64a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uiv_substation_input_hatch_64a", "gtceu:ulv_energy_input_hatch", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:uv_substation_input_hatch_64a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtceu:uxv_substation_input_hatch_64a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtceu:zpm_substation_input_hatch_64a", "gtmthings:ev_16a_wireless_energy_input_hatch", "gtmthings:ev_2a_wireless_energy_input_hatch", "gtmthings:ev_4a_wireless_energy_input_hatch", "gtmthings:ev_64a_wireless_energy_input_hatch", "gtmthings:hv_16a_wireless_energy_input_hatch", "gtmthings:hv_2a_wireless_energy_input_hatch", "gtmthings:hv_4a_wireless_energy_input_hatch", "gtmthings:iv_16a_wireless_energy_input_hatch", "gtmthings:iv_2a_wireless_energy_input_hatch", "gtmthings:iv_4a_wireless_energy_input_hatch", "gtmthings:iv_64a_wireless_energy_input_hatch", "gtmthings:luv_16a_wireless_energy_input_hatch", "gtmthings:luv_2a_wireless_energy_input_hatch", "gtmthings:luv_4a_wireless_energy_input_hatch", "gtmthings:luv_64a_wireless_energy_input_hatch", "gtmthings:lv_16a_wireless_energy_input_hatch", "gtmthings:lv_2a_wireless_energy_input_hatch", "gtmthings:lv_4a_wireless_energy_input_hatch", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:mv_16a_wireless_energy_input_hatch", "gtmthings:mv_2a_wireless_energy_input_hatch", "gtmthings:mv_4a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:ev_energy_input_hatch", "gtceu:ev_energy_input_hatch_16a", "gtceu:ev_energy_input_hatch_4a", "gtceu:hv_energy_input_hatch", "gtceu:hv_energy_input_hatch_16a", "gtceu:hv_energy_input_hatch_4a", "gtceu:iv_energy_input_hatch", "gtceu:iv_energy_input_hatch_16a", "gtceu:iv_energy_input_hatch_4a", "gtceu:luv_energy_input_hatch", "gtceu:luv_energy_input_hatch_16a", "gtceu:luv_energy_input_hatch_4a", "gtceu:lv_energy_input_hatch", "gtceu:lv_energy_input_hatch_16a", "gtceu:lv_energy_input_hatch_4a", "gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:mv_energy_input_hatch", "gtceu:mv_energy_input_hatch_16a", "gtceu:mv_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:ulv_energy_input_hatch", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtmthings:ev_16a_wireless_energy_input_hatch", "gtmthings:ev_2a_wireless_energy_input_hatch", "gtmthings:ev_4a_wireless_energy_input_hatch", "gtmthings:ev_64a_wireless_energy_input_hatch", "gtmthings:hv_16a_wireless_energy_input_hatch", "gtmthings:hv_2a_wireless_energy_input_hatch", "gtmthings:hv_4a_wireless_energy_input_hatch", "gtmthings:iv_16a_wireless_energy_input_hatch", "gtmthings:iv_2a_wireless_energy_input_hatch", "gtmthings:iv_4a_wireless_energy_input_hatch", "gtmthings:iv_64a_wireless_energy_input_hatch", "gtmthings:luv_16a_wireless_energy_input_hatch", "gtmthings:luv_2a_wireless_energy_input_hatch", "gtmthings:luv_4a_wireless_energy_input_hatch", "gtmthings:luv_64a_wireless_energy_input_hatch", "gtmthings:lv_16a_wireless_energy_input_hatch", "gtmthings:lv_2a_wireless_energy_input_hatch", "gtmthings:lv_4a_wireless_energy_input_hatch", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:mv_16a_wireless_energy_input_hatch", "gtmthings:mv_2a_wireless_energy_input_hatch", "gtmthings:mv_4a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:iv_1024a_laser_target_hatch", "gtceu:iv_1048576a_laser_target_hatch", "gtceu:iv_16384a_laser_target_hatch", "gtceu:iv_16777216a_laser_target_hatch", "gtceu:iv_256a_laser_target_hatch", "gtceu:iv_262144a_laser_target_hatch", "gtceu:iv_4096a_laser_target_hatch", "gtceu:iv_4194304a_laser_target_hatch", "gtceu:iv_65536a_laser_target_hatch", "gtceu:iv_67108864a_laser_target_hatch", "gtceu:luv_1024a_laser_target_hatch", "gtceu:luv_1048576a_laser_target_hatch", "gtceu:luv_16384a_laser_target_hatch", "gtceu:luv_16777216a_laser_target_hatch", "gtceu:luv_256a_laser_target_hatch", "gtceu:luv_262144a_laser_target_hatch", "gtceu:luv_4096a_laser_target_hatch", "gtceu:luv_4194304a_laser_target_hatch", "gtceu:luv_65536a_laser_target_hatch", "gtceu:luv_67108864a_laser_target_hatch", "gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uhv_1024a_laser_target_hatch", "gtceu:uhv_1048576a_laser_target_hatch", "gtceu:uhv_16384a_laser_target_hatch", "gtceu:uhv_16777216a_laser_target_hatch", "gtceu:uhv_256a_laser_target_hatch", "gtceu:uhv_262144a_laser_target_hatch", "gtceu:uhv_4096a_laser_target_hatch", "gtceu:uhv_4194304a_laser_target_hatch", "gtceu:uhv_65536a_laser_target_hatch", "gtceu:uhv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uv_1024a_laser_target_hatch", "gtceu:uv_1048576a_laser_target_hatch", "gtceu:uv_16384a_laser_target_hatch", "gtceu:uv_16777216a_laser_target_hatch", "gtceu:uv_256a_laser_target_hatch", "gtceu:uv_262144a_laser_target_hatch", "gtceu:uv_4096a_laser_target_hatch", "gtceu:uv_4194304a_laser_target_hatch", "gtceu:uv_65536a_laser_target_hatch", "gtceu:uv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtceu:zpm_1024a_laser_target_hatch", "gtceu:zpm_1048576a_laser_target_hatch", "gtceu:zpm_16384a_laser_target_hatch", "gtceu:zpm_16777216a_laser_target_hatch", "gtceu:zpm_256a_laser_target_hatch", "gtceu:zpm_262144a_laser_target_hatch", "gtceu:zpm_4096a_laser_target_hatch", "gtceu:zpm_4194304a_laser_target_hatch", "gtceu:zpm_65536a_laser_target_hatch", "gtceu:zpm_67108864a_laser_target_hatch", "gtmthings:iv_1024a_wireless_laser_target_hatch", "gtmthings:iv_1048576a_wireless_laser_target_hatch", "gtmthings:iv_16384a_wireless_laser_target_hatch", "gtmthings:iv_16777216a_wireless_laser_target_hatch", "gtmthings:iv_256a_wireless_laser_target_hatch", "gtmthings:iv_262144a_wireless_laser_target_hatch", "gtmthings:iv_4096a_wireless_laser_target_hatch", "gtmthings:iv_4194304a_wireless_laser_target_hatch", "gtmthings:iv_65536a_wireless_laser_target_hatch", "gtmthings:iv_67108864a_wireless_laser_target_hatch", "gtmthings:luv_1024a_wireless_laser_target_hatch", "gtmthings:luv_1048576a_wireless_laser_target_hatch", "gtmthings:luv_16384a_wireless_laser_target_hatch", "gtmthings:luv_16777216a_wireless_laser_target_hatch", "gtmthings:luv_256a_wireless_laser_target_hatch", "gtmthings:luv_262144a_wireless_laser_target_hatch", "gtmthings:luv_4096a_wireless_laser_target_hatch", "gtmthings:luv_4194304a_wireless_laser_target_hatch", "gtmthings:luv_65536a_wireless_laser_target_hatch", "gtmthings:luv_67108864a_wireless_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uhv_1024a_wireless_laser_target_hatch", "gtmthings:uhv_1048576a_wireless_laser_target_hatch", "gtmthings:uhv_16384a_wireless_laser_target_hatch", "gtmthings:uhv_16777216a_wireless_laser_target_hatch", "gtmthings:uhv_256a_wireless_laser_target_hatch", "gtmthings:uhv_262144a_wireless_laser_target_hatch", "gtmthings:uhv_4096a_wireless_laser_target_hatch", "gtmthings:uhv_4194304a_wireless_laser_target_hatch", "gtmthings:uhv_65536a_wireless_laser_target_hatch", "gtmthings:uhv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uv_1024a_wireless_laser_target_hatch", "gtmthings:uv_1048576a_wireless_laser_target_hatch", "gtmthings:uv_16384a_wireless_laser_target_hatch", "gtmthings:uv_16777216a_wireless_laser_target_hatch", "gtmthings:uv_256a_wireless_laser_target_hatch", "gtmthings:uv_262144a_wireless_laser_target_hatch", "gtmthings:uv_4096a_wireless_laser_target_hatch", "gtmthings:uv_4194304a_wireless_laser_target_hatch", "gtmthings:uv_65536a_wireless_laser_target_hatch", "gtmthings:uv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch", "gtmthings:zpm_1024a_wireless_laser_target_hatch", "gtmthings:zpm_1048576a_wireless_laser_target_hatch", "gtmthings:zpm_16384a_wireless_laser_target_hatch", "gtmthings:zpm_16777216a_wireless_laser_target_hatch", "gtmthings:zpm_256a_wireless_laser_target_hatch", "gtmthings:zpm_262144a_wireless_laser_target_hatch", "gtmthings:zpm_4096a_wireless_laser_target_hatch", "gtmthings:zpm_4194304a_wireless_laser_target_hatch", "gtmthings:zpm_65536a_wireless_laser_target_hatch", "gtmthings:zpm_67108864a_wireless_laser_target_hatch"], ["gtceu:iv_parallel_hatch", "gtceu:luv_parallel_hatch", "gtceu:max_parallel_hatch", "gtceu:opv_parallel_hatch", "gtceu:uev_parallel_hatch", "gtceu:uhv_parallel_hatch", "gtceu:uiv_parallel_hatch", "gtceu:uv_parallel_hatch", "gtceu:uxv_parallel_hatch", "gtceu:zpm_parallel_hatch", "gtladditions:super_parallel_hatch"], ["gtceu:luv_1024a_laser_target_hatch", "gtceu:luv_1048576a_laser_target_hatch", "gtceu:luv_16384a_laser_target_hatch", "gtceu:luv_16777216a_laser_target_hatch", "gtceu:luv_256a_laser_target_hatch", "gtceu:luv_262144a_laser_target_hatch", "gtceu:luv_4096a_laser_target_hatch", "gtceu:luv_4194304a_laser_target_hatch", "gtceu:luv_65536a_laser_target_hatch", "gtceu:luv_67108864a_laser_target_hatch", "gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uhv_1024a_laser_target_hatch", "gtceu:uhv_1048576a_laser_target_hatch", "gtceu:uhv_16384a_laser_target_hatch", "gtceu:uhv_16777216a_laser_target_hatch", "gtceu:uhv_256a_laser_target_hatch", "gtceu:uhv_262144a_laser_target_hatch", "gtceu:uhv_4096a_laser_target_hatch", "gtceu:uhv_4194304a_laser_target_hatch", "gtceu:uhv_65536a_laser_target_hatch", "gtceu:uhv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uv_1024a_laser_target_hatch", "gtceu:uv_1048576a_laser_target_hatch", "gtceu:uv_16384a_laser_target_hatch", "gtceu:uv_16777216a_laser_target_hatch", "gtceu:uv_256a_laser_target_hatch", "gtceu:uv_262144a_laser_target_hatch", "gtceu:uv_4096a_laser_target_hatch", "gtceu:uv_4194304a_laser_target_hatch", "gtceu:uv_65536a_laser_target_hatch", "gtceu:uv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtceu:zpm_1024a_laser_target_hatch", "gtceu:zpm_1048576a_laser_target_hatch", "gtceu:zpm_16384a_laser_target_hatch", "gtceu:zpm_16777216a_laser_target_hatch", "gtceu:zpm_256a_laser_target_hatch", "gtceu:zpm_262144a_laser_target_hatch", "gtceu:zpm_4096a_laser_target_hatch", "gtceu:zpm_4194304a_laser_target_hatch", "gtceu:zpm_65536a_laser_target_hatch", "gtceu:zpm_67108864a_laser_target_hatch", "gtmthings:luv_1024a_wireless_laser_target_hatch", "gtmthings:luv_1048576a_wireless_laser_target_hatch", "gtmthings:luv_16384a_wireless_laser_target_hatch", "gtmthings:luv_16777216a_wireless_laser_target_hatch", "gtmthings:luv_256a_wireless_laser_target_hatch", "gtmthings:luv_262144a_wireless_laser_target_hatch", "gtmthings:luv_4096a_wireless_laser_target_hatch", "gtmthings:luv_4194304a_wireless_laser_target_hatch", "gtmthings:luv_65536a_wireless_laser_target_hatch", "gtmthings:luv_67108864a_wireless_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uhv_1024a_wireless_laser_target_hatch", "gtmthings:uhv_1048576a_wireless_laser_target_hatch", "gtmthings:uhv_16384a_wireless_laser_target_hatch", "gtmthings:uhv_16777216a_wireless_laser_target_hatch", "gtmthings:uhv_256a_wireless_laser_target_hatch", "gtmthings:uhv_262144a_wireless_laser_target_hatch", "gtmthings:uhv_4096a_wireless_laser_target_hatch", "gtmthings:uhv_4194304a_wireless_laser_target_hatch", "gtmthings:uhv_65536a_wireless_laser_target_hatch", "gtmthings:uhv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uv_1024a_wireless_laser_target_hatch", "gtmthings:uv_1048576a_wireless_laser_target_hatch", "gtmthings:uv_16384a_wireless_laser_target_hatch", "gtmthings:uv_16777216a_wireless_laser_target_hatch", "gtmthings:uv_256a_wireless_laser_target_hatch", "gtmthings:uv_262144a_wireless_laser_target_hatch", "gtmthings:uv_4096a_wireless_laser_target_hatch", "gtmthings:uv_4194304a_wireless_laser_target_hatch", "gtmthings:uv_65536a_wireless_laser_target_hatch", "gtmthings:uv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch", "gtmthings:zpm_1024a_wireless_laser_target_hatch", "gtmthings:zpm_1048576a_wireless_laser_target_hatch", "gtmthings:zpm_16384a_wireless_laser_target_hatch", "gtmthings:zpm_16777216a_wireless_laser_target_hatch", "gtmthings:zpm_256a_wireless_laser_target_hatch", "gtmthings:zpm_262144a_wireless_laser_target_hatch", "gtmthings:zpm_4096a_wireless_laser_target_hatch", "gtmthings:zpm_4194304a_wireless_laser_target_hatch", "gtmthings:zpm_65536a_wireless_laser_target_hatch", "gtmthings:zpm_67108864a_wireless_laser_target_hatch"], ["gtceu:luv_energy_input_hatch", "gtceu:luv_energy_input_hatch_16a", "gtceu:luv_energy_input_hatch_4a", "gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtmthings:luv_16a_wireless_energy_input_hatch", "gtmthings:luv_2a_wireless_energy_input_hatch", "gtmthings:luv_4a_wireless_energy_input_hatch", "gtmthings:luv_64a_wireless_energy_input_hatch", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:luv_energy_input_hatch", "gtceu:luv_energy_input_hatch_16a", "gtceu:luv_energy_input_hatch_4a", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtmthings:luv_16a_wireless_energy_input_hatch", "gtmthings:luv_2a_wireless_energy_input_hatch", "gtmthings:luv_4a_wireless_energy_input_hatch", "gtmthings:luv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:maintenance_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uhv_1024a_laser_target_hatch", "gtceu:uhv_1048576a_laser_target_hatch", "gtceu:uhv_16384a_laser_target_hatch", "gtceu:uhv_16777216a_laser_target_hatch", "gtceu:uhv_256a_laser_target_hatch", "gtceu:uhv_262144a_laser_target_hatch", "gtceu:uhv_4096a_laser_target_hatch", "gtceu:uhv_4194304a_laser_target_hatch", "gtceu:uhv_65536a_laser_target_hatch", "gtceu:uhv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uv_1024a_laser_target_hatch", "gtceu:uv_1048576a_laser_target_hatch", "gtceu:uv_16384a_laser_target_hatch", "gtceu:uv_16777216a_laser_target_hatch", "gtceu:uv_256a_laser_target_hatch", "gtceu:uv_262144a_laser_target_hatch", "gtceu:uv_4096a_laser_target_hatch", "gtceu:uv_4194304a_laser_target_hatch", "gtceu:uv_65536a_laser_target_hatch", "gtceu:uv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtceu:zpm_1024a_laser_target_hatch", "gtceu:zpm_1048576a_laser_target_hatch", "gtceu:zpm_16384a_laser_target_hatch", "gtceu:zpm_16777216a_laser_target_hatch", "gtceu:zpm_256a_laser_target_hatch", "gtceu:zpm_262144a_laser_target_hatch", "gtceu:zpm_4096a_laser_target_hatch", "gtceu:zpm_4194304a_laser_target_hatch", "gtceu:zpm_65536a_laser_target_hatch", "gtceu:zpm_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uhv_1024a_wireless_laser_target_hatch", "gtmthings:uhv_1048576a_wireless_laser_target_hatch", "gtmthings:uhv_16384a_wireless_laser_target_hatch", "gtmthings:uhv_16777216a_wireless_laser_target_hatch", "gtmthings:uhv_256a_wireless_laser_target_hatch", "gtmthings:uhv_262144a_wireless_laser_target_hatch", "gtmthings:uhv_4096a_wireless_laser_target_hatch", "gtmthings:uhv_4194304a_wireless_laser_target_hatch", "gtmthings:uhv_65536a_wireless_laser_target_hatch", "gtmthings:uhv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uv_1024a_wireless_laser_target_hatch", "gtmthings:uv_1048576a_wireless_laser_target_hatch", "gtmthings:uv_16384a_wireless_laser_target_hatch", "gtmthings:uv_16777216a_wireless_laser_target_hatch", "gtmthings:uv_256a_wireless_laser_target_hatch", "gtmthings:uv_262144a_wireless_laser_target_hatch", "gtmthings:uv_4096a_wireless_laser_target_hatch", "gtmthings:uv_4194304a_wireless_laser_target_hatch", "gtmthings:uv_65536a_wireless_laser_target_hatch", "gtmthings:uv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch", "gtmthings:zpm_1024a_wireless_laser_target_hatch", "gtmthings:zpm_1048576a_wireless_laser_target_hatch", "gtmthings:zpm_16384a_wireless_laser_target_hatch", "gtmthings:zpm_16777216a_wireless_laser_target_hatch", "gtmthings:zpm_256a_wireless_laser_target_hatch", "gtmthings:zpm_262144a_wireless_laser_target_hatch", "gtmthings:zpm_4096a_wireless_laser_target_hatch", "gtmthings:zpm_4194304a_wireless_laser_target_hatch", "gtmthings:zpm_65536a_wireless_laser_target_hatch", "gtmthings:zpm_67108864a_wireless_laser_target_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uhv_1024a_laser_target_hatch", "gtceu:uhv_1048576a_laser_target_hatch", "gtceu:uhv_16384a_laser_target_hatch", "gtceu:uhv_16777216a_laser_target_hatch", "gtceu:uhv_256a_laser_target_hatch", "gtceu:uhv_262144a_laser_target_hatch", "gtceu:uhv_4096a_laser_target_hatch", "gtceu:uhv_4194304a_laser_target_hatch", "gtceu:uhv_65536a_laser_target_hatch", "gtceu:uhv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uv_1024a_laser_target_hatch", "gtceu:uv_1048576a_laser_target_hatch", "gtceu:uv_16384a_laser_target_hatch", "gtceu:uv_16777216a_laser_target_hatch", "gtceu:uv_256a_laser_target_hatch", "gtceu:uv_262144a_laser_target_hatch", "gtceu:uv_4096a_laser_target_hatch", "gtceu:uv_4194304a_laser_target_hatch", "gtceu:uv_65536a_laser_target_hatch", "gtceu:uv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uhv_1024a_wireless_laser_target_hatch", "gtmthings:uhv_1048576a_wireless_laser_target_hatch", "gtmthings:uhv_16384a_wireless_laser_target_hatch", "gtmthings:uhv_16777216a_wireless_laser_target_hatch", "gtmthings:uhv_256a_wireless_laser_target_hatch", "gtmthings:uhv_262144a_wireless_laser_target_hatch", "gtmthings:uhv_4096a_wireless_laser_target_hatch", "gtmthings:uhv_4194304a_wireless_laser_target_hatch", "gtmthings:uhv_65536a_wireless_laser_target_hatch", "gtmthings:uhv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uv_1024a_wireless_laser_target_hatch", "gtmthings:uv_1048576a_wireless_laser_target_hatch", "gtmthings:uv_16384a_wireless_laser_target_hatch", "gtmthings:uv_16777216a_wireless_laser_target_hatch", "gtmthings:uv_256a_wireless_laser_target_hatch", "gtmthings:uv_262144a_wireless_laser_target_hatch", "gtmthings:uv_4096a_wireless_laser_target_hatch", "gtmthings:uv_4194304a_wireless_laser_target_hatch", "gtmthings:uv_65536a_wireless_laser_target_hatch", "gtmthings:uv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uhv_1024a_laser_target_hatch", "gtceu:uhv_1048576a_laser_target_hatch", "gtceu:uhv_16384a_laser_target_hatch", "gtceu:uhv_16777216a_laser_target_hatch", "gtceu:uhv_256a_laser_target_hatch", "gtceu:uhv_262144a_laser_target_hatch", "gtceu:uhv_4096a_laser_target_hatch", "gtceu:uhv_4194304a_laser_target_hatch", "gtceu:uhv_65536a_laser_target_hatch", "gtceu:uhv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uhv_1024a_wireless_laser_target_hatch", "gtmthings:uhv_1048576a_wireless_laser_target_hatch", "gtmthings:uhv_16384a_wireless_laser_target_hatch", "gtmthings:uhv_16777216a_wireless_laser_target_hatch", "gtmthings:uhv_256a_wireless_laser_target_hatch", "gtmthings:uhv_262144a_wireless_laser_target_hatch", "gtmthings:uhv_4096a_wireless_laser_target_hatch", "gtmthings:uhv_4194304a_wireless_laser_target_hatch", "gtmthings:uhv_65536a_wireless_laser_target_hatch", "gtmthings:uhv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uev_1024a_laser_target_hatch", "gtceu:uev_1048576a_laser_target_hatch", "gtceu:uev_16384a_laser_target_hatch", "gtceu:uev_16777216a_laser_target_hatch", "gtceu:uev_256a_laser_target_hatch", "gtceu:uev_262144a_laser_target_hatch", "gtceu:uev_4096a_laser_target_hatch", "gtceu:uev_4194304a_laser_target_hatch", "gtceu:uev_65536a_laser_target_hatch", "gtceu:uev_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uev_1024a_wireless_laser_target_hatch", "gtmthings:uev_1048576a_wireless_laser_target_hatch", "gtmthings:uev_16384a_wireless_laser_target_hatch", "gtmthings:uev_16777216a_wireless_laser_target_hatch", "gtmthings:uev_256a_wireless_laser_target_hatch", "gtmthings:uev_262144a_wireless_laser_target_hatch", "gtmthings:uev_4096a_wireless_laser_target_hatch", "gtmthings:uev_4194304a_wireless_laser_target_hatch", "gtmthings:uev_65536a_wireless_laser_target_hatch", "gtmthings:uev_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uiv_1024a_laser_target_hatch", "gtceu:uiv_1048576a_laser_target_hatch", "gtceu:uiv_16384a_laser_target_hatch", "gtceu:uiv_16777216a_laser_target_hatch", "gtceu:uiv_256a_laser_target_hatch", "gtceu:uiv_262144a_laser_target_hatch", "gtceu:uiv_4096a_laser_target_hatch", "gtceu:uiv_4194304a_laser_target_hatch", "gtceu:uiv_65536a_laser_target_hatch", "gtceu:uiv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uiv_1024a_wireless_laser_target_hatch", "gtmthings:uiv_1048576a_wireless_laser_target_hatch", "gtmthings:uiv_16384a_wireless_laser_target_hatch", "gtmthings:uiv_16777216a_wireless_laser_target_hatch", "gtmthings:uiv_256a_wireless_laser_target_hatch", "gtmthings:uiv_262144a_wireless_laser_target_hatch", "gtmthings:uiv_4096a_wireless_laser_target_hatch", "gtmthings:uiv_4194304a_wireless_laser_target_hatch", "gtmthings:uiv_65536a_wireless_laser_target_hatch", "gtmthings:uiv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch"], ["gtceu:max_1024a_laser_target_hatch", "gtceu:max_1048576a_laser_target_hatch", "gtceu:max_16384a_laser_target_hatch", "gtceu:max_16777216a_laser_target_hatch", "gtceu:max_256a_laser_target_hatch", "gtceu:max_262144a_laser_target_hatch", "gtceu:max_4096a_laser_target_hatch", "gtceu:max_4194304a_laser_target_hatch", "gtceu:max_65536a_laser_target_hatch", "gtceu:max_67108864a_laser_target_hatch", "gtceu:opv_1024a_laser_target_hatch", "gtceu:opv_1048576a_laser_target_hatch", "gtceu:opv_16384a_laser_target_hatch", "gtceu:opv_16777216a_laser_target_hatch", "gtceu:opv_256a_laser_target_hatch", "gtceu:opv_262144a_laser_target_hatch", "gtceu:opv_4096a_laser_target_hatch", "gtceu:opv_4194304a_laser_target_hatch", "gtceu:opv_65536a_laser_target_hatch", "gtceu:opv_67108864a_laser_target_hatch", "gtceu:uxv_1024a_laser_target_hatch", "gtceu:uxv_1048576a_laser_target_hatch", "gtceu:uxv_16384a_laser_target_hatch", "gtceu:uxv_16777216a_laser_target_hatch", "gtceu:uxv_256a_laser_target_hatch", "gtceu:uxv_262144a_laser_target_hatch", "gtceu:uxv_4096a_laser_target_hatch", "gtceu:uxv_4194304a_laser_target_hatch", "gtceu:uxv_65536a_laser_target_hatch", "gtceu:uxv_67108864a_laser_target_hatch", "gtmthings:max_1024a_wireless_laser_target_hatch", "gtmthings:max_1048576a_wireless_laser_target_hatch", "gtmthings:max_16384a_wireless_laser_target_hatch", "gtmthings:max_16777216a_wireless_laser_target_hatch", "gtmthings:max_256a_wireless_laser_target_hatch", "gtmthings:max_262144a_wireless_laser_target_hatch", "gtmthings:max_4096a_wireless_laser_target_hatch", "gtmthings:max_4194304a_wireless_laser_target_hatch", "gtmthings:max_65536a_wireless_laser_target_hatch", "gtmthings:max_67108864a_wireless_laser_target_hatch", "gtmthings:opv_1024a_wireless_laser_target_hatch", "gtmthings:opv_1048576a_wireless_laser_target_hatch", "gtmthings:opv_16384a_wireless_laser_target_hatch", "gtmthings:opv_16777216a_wireless_laser_target_hatch", "gtmthings:opv_256a_wireless_laser_target_hatch", "gtmthings:opv_262144a_wireless_laser_target_hatch", "gtmthings:opv_4096a_wireless_laser_target_hatch", "gtmthings:opv_4194304a_wireless_laser_target_hatch", "gtmthings:opv_65536a_wireless_laser_target_hatch", "gtmthings:opv_67108864a_wireless_laser_target_hatch", "gtmthings:uxv_1024a_wireless_laser_target_hatch", "gtmthings:uxv_1048576a_wireless_laser_target_hatch", "gtmthings:uxv_16384a_wireless_laser_target_hatch", "gtmthings:uxv_16777216a_wireless_laser_target_hatch", "gtmthings:uxv_256a_wireless_laser_target_hatch", "gtmthings:uxv_262144a_wireless_laser_target_hatch", "gtmthings:uxv_4096a_wireless_laser_target_hatch", "gtmthings:uxv_4194304a_wireless_laser_target_hatch", "gtmthings:uxv_65536a_wireless_laser_target_hatch", "gtmthings:uxv_67108864a_wireless_laser_target_hatch"], ["gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch"], ["gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch"], ["gtceu:max_energy_input_hatch", "gtceu:max_energy_input_hatch_16a", "gtceu:max_energy_input_hatch_4a", "gtceu:opv_energy_input_hatch", "gtceu:opv_energy_input_hatch_16a", "gtceu:opv_energy_input_hatch_4a", "gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uiv_energy_input_hatch", "gtceu:uiv_energy_input_hatch_16a", "gtceu:uiv_energy_input_hatch_4a", "gtceu:uxv_energy_input_hatch", "gtceu:uxv_energy_input_hatch_16a", "gtceu:uxv_energy_input_hatch_4a", "gtmthings:max_16a_wireless_energy_input_hatch", "gtmthings:max_2a_wireless_energy_input_hatch", "gtmthings:max_4a_wireless_energy_input_hatch", "gtmthings:max_64a_wireless_energy_input_hatch", "gtmthings:opv_16a_wireless_energy_input_hatch", "gtmthings:opv_2a_wireless_energy_input_hatch", "gtmthings:opv_4a_wireless_energy_input_hatch", "gtmthings:opv_64a_wireless_energy_input_hatch", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uiv_16a_wireless_energy_input_hatch", "gtmthings:uiv_2a_wireless_energy_input_hatch", "gtmthings:uiv_4a_wireless_energy_input_hatch", "gtmthings:uiv_64a_wireless_energy_input_hatch", "gtmthings:uxv_16a_wireless_energy_input_hatch", "gtmthings:uxv_2a_wireless_energy_input_hatch", "gtmthings:uxv_4a_wireless_energy_input_hatch", "gtmthings:uxv_64a_wireless_energy_input_hatch"], ["gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtceu:uhv_energy_input_hatch", "gtceu:uhv_energy_input_hatch_16a", "gtceu:uhv_energy_input_hatch_4a", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch", "gtmthings:uhv_16a_wireless_energy_input_hatch", "gtmthings:uhv_2a_wireless_energy_input_hatch", "gtmthings:uhv_4a_wireless_energy_input_hatch", "gtmthings:uhv_64a_wireless_energy_input_hatch"], ["gtceu:uev_energy_input_hatch", "gtceu:uev_energy_input_hatch_16a", "gtceu:uev_energy_input_hatch_4a", "gtmthings:uev_16a_wireless_energy_input_hatch", "gtmthings:uev_2a_wireless_energy_input_hatch", "gtmthings:uev_4a_wireless_energy_input_hatch", "gtmthings:uev_64a_wireless_energy_input_hatch"], ["gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtceu:zpm_energy_input_hatch", "gtceu:zpm_energy_input_hatch_16a", "gtceu:zpm_energy_input_hatch_4a", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch", "gtmthings:zpm_16a_wireless_energy_input_hatch", "gtmthings:zpm_2a_wireless_energy_input_hatch", "gtmthings:zpm_4a_wireless_energy_input_hatch", "gtmthings:zpm_64a_wireless_energy_input_hatch"], ["gtceu:uv_energy_input_hatch", "gtceu:uv_energy_input_hatch_16a", "gtceu:uv_energy_input_hatch_4a", "gtmthings:uv_16a_wireless_energy_input_hatch", "gtmthings:uv_2a_wireless_energy_input_hatch", "gtmthings:uv_4a_wireless_energy_input_hatch", "gtmthings:uv_64a_wireless_energy_input_hatch"]].map((ids2) => new Set(ids2));
+  var structures = {
+    "gtceu:a_mass_fabricator": [2, 1, 3, 4, 1, 1],
+    "gtceu:active_transformer": [2, 2, 2, 4, 0, 0],
+    "gtceu:advanced_assembly_line": [2, 0, 3, 0, 0, 1],
+    "gtceu:advanced_hyper_reactor": [0, 0, 0, 0, 1, 0],
+    "gtceu:advanced_infinite_driller": [2, 1, 3, 4, 0, 0],
+    "gtceu:advanced_integrated_ore_processor": [0, 2, 0, 4, 0, 0],
+    "gtceu:advanced_multi_smelter": [2, 2, 3, 4, 1, 0],
+    "gtceu:advanced_neutron_activator": [2, 2, 3, 4, 1, 1],
+    "gtceu:advanced_rare_earth_centrifugal": [2, 1, 3, 4, 1, 1],
+    "gtceu:advanced_sps_crafting": [2, 1, 3, 4, 1, 1],
+    "gtceu:advanced_vacuum_drying_furnace": [2, 1, 3, 4, 1, 0],
+    "gtceu:aggregation_device": [32, 0, 3, 0, 0, 0],
+    "gtceu:alloy_blast_smelter": [2, 0, 3, 0, 1, 0],
+    "gtceu:annihilate_generator": [0, 0, 0, 0, 0, 0],
+    "gtceu:assemble_plant": [2, 0, 3, 0, 1, 0],
+    "gtceu:assembler_module": [2, 0, 3, 0, 0, 0],
+    "gtceu:assembly_line": [2, 0, 3, 0, 0, 0],
+    "gtceu:atomic_energy_excitation_plant": [2, 1, 3, 4, 1, 1],
+    "gtceu:bedrock_drilling_rig": [2, 0, 3, 0, 1, 0],
+    "gtceu:blaze_blast_furnace": [2, 0, 3, 0, 1, 0],
+    "gtceu:block_conversion_room": [2, 0, 3, 0, 1, 0],
+    "gtceu:bronze_large_boiler": [0, 0, 0, 0, 1, 0],
+    "gtceu:charcoal_pile_igniter": [0, 0, 0, 0, 0, 0],
+    "gtceu:chemical_distort": [0, 2, 0, 4, 1, 0],
+    "gtceu:chemical_energy_devourer": [0, 0, 0, 0, 1, 0],
+    "gtceu:chemical_plant": [2, 0, 3, 0, 1, 1],
+    "gtceu:circuit_assembly_line": [2, 0, 3, 0, 1, 0],
+    "gtceu:cleanroom": [3, 0, 3, 0, 9, 0],
+    "gtceu:coke_oven": [0, 0, 0, 0, 0, 0],
+    "gtceu:cold_ice_freezer": [2, 0, 3, 0, 1, 0],
+    "gtceu:component_assembly_line": [2, 1, 3, 4, 1, 1],
+    "gtceu:cooling_tower": [2, 1, 3, 4, 1, 1],
+    "gtceu:cracker": [2, 0, 3, 0, 1, 0],
+    "gtceu:create_aggregation": [1, 0, 3, 0, 0, 0],
+    "gtceu:create_computation": [1, 0, 3, 0, 0, 0],
+    "gtceu:crystalline_infinity": [2, 1, 3, 4, 1, 1],
+    "gtceu:data_bank": [2, 0, 3, 0, 1, 0],
+    "gtceu:decay_hastener": [2, 0, 3, 0, 1, 1],
+    "gtceu:desulfurizer": [2, 0, 3, 0, 1, 1],
+    "gtceu:digestion_tank": [2, 0, 3, 0, 1, 1],
+    "gtceu:dimensional_focus_engraving_array": [2, 1, 3, 4, 1, 0],
+    "gtceu:dimensionally_transcendent_dirt_forge": [0, 0, 0, 0, 0, 0],
+    "gtceu:dimensionally_transcendent_mixer": [2, 1, 3, 4, 1, 1],
+    "gtceu:dimensionally_transcendent_plasma_forge": [2, 1, 3, 4, 0, 1],
+    "gtceu:dimensionally_transcendent_steam_boiler": [0, 0, 0, 0, 0, 0],
+    "gtceu:dimensionally_transcendent_steam_oven": [0, 0, 0, 0, 0, 0],
+    "gtceu:disassembly": [1, 0, 3, 0, 0, 0],
+    "gtceu:dissolving_tank": [2, 0, 3, 0, 1, 1],
+    "gtceu:distillation_tower": [2, 0, 3, 0, 0, 0],
+    "gtceu:door_of_create": [1, 0, 3, 0, 0, 0],
+    "gtceu:dragon_egg_copier": [2, 0, 3, 0, 1, 1],
+    "gtceu:dyson_sphere": [2, 0, 3, 0, 1, 0],
+    "gtceu:electric_blast_furnace": [2, 0, 3, 0, 1, 0],
+    "gtceu:electric_implosion_compressor": [2, 0, 3, 0, 1, 1],
+    "gtceu:element_copying": [2, 1, 3, 4, 0, 1],
+    "gtceu:engraving_laser_plant": [2, 0, 3, 0, 1, 1],
+    "gtceu:ev_fluid_drilling_rig": [2, 0, 3, 0, 0, 0],
+    "gtceu:ev_large_miner": [2, 0, 3, 0, 0, 0],
+    "gtceu:evaporation_plant": [2, 0, 3, 0, 0, 0],
+    "gtceu:extreme_combustion_engine": [0, 0, 0, 0, 1, 0],
+    "gtceu:eye_of_harmony": [0, 0, 0, 0, 0, 0],
+    "gtceu:field_extruder_factory": [2, 1, 3, 4, 1, 1],
+    "gtceu:fishing_ground": [2, 0, 3, 0, 1, 1],
+    "gtceu:fission_reactor": [2, 0, 3, 0, 1, 0],
+    "gtceu:flotation_cell_regulator": [2, 0, 3, 0, 1, 1],
+    "gtceu:gas_large_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:gas_mega_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:generator_array": [0, 0, 0, 0, 1, 0],
+    "gtceu:gravitation_shockburst": [0, 1, 0, 4, 0, 1],
+    "gtceu:greenhouse": [2, 0, 3, 0, 1, 0],
+    "gtceu:heat_exchanger": [0, 0, 0, 0, 1, 0],
+    "gtceu:high_performance_computation_array": [2, 0, 3, 0, 1, 0],
+    "gtceu:holy_separator": [2, 1, 3, 4, 1, 1],
+    "gtceu:huge_incubator": [2, 1, 3, 4, 1, 1],
+    "gtceu:hv_fluid_drilling_rig": [2, 0, 3, 0, 0, 0],
+    "gtceu:hyper_reactor": [0, 0, 0, 0, 1, 0],
+    "gtceu:implosion_compressor": [2, 0, 3, 0, 1, 0],
+    "gtceu:incubator": [2, 0, 3, 0, 1, 0],
+    "gtceu:integrated_ore_processor": [2, 0, 3, 0, 1, 1],
+    "gtceu:isa_mill": [2, 0, 3, 0, 1, 0],
+    "gtceu:iv_large_miner": [2, 0, 3, 0, 0, 0],
+    "gtceu:large_arc_smelter": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_assembler": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_autoclave": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_block_conversion_room": [2, 0, 3, 0, 1, 0],
+    "gtceu:large_brewer": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_centrifuge": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_chemical_bath": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_chemical_plant": [2, 1, 3, 4, 1, 1],
+    "gtceu:large_chemical_reactor": [2, 0, 3, 0, 1, 0],
+    "gtceu:large_circuit_assembler": [1, 0, 3, 0, 1, 1],
+    "gtceu:large_combustion_engine": [0, 0, 0, 0, 1, 0],
+    "gtceu:large_cracker": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_cutter": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_distillery": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_electrolyzer": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_electromagnet": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_engraving_laser": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_extractor": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_extruder": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_fragment_world_collection_machine": [1, 0, 3, 0, 0, 0],
+    "gtceu:large_gas_collector": [2, 0, 3, 0, 1, 0],
+    "gtceu:large_greenhouse": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_incubator": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_maceration_tower": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_material_press": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_mixer": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_naquadah_reactor": [0, 0, 0, 0, 1, 0],
+    "gtceu:large_packer": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_pyrolyse_oven": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_recycler": [2, 0, 3, 0, 1, 0],
+    "gtceu:large_rock_crusher": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_semi_fluid_generator": [0, 0, 0, 0, 1, 0],
+    "gtceu:large_sifting_funnel": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_solidifier": [2, 0, 3, 0, 1, 1],
+    "gtceu:large_steam_bath": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_centrifuge": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_circuit_assembler": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_macerator": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_mixer": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_ore_washer": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_steam_thermal_centrifuge": [0, 0, 0, 0, 0, 0],
+    "gtceu:large_void_miner": [2, 0, 3, 0, 1, 0],
+    "gtceu:large_wiremill": [2, 0, 3, 0, 1, 1],
+    "gtceu:lava_furnace": [2, 0, 3, 0, 0, 0],
+    "gtceu:luv_compressed_fusion_reactor": [2, 2, 7, 6, 0, 1],
+    "gtceu:luv_fusion_reactor": [2, 0, 8, 0, 0, 0],
+    "gtceu:luv_large_miner": [2, 0, 3, 0, 0, 0],
+    "gtceu:mage_assembler": [2, 1, 3, 4, 1, 1],
+    "gtceu:magic_manufacturer": [2, 0, 3, 0, 1, 0],
+    "gtceu:mass_fabricator": [16, 0, 3, 0, 1, 1],
+    "gtceu:matter_fabricator": [2, 1, 3, 4, 1, 1],
+    "gtceu:mega_alloy_blast_smelter": [2, 0, 3, 0, 1, 1],
+    "gtceu:mega_blast_furnace": [2, 0, 3, 0, 1, 1],
+    "gtceu:mega_canner": [2, 1, 3, 4, 1, 1],
+    "gtceu:mega_distillery": [2, 1, 3, 4, 1, 1],
+    "gtceu:mega_extractor": [2, 1, 3, 4, 1, 0],
+    "gtceu:mega_fluid_heater": [2, 1, 3, 4, 1, 0],
+    "gtceu:mega_presser": [2, 1, 3, 4, 1, 0],
+    "gtceu:mega_vacuum_freezer": [2, 0, 3, 0, 1, 1],
+    "gtceu:mega_wiremill": [2, 1, 3, 4, 1, 0],
+    "gtceu:mixed_plant": [2, 0, 3, 0, 1, 0],
+    "gtceu:molecular_assembler_matrix": [0, 0, 0, 0, 0, 0],
+    "gtceu:multi_smelter": [2, 0, 3, 0, 1, 0],
+    "gtceu:mv_fluid_drilling_rig": [2, 0, 3, 0, 0, 0],
+    "gtceu:nano_core": [0, 2, 0, 4, 0, 0],
+    "gtceu:nano_forge_1": [0, 2, 0, 4, 0, 0],
+    "gtceu:nano_forge_2": [0, 2, 0, 4, 0, 0],
+    "gtceu:nano_forge_3": [0, 2, 0, 4, 0, 0],
+    "gtceu:network_switch": [2, 0, 3, 0, 1, 0],
+    "gtceu:neutron_activator": [0, 0, 0, 0, 1, 1],
+    "gtceu:pcb_factory": [2, 1, 3, 4, 1, 1],
+    "gtceu:petrochemical_plant": [2, 0, 3, 0, 1, 1],
+    "gtceu:plasma_condenser": [2, 0, 3, 0, 1, 0],
+    "gtceu:plasma_large_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:plasma_mega_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:power_substation": [2, 2, 2, 4, 1, 0],
+    "gtceu:precision_assembler": [2, 0, 3, 0, 1, 1],
+    "gtceu:primitive_blast_furnace": [0, 0, 0, 0, 0, 0],
+    "gtceu:processing_plant": [2, 0, 3, 0, 1, 0],
+    "gtceu:pyrolyse_oven": [2, 0, 3, 0, 1, 0],
+    "gtceu:qft": [2, 1, 3, 4, 0, 1],
+    "gtceu:rare_earth_centrifugal": [2, 0, 3, 0, 1, 1],
+    "gtceu:research_station": [2, 0, 3, 0, 1, 0],
+    "gtceu:resource_collection": [2, 0, 3, 0, 0, 0],
+    "gtceu:rocket_large_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:rocket_mega_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:separated_plant": [2, 0, 3, 0, 1, 0],
+    "gtceu:simulation_machine": [0, 0, 0, 0, 0, 0],
+    "gtceu:slaughterhouse": [2, 0, 3, 0, 1, 0],
+    "gtceu:space_cosmic_probe_receivers": [2, 4, 3, 4, 1, 1],
+    "gtceu:space_elevator": [1, 0, 3, 0, 1, 0],
+    "gtceu:space_probe_surface_reception": [2, 0, 3, 0, 1, 0],
+    "gtceu:sps_crafting": [2, 0, 3, 0, 1, 0],
+    "gtceu:star_ultimate_material_forge_factory": [2, 1, 3, 4, 0, 0],
+    "gtceu:steam_bath": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_foundry": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_grinder": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_large_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:steam_mega_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:steam_mixer": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_ore_washer": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_oven": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_piston_hammer": [0, 0, 0, 0, 0, 0],
+    "gtceu:steam_pressor": [0, 0, 0, 0, 0, 0],
+    "gtceu:steel_large_boiler": [0, 0, 0, 0, 1, 0],
+    "gtceu:steel_multiblock_tank": [0, 0, 0, 0, 0, 0],
+    "gtceu:stellar_forge": [2, 0, 3, 0, 1, 0],
+    "gtceu:super_blast_smelter": [2, 1, 3, 4, 1, 1],
+    "gtceu:super_computation": [2, 0, 3, 0, 1, 0],
+    "gtceu:super_particle_collider": [2, 1, 3, 4, 1, 1],
+    "gtceu:superconducting_electromagnetism": [2, 1, 3, 4, 1, 1],
+    "gtceu:supercritical_mega_steam_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:supercritical_steam_turbine": [0, 0, 0, 0, 1, 0],
+    "gtceu:suprachronal_assembly_line": [2, 1, 3, 4, 0, 1],
+    "gtceu:suprachronal_assembly_line_module": [2, 1, 3, 4, 0, 0],
+    "gtceu:titanium_large_boiler": [0, 0, 0, 0, 1, 0],
+    "gtceu:tungstensteel_large_boiler": [0, 0, 0, 0, 1, 0],
+    "gtceu:uev_compressed_fusion_reactor": [2, 2, 19, 13, 0, 1],
+    "gtceu:uev_fusion_reactor": [2, 0, 21, 0, 0, 0],
+    "gtceu:uhv_compressed_fusion_reactor": [2, 2, 18, 12, 0, 1],
+    "gtceu:uhv_fusion_reactor": [2, 0, 20, 0, 0, 0],
+    "gtceu:uv_compressed_fusion_reactor": [2, 2, 17, 11, 0, 1],
+    "gtceu:uv_fusion_reactor": [2, 0, 23, 0, 0, 0],
+    "gtceu:vacuum_drying_furnace": [2, 0, 3, 0, 1, 0],
+    "gtceu:vacuum_freezer": [2, 0, 3, 0, 1, 0],
+    "gtceu:void_fluid_drilling_rig": [2, 0, 3, 0, 1, 0],
+    "gtceu:void_miner": [2, 0, 3, 0, 1, 0],
+    "gtceu:weather_control": [1, 0, 3, 0, 0, 0],
+    "gtceu:wood_distillation": [2, 0, 3, 0, 1, 1],
+    "gtceu:wooden_multiblock_tank": [0, 0, 0, 0, 0, 0],
+    "gtceu:zpm_compressed_fusion_reactor": [2, 2, 16, 10, 0, 1],
+    "gtceu:zpm_fluid_drilling_rig": [2, 0, 3, 0, 0, 0],
+    "gtceu:zpm_fusion_reactor": [2, 0, 22, 0, 0, 0],
+    "gtladditions:antientropy_condensation_center": [0, 2, 0, 4, 0, 1],
+    "gtladditions:apocalyptic_quantum_warp_matrix": [0, 0, 0, 0, 0, 0],
+    "gtladditions:apocalyptic_torsion_quantum_matrix": [0, 0, 0, 0, 1, 1],
+    "gtladditions:arcane_cache_vault": [2, 1, 3, 4, 1, 0],
+    "gtladditions:arcanic_armillary": [0, 0, 0, 0, 0, 0],
+    "gtladditions:arcanic_astrograph": [0, 0, 0, 0, 0, 0],
+    "gtladditions:astral_convergence_nexus": [2, 1, 3, 4, 0, 0],
+    "gtladditions:atomic_transmutation_core": [2, 1, 3, 4, 1, 0],
+    "gtladditions:biological_simulation_laboratory": [2, 1, 3, 15, 0, 0],
+    "gtladditions:biosphere_iii": [2, 2, 3, 14, 0, 0],
+    "gtladditions:dimension_focus_infinity_crafting_array": [0, 1, 0, 4, 0, 0],
+    "gtladditions:dimensionally_transcendent_chemical_plant": [2, 1, 3, 4, 1, 0],
+    "gtladditions:draconic_collapse_core": [0, 2, 0, 4, 0, 0],
+    "gtladditions:exotic_chemical_complex": [0, 0, 0, 0, 1, 0],
+    "gtladditions:forge_of_the_antichrist": [0, 0, 0, 0, 0, 0],
+    "gtladditions:fuxi_bagua_heaven_forging_furnace": [0, 2, 0, 4, 0, 1],
+    "gtladditions:garden_of_hermes": [0, 0, 0, 0, 1, 0],
+    "gtladditions:heart_of_the_cosmos": [0, 0, 0, 0, 0, 0],
+    "gtladditions:heart_of_the_universe": [0, 0, 0, 0, 0, 0],
+    "gtladditions:helioflare_power_forge": [0, 0, 0, 0, 0, 0],
+    "gtladditions:heliofluix_melting_core": [0, 0, 0, 0, 0, 0],
+    "gtladditions:heliofusion_exoticizer": [0, 0, 0, 0, 0, 0],
+    "gtladditions:heliophase_leyline_crystallizer": [0, 0, 0, 0, 0, 0],
+    "gtladditions:heliothermal_plasma_fabricator": [0, 0, 0, 0, 0, 0],
+    "gtladditions:inferno_cleft_smelting_vault": [2, 1, 3, 4, 0, 0],
+    "gtladditions:light_hunter_space_station": [1, 0, 3, 0, 0, 0],
+    "gtladditions:lucid_etchdreamer": [2, 1, 3, 4, 1, 0],
+    "gtladditions:macro_atomic_resonant_fragment_stripper": [2, 1, 3, 4, 0, 0],
+    "gtladditions:nebula_reaper": [2, 1, 3, 4, 0, 0],
+    "gtladditions:nexus_satellite_factory_mk1": [2, 1, 3, 4, 1, 0],
+    "gtladditions:nexus_satellite_factory_mk2": [2, 1, 3, 4, 1, 0],
+    "gtladditions:nexus_satellite_factory_mk3": [2, 1, 3, 4, 1, 0],
+    "gtladditions:nexus_satellite_factory_mk4": [2, 1, 3, 4, 1, 0],
+    "gtladditions:planetary_ionisation_convergence_tower": [0, 0, 0, 0, 0, 0],
+    "gtladditions:primordial_evolution_nexus": [2, 1, 3, 4, 0, 0],
+    "gtladditions:quantum_syphon_matrix": [2, 1, 3, 4, 1, 1],
+    "gtladditions:skeleton_shift_rift_engine": [2, 1, 3, 4, 0, 0],
+    "gtladditions:space_elevator_mkii": [1, 0, 3, 0, 1, 0],
+    "gtladditions:space_infinity_integrated_ore_processor": [0, 2, 0, 4, 0, 0],
+    "gtladditions:space_scaling_instrument": [2, 1, 3, 4, 1, 0],
+    "gtladditions:spacetime_stasis_device": [1, 0, 3, 0, 0, 0],
+    "gtladditions:subatomic_transmutatioon_core": [1, 0, 3, 0, 0, 0],
+    "gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module": [2, 1, 3, 4, 0, 0],
+    "gtladditions:supratemporal_boosting_engine": [1, 0, 3, 0, 0, 0],
+    "gtladditions:taixu_turbid_array": [0, 2, 0, 4, 0, 0],
+    "gtladditions:time_space_distorter": [2, 0, 3, 0, 0, 0],
+    "gtladditions:titan_crip_earthbore": [2, 0, 3, 0, 1, 0]
+  };
+
   // core/engine/fastSimplex.ts
   var DEFAULT_PRECISION = 1e-8;
   var DEFAULT_MAX_PIVOTS = 8192;
@@ -3985,41 +4251,76 @@ var GTL = (() => {
   function parallelHatch(limit) {
     for (let i = 5; i < TIER_KEYS.length; i++) if (limit <= 4 ** (i - 2)) return "gtceu:" + TIER_KEYS[i] + "_parallel_hatch";
   }
-  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount) {
+  function hatchRules(m, r) {
+    const row = m?.multi ? structures[m.id] : void 0;
+    const [energyMax, laserMax, e, l, h] = row || [0, 0, 0, 0, 0];
+    const recipeTier = Math.max(getTierForVoltage(r?.eu || 0), Number(r?.data?.euTier || 0));
+    const env = r?.cond?.map((c) => c.tip).join(" ") || "";
+    const clean = env.includes("\u7EDD\u5BF9\u8D85\u51C0") ? 3 : env.includes("\u65E0\u83CC") ? 2 : env.includes("\u8D85\u51C0") ? 1 : 0;
+    const gravity = /无重力|强重力/.test(env);
+    const min = (tier) => tier >= recipeTier ? 1 : 2;
+    const allows = (opt, qty) => {
+      if (opt.category === "maintenance") {
+        const level = opt.id.includes("law_") ? 3 : opt.id.includes("sterile_") ? 2 : opt.id.includes("cleaning_") ? 1 : 0;
+        return pools[h].has(opt.id) && level >= clean && (!gravity || opt.id.includes("gravity_")) && (qty ?? 1) === 1;
+      }
+      const energy = opt.category === "energy";
+      const max = energy ? energyMax : laserMax;
+      const count = qty ?? min(opt.tier);
+      return pools[energy ? e : l].has(opt.id) && count <= max && count >= min(opt.tier) && opt.tier + Number(count >= 2 && !fusion(m)) >= recipeTier;
+    };
+    return { energyMax, laserMax, maintenanceMax: Number(!!h), recipeTier, allows, min, env };
+  }
+  function validParts(catalog, m, cfg, r) {
+    const hc = getHatchCatalog(catalog), rules = hatchRules(m, r);
+    const clear = {};
+    for (const cat of ["energy", "laser", "maintenance"]) {
+      const id = cfg[`${cat}HatchId`], qty = cfg[`${cat}HatchCount`];
+      const opt = id && hc.byId.get(id);
+      if (id && (!opt || opt.category !== cat || !rules.allows(opt, qty))) {
+        clear[`${cat}HatchId`] = null;
+        clear[`${cat}HatchCount`] = 0;
+      }
+    }
+    return clear;
+  }
+  function suggestDefaultHatches(catalog, machine, cfg, liveCoilCount, recipe) {
     if (!machine || !machine.multi) return {};
     const hc = getHatchCatalog(catalog);
     const tier = Math.max(0, Math.min(14, Math.floor(cfg.voltageTier ?? machine.tier ?? 1)));
-    const tk = TIER_KEYS[tier] ?? "iv";
-    const amps = cfg.amps / (cfg.hatchCount ?? 1);
-    const patch = {};
-    if ((cfg.amps ?? 4) >= 256) {
-      const exactLaser = hc.byId.get(`gtceu:${tk}_${cfg.amps}a_laser_target_hatch`) ?? hc.laser.find((h) => !h.wireless && h.tier === tier && h.amps >= (cfg.amps ?? 256)) ?? hc.laser.find((h) => !h.wireless && h.tier === tier) ?? hc.laser[0];
-      if (exactLaser) {
-        patch.laserHatchId = exactLaser.id;
-        patch.laserHatchCount = 1;
-        patch.energyHatchId = null;
-        patch.energyHatchCount = 0;
+    const rules = hatchRules(machine, recipe);
+    const patch = {
+      energyHatchId: null,
+      energyHatchCount: 0,
+      laserHatchId: null,
+      laserHatchCount: 0,
+      maintenanceHatchId: null,
+      maintenanceHatchCount: 0
+    };
+    const useLaser = rules.laserMax > 0 && (!rules.energyMax || cfg.amps >= 256);
+    const max = useLaser ? rules.laserMax : rules.energyMax;
+    const qty = Math.min(max, Math.max(rules.min(tier), cfg.hatchCount ?? 1));
+    const find = (cat, count, amps) => {
+      const rows = hc[cat].filter((o) => o.tier === tier && rules.allows(o, count));
+      return rows.find((o) => o.amps === amps) || rows.find((o) => o.amps >= amps) || rows[0];
+    };
+    const opt = find(useLaser ? "laser" : "energy", qty, cfg.amps / qty);
+    if (opt && useLaser) {
+      patch.laserHatchId = opt.id;
+      patch.laserHatchCount = qty;
+      if (machine.id === "gtceu:qft") {
+        const extra = find("energy", 1, 2);
+        if (extra) {
+          patch.energyHatchId = extra.id;
+          patch.energyHatchCount = 1;
+        }
       }
-    } else {
-      const targetAmps = amps >= 64 ? 64 : amps >= 16 ? 16 : amps >= 4 ? 4 : 2;
-      const candidateId = targetAmps === 64 ? `gtceu:${tk}_substation_input_hatch_64a` : targetAmps === 2 ? `gtceu:${tk}_energy_input_hatch` : `gtceu:${tk}_energy_input_hatch_${targetAmps}a`;
-      const exactEnergy = hc.byId.get(candidateId) ?? hc.energy.find((h) => !h.wireless && h.tier === tier && h.amps === targetAmps) ?? hc.energy.find((h) => !h.wireless && h.tier === tier) ?? hc.energy[0];
-      if (exactEnergy) {
-        patch.energyHatchId = exactEnergy.id;
-        patch.energyHatchCount = Math.max(1, Math.min(2, cfg.hatchCount ?? 1));
-        patch.laserHatchId = null;
-        patch.laserHatchCount = 0;
-      }
+    } else if (opt) {
+      patch.energyHatchId = opt.id;
+      patch.energyHatchCount = qty;
     }
-    const maint = hc.byId.get("gtceu:auto_maintenance_hatch") ?? hc.byId.get("gtceu:maintenance_hatch") ?? hc.maintenance[0];
-    if (machine.id === "gtceu:qft") {
-      if (patch.laserHatchCount) {
-        patch.energyHatchId = "gtceu:" + tk + "_energy_input_hatch";
-        patch.energyHatchCount = 1;
-      }
-      patch.maintenanceHatchId = null;
-      patch.maintenanceHatchCount = 0;
-    } else if (maint) {
+    const maint = hc.maintenance.find((o) => o.id === "gtceu:auto_maintenance_hatch" && rules.allows(o)) ?? hc.maintenance.find((o) => rules.allows(o));
+    if (maint) {
       patch.maintenanceHatchId = maint.id;
       patch.maintenanceHatchCount = 1;
     }
@@ -4175,7 +4476,8 @@ var GTL = (() => {
     16777216,
     67108864
   ];
-  var MAX_VALID_AMPS = 67108864;
+  var MAX_HATCH_AMPS = 67108864;
+  var MAX_VALID_AMPS = 4 * MAX_HATCH_AMPS + 128;
   function formatAmpsBadge(a) {
     if (a >= 1048576 && a % 1048576 === 0) return `${a / 1048576}MA`;
     if (a >= 1024 && a % 1024 === 0) return `${a / 1024}kA`;
@@ -4245,8 +4547,8 @@ var GTL = (() => {
   var turbine = (m) => !!m && /_turbine$/.test(m.id) && m.multi;
   var fixedTier = (m) => !!m && (!m.multi || fusion(m));
   var nativeAmps = (m) => m.ocProfile === "generator" && !m.multi ? (m.tier > 3 ? 16 : 10) - 2 * m.tier : 1;
-  var laser = (m) => !!m.tips?.some((t) => t.includes("\u6FC0\u5149\u4ED3") && !t.includes("\u7981\u6B62"));
-  var multiOnlyLaser = (m) => m.multi && !!m.tips?.some((t) => t.includes("\u53EA\u80FD\u4F7F\u7528\u6FC0\u5149\u4ED3"));
+  var laser = (m) => structures[m.id] ? !!structures[m.id][1] : !!m.tips?.some((t) => t.includes("\u6FC0\u5149\u4ED3") && !t.includes("\u7981\u6B62"));
+  var multiOnlyLaser = (m) => structures[m.id] ? !!structures[m.id][1] && !structures[m.id][0] : m.multi && !!m.tips?.some((t) => t.includes("\u53EA\u80FD\u4F7F\u7528\u6FC0\u5149\u4ED3"));
   var maxParallel = (tier) => Math.max(1, 4 ** (tier - 2));
   var baselinePower = (m) => Number(
     m.tips?.join(" ").match(/基础产能功率：([0-9,]+)/)?.[1].replaceAll(",", "") || 0
@@ -4381,7 +4683,8 @@ var GTL = (() => {
     const id = m.id, profile = m.ocProfile, steam = profile === "steam";
     const coil = GTL_COILS[c.coilIndex] ?? GTL_COILS[0];
     const recipeTier = Math.max(Number(r.data?.euTier ?? rt), profile === "gcym" ? rt : 0);
-    const dual = (supply?.count ?? c.hatchCount ?? 1) > 1;
+    const layout = structures[m.id];
+    const dual = (supply?.count ?? c.hatchCount ?? 1) > 1 && (!layout || (supply ? Math.max(layout[0], layout[1]) : layout[Number(amps >= 256)]) >= 2);
     const mt = m.multi && !fusion(m) ? Math.min(14, tier + Number(dual)) : tier;
     p.chanceBoostTiers = Math.max(0, mt - Math.max(1, recipeTier));
     const required = Number(r.data?.ebf_temp || 0), temp = coil.temperature + 100 * Math.max(0, mt - 2);
@@ -4477,7 +4780,7 @@ var GTL = (() => {
     if (m.multi && m.supportsParallelHatch && c.parallelLimit > maxParallel(14))
       return fail("\u5E76\u884C\u8BBE\u7F6E\u8D85\u8FC7 MAX \u5E76\u884C\u4ED3\u4E0A\u9650");
     if (!m.multi && (amps !== 1 || c.parallelLimit > 1)) return fail("\u5355\u65B9\u5757\u4E0D\u652F\u6301\u5916\u63A5\u5E76\u884C\u4ED3\u6216\u8C03\u6574\u7535\u6D41");
-    if (m.multi && amps >= 256 && !laser(m)) return fail("\u6B64\u673A\u5668\u672A\u6807\u6CE8\u6FC0\u5149\u4ED3\u652F\u6301");
+    if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked) return fail("\u6B64\u673A\u5668\u672A\u6807\u6CE8\u6FC0\u5149\u4ED3\u652F\u6301");
     if (dual && amps < 2) return fail("\u53CC\u4ED3\u603B\u7535\u6D41\u4E0D\u8DB3");
     if (recipeTier > mt) return fail("\u914D\u65B9\u9700\u8981 " + getTierName(recipeTier) + "\uFF0C\u5F53\u524D\u51C6\u5165 " + getTierName(mt));
     if (id === "gtladditions:biological_simulation_laboratory") {
@@ -5712,7 +6015,7 @@ var GTL = (() => {
     }
     const m = machine ? machineRules(machine) : void 0;
     if (!m?.multi) return parts;
-    if (m.supportsParallelHatch && cfg.parallelLimit > 1) {
+    if (m.supportsParallelHatch && structures[m.id]?.[5] && cfg.parallelLimit > 1) {
       const ph = parallelHatch(cfg.parallelLimit);
       if (ph && dataset.catalog.items[ph]) {
         parts.push({ id: ph, category: "parallel", perMachine: 1 });
@@ -5796,10 +6099,11 @@ var GTL = (() => {
       const newCount = Math.max(0, Math.round(st.newCount));
       const machineDelta = Math.max(0, newCount - oldCount);
       const upgraded = isConfigHardwareChanged(st.oldCfg, st.newCfg);
+      const cleanCfg = { ...st.newCfg, ...validParts(dataset.catalog, newM, st.newCfg, dataset.recipesById.get(st.newCfg.recipeId)) };
       if (mRules?.multi && (newCount > 0 || machineDelta > 0)) {
         const missingParts = [];
-        const hasPowerHatch = st.newCfg.energyHatchId && (st.newCfg.energyHatchCount ?? 0) > 0 || st.newCfg.laserHatchId && (st.newCfg.laserHatchCount ?? 0) > 0;
-        if (!hasPowerHatch) missingParts.push("\u80FD\u6E90\u4ED3/\u6FC0\u5149\u4ED3");
+        const hasPowerHatch = cleanCfg.energyHatchId && (cleanCfg.energyHatchCount ?? 0) > 0 || cleanCfg.laserHatchId && (cleanCfg.laserHatchCount ?? 0) > 0;
+        if (!hasPowerHatch && (structures[mRules.id]?.[0] || structures[mRules.id]?.[1])) missingParts.push("\u9002\u914D\u7684\u4F9B\u7535\u4ED3");
         if (mRules.supportsCoil && !(st.newCfg.coilCount && st.newCfg.coilCount > 0)) {
           missingParts.push("\u5355\u673A\u7EBF\u5708\u5757\u6570\uFF08\u5DF2\u6309\u63A8\u8350\u7ED3\u6784\u6570\u6838\u7B97\u6216\u53EF\u4E00\u952E\u914D\u4ED3\uFF09");
         }
@@ -5808,7 +6112,7 @@ var GTL = (() => {
         }
       }
       const oldSpecs = oldCount > 0 ? getMachinePartsSpec(st.oldCfg, oldM, dataset) : [];
-      const newSpecs = newCount > 0 ? getMachinePartsSpec(st.newCfg, newM, dataset) : [];
+      const newSpecs = newCount > 0 ? getMachinePartsSpec(cleanCfg, newM, dataset) : [];
       for (const sp of newSpecs) {
         const qty = newCount * sp.perMachine;
         pushEntry(fullMap, sp.category, sp.id, qty, {
@@ -6074,24 +6378,25 @@ var GTL = (() => {
     const curPhys = computeMachinePhysics(recipe, m, cfg);
     if (!curPhys.valid) return results;
     const hc = getHatchCatalog(dataset.catalog);
+    const allowed = hatchRules(m, recipe);
     const curTier = cfg.voltageTier;
     if (curTier <= maxTier) {
       const curCount = Math.max(1, Math.min(2, cfg.hatchCount ?? cfg.energyHatchCount ?? 1));
       const ampCandidates = m.multi ? [16, 64, ...laser(m) ? [256, 1024, 4096] : []] : [];
       for (const perHatchAmps of ampCandidates) {
         const isLaser = perHatchAmps >= 256;
-        const qty = isLaser ? 1 : curCount;
+        const qty = isLaser ? Math.min(curCount, allowed.laserMax) : curCount;
         const totalAmps = perHatchAmps * qty;
         if (totalAmps <= cfg.amps) continue;
-        const hatchOpt = isLaser ? hc.laser.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps) : hc.energy.find((h) => !h.wireless && h.tier === curTier && h.amps === perHatchAmps);
+        const hatchOpt = (isLaser ? hc.laser : hc.energy).find((h) => h.tier === curTier && h.amps === perHatchAmps && allowed.allows(h, qty));
         if (!hatchOpt) continue;
         const patch = isLaser ? {
           voltageTier: curTier,
           amps: totalAmps,
-          hatchCount: 1,
+          hatchCount: qty,
           laserHatchId: hatchOpt.id,
-          laserHatchCount: 1,
-          laserLinked: { id: hatchOpt.id, count: 1 },
+          laserHatchCount: qty,
+          laserLinked: { id: hatchOpt.id, count: qty },
           energyHatchId: m.id === "gtceu:qft" ? cfg.energyHatchId : null,
           energyHatchCount: m.id === "gtceu:qft" ? cfg.energyHatchCount ?? 1 : 0,
           energyLinked: m.id === "gtceu:qft" ? cfg.energyLinked : null
@@ -6126,7 +6431,8 @@ var GTL = (() => {
         energyLinked: null,
         laserLinked: null
       };
-      const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext);
+      const suggested = suggestDefaultHatches(dataset.catalog, m, baseNext, void 0, recipe);
+      if (!suggested.laserHatchId && !suggested.energyHatchId) continue;
       const patch = {
         voltageTier: nextTier,
         amps: cfg.amps,
@@ -7837,7 +8143,7 @@ var GTL = (() => {
           d.subtickEnabled = true;
         }
         check(
-          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && (d.plannedCount == null || rate(d.plannedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, 2) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, 1) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
+          int(d.voltageTier, 0, 14) && int(d.coilIndex, 0, GTL_COILS.length - 1) && int(d.coilCount ?? 0, 0, 65536) && int(d.amps, 1, MAX_VALID_AMPS) && int(d.availableCrafts ?? 0, 0, 2147483647) && int(d.parallelLimit, 1, 2147483647) && (d.pinnedCount == null || rate(d.pinnedCount)) && (d.builtCount == null || rate(d.builtCount)) && (d.plannedCount == null || rate(d.plannedCount)) && int(d.hatchCount ?? 1, 1, 2) && (d.energyHatchId == null || typeof d.energyHatchId === "string") && int(d.energyHatchCount ?? 0, 0, Math.max(2, structures[m.id]?.[0] || 0)) && (d.laserHatchId == null || typeof d.laserHatchId === "string") && int(d.laserHatchCount ?? 0, 0, Math.max(1, structures[m.id]?.[1] || 0)) && (d.maintenanceHatchId == null || typeof d.maintenanceHatchId === "string") && int(d.maintenanceHatchCount ?? 0, 0, 1) && int(d.fusionHatches ?? 16, 1, 16) && int(d.labUpgrade ?? 0, 0, 3) && (d.pcbSwarm == null || ["gold", "vibranium"].includes(d.pcbSwarm)) && int(d.swarmCount ?? 1, 1, 64) && int(d.availableCwu ?? 1, 1) && int(d.steamOC ?? -1, -1, 4) && int(d.elevatorTier ?? 8, 8, 14) && int(d.moduleTier ?? 1, 1, 7) && int(d.robotCount ?? 0, 0, 64) && int(d.batchSize ?? 1, 1) && int(d.minimumTicks ?? 20, 10, 200) && int(d.extraThreads ?? 0, 0, 2147483519) && int(d.astralArrays ?? 0, 0, 185) && int(d.astralArrayCount ?? 0, 0, 42432) && [d.heatCapacitor, d.oxygenBoost, d.allowEstimate].every(
             (v) => v == null || typeof v === "boolean"
           ) && int(d.rotorPower ?? 1, 1) && int(d.rotorEfficiency ?? 1, 1),
           "\u673A\u5668\u53C2\u6570\u4E0D\u5408\u6CD5"
@@ -7845,14 +8151,14 @@ var GTL = (() => {
         for (const cat of ["energy", "laser"]) {
           const src = cat === "energy" ? d.energyLinked : d.laserLinked;
           if (src != null)
-            check(!fixedTier(m) && int(src.count, 1, cat === "energy" ? 2 : 1) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
+            check(!fixedTier(m) && int(src.count, 1, Math.max(cat === "energy" ? 2 : 1, structures[m.id]?.[cat === "energy" ? 0 : 1] || 0)) && getHatchCatalog(ds.catalog).byId.get(src.id)?.category === cat, "\u540C\u6B65\u4ED3\u5BA4\u65E0\u6548");
         }
         const supply = linkedPower(d);
         if (supply) check(d.amps === supply.amps && d.voltageTier === supply.tier && d.hatchCount === supply.count, "\u540C\u6B65\u4F9B\u7535\u53C2\u6570\u4E0D\u5339\u914D");
         if (d.installedBaseline != null) {
           const ib = d.installedBaseline;
           check(
-            typeof ib === "object" && text(ib.machineId) && int(ib.voltageTier, 0, 14) && int(ib.amps, 1, MAX_VALID_AMPS) && int(ib.parallelLimit, 1, 2147483647) && int(ib.coilIndex, 0, GTL_COILS.length - 1) && int(ib.coilCount ?? 0, 0, 65536) && (ib.energyHatchId == null || typeof ib.energyHatchId === "string") && int(ib.energyHatchCount ?? 0, 0, 2) && (ib.laserHatchId == null || typeof ib.laserHatchId === "string") && int(ib.laserHatchCount ?? 0, 0, 1) && (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === "string") && int(ib.maintenanceHatchCount ?? 0, 0, 1),
+            typeof ib === "object" && text(ib.machineId) && int(ib.voltageTier, 0, 14) && int(ib.amps, 1, MAX_VALID_AMPS) && int(ib.parallelLimit, 1, 2147483647) && int(ib.coilIndex, 0, GTL_COILS.length - 1) && int(ib.coilCount ?? 0, 0, 65536) && (ib.energyHatchId == null || typeof ib.energyHatchId === "string") && int(ib.energyHatchCount ?? 0, 0, 32) && (ib.laserHatchId == null || typeof ib.laserHatchId === "string") && int(ib.laserHatchCount ?? 0, 0, 32) && (ib.maintenanceHatchId == null || typeof ib.maintenanceHatchId === "string") && int(ib.maintenanceHatchCount ?? 0, 0, 1),
             "\u5DF2\u88C5\u57FA\u7EBF\u914D\u7F6E\u4E0D\u5408\u6CD5"
           );
         }
@@ -8132,7 +8438,7 @@ var GTL = (() => {
       if (consumeEu <= 0) return baseList;
       const poweredList = baseList.filter((m) => {
         if (fixedTier(m) || !m.multi) return true;
-        const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
+        const maxAmps = laser(m) ? MAX_HATCH_AMPS : 64;
         return consumeEu <= maxV * maxAmps;
       });
       return poweredList.length > 0 ? poweredList : baseList;
@@ -8464,7 +8770,7 @@ var GTL = (() => {
         if (!classic) {
           cfg.hatchCount = count;
           cfg.amps = amps * count;
-          Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg));
+          Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg, void 0, r));
           if (cfg.energyHatchId) cfg.energyLinked = { id: cfg.energyHatchId, count: cfg.energyHatchCount };
           if (cfg.laserHatchId) cfg.laserLinked = { id: cfg.laserHatchId, count: cfg.laserHatchCount };
           const supply = linkedPower(cfg);
@@ -9115,6 +9421,7 @@ var GTL = (() => {
                 maintenanceHatchId: cfg2.maintenanceHatchId,
                 maintenanceHatchCount: cfg2.maintenanceHatchCount,
                 coilCount: cfg2.coilCount,
+                ...patch.machineId ? validParts(ds.catalog, ds.machinesById.get(patch.machineId), cfg2, r) : {},
                 ...patch.amps != null || patch.voltageTier != null || patch.hatchCount != null ? { energyLinked: null, laserLinked: null } : {},
                 ...patch
               }
@@ -9511,7 +9818,16 @@ var GTL = (() => {
       }
       const r = resolveInputs(ds.recipesById.get(d.recipeId), d), m = ds.machinesById.get(d.machineId);
       info.name = d.customLabel || m?.n || d.machineId;
-      info.parallel = !!m?.supportsParallelHatch;
+      const rules = hatchRules(m, r);
+      const hc = getHatchCatalog(ds.catalog);
+      info.parallel = !!m?.supportsParallelHatch && !!structures[m.id]?.[5];
+      info.recipeTier = rules.recipeTier;
+      info.energyMax = rules.energyMax && hc.energy.some((h) => rules.allows(h)) ? rules.energyMax : 0;
+      info.laserMax = rules.laserMax && hc.laser.some((h) => rules.allows(h)) ? rules.laserMax : 0;
+      info.maintenanceMax = rules.maintenanceMax && hc.maintenance.some((h) => rules.allows(h)) ? 1 : 0;
+      info.environment = rules.env;
+      const invalid = validParts(ds.catalog, m, d, r);
+      info.invalidHatches = Object.keys(invalid).length > 0;
       info.energySync = !!d.energyLinked && d.energyLinked.id === d.energyHatchId && d.energyLinked.count === d.energyHatchCount;
       info.laserSync = !!d.laserLinked && d.laserLinked.id === d.laserHatchId && d.laserLinked.count === d.laserHatchCount;
       info.fixed = fixedTier(m);
@@ -9548,7 +9864,7 @@ var GTL = (() => {
       }
       if (d.maintenanceHatchId) info.maintenanceHatchName = ds.getResourceName("item", d.maintenanceHatchId);
       info.recipeTypeName = ds.getRecipeTypeName(r.t);
-      if (m?.supportsParallelHatch && d.parallelLimit > 1) {
+      if (info.parallel && d.parallelLimit > 1) {
         const phId = parallelHatch(d.parallelLimit);
         if (phId && ds.catalog.items[phId]) {
           info.parallelHatchId = phId;
@@ -9574,11 +9890,11 @@ var GTL = (() => {
         bom[label] = (bom[label] || 0) + z.ceilMachineCount;
         addBomItem("machine", d.machineId, z.ceilMachineCount);
         if (m?.multi) {
-          const ph = m.supportsParallelHatch && d.parallelLimit > 1 ? parallelHatch(d.parallelLimit) : null;
+          const ph = info.parallel && d.parallelLimit > 1 ? parallelHatch(d.parallelLimit) : null;
           if (ph && ds.catalog.items[ph]) addBomItem("parallel", ph, z.ceilMachineCount);
-          if (d.energyHatchId && (d.energyHatchCount ?? 0) > 0) addBomItem("energy", d.energyHatchId, z.ceilMachineCount * d.energyHatchCount);
-          if (d.laserHatchId && (d.laserHatchCount ?? 0) > 0) addBomItem("laser", d.laserHatchId, z.ceilMachineCount * d.laserHatchCount);
-          if (d.maintenanceHatchId && (d.maintenanceHatchCount ?? 0) > 0) addBomItem("maintenance", d.maintenanceHatchId, z.ceilMachineCount * d.maintenanceHatchCount);
+          if (invalid.energyHatchId !== null && d.energyHatchId && (d.energyHatchCount ?? 0) > 0) addBomItem("energy", d.energyHatchId, z.ceilMachineCount * d.energyHatchCount);
+          if (invalid.laserHatchId !== null && d.laserHatchId && (d.laserHatchCount ?? 0) > 0) addBomItem("laser", d.laserHatchId, z.ceilMachineCount * d.laserHatchCount);
+          if (invalid.maintenanceHatchId !== null && d.maintenanceHatchId && (d.maintenanceHatchCount ?? 0) > 0) addBomItem("maintenance", d.maintenanceHatchId, z.ceilMachineCount * d.maintenanceHatchCount);
           if (m.supportsCoil && (d.coilCount ?? 0) > 0 && coilObj) addBomItem("coil", coilObj.itemId, z.ceilMachineCount * d.coilCount);
         }
       }
@@ -9681,7 +9997,10 @@ var GTL = (() => {
       const cat = a[0], tierFilter = a[1];
       const hc = getHatchCatalog(ds.catalog);
       const list = cat === "energy" ? hc.energy : cat === "laser" ? hc.laser : hc.maintenance;
-      const filtered = typeof tierFilter === "number" && cat !== "maintenance" ? list.filter((h) => h.tier === tierFilter) : list;
+      const node = a[2] && p.nodes.find((n) => n.id === a[2]);
+      if (a[2] && !node) throw Error("\u8282\u70B9\u5DF2\u79FB\u9664");
+      const rules = node && hatchRules(ds.machinesById.get(node.data.machineId), ds.recipesById.get(node.data.recipeId));
+      const filtered = list.filter((h) => (!rules || rules.allows(h)) && (typeof tierFilter !== "number" || cat === "maintenance" || h.tier === tierFilter));
       return { rows: filtered.map((h) => ({ ...h, eut: cat === "maintenance" ? 0 : (VOLTAGE_TIERS[h.tier]?.voltage ?? 0) * h.amps })) };
     }
     if (op === "coils") {
@@ -9726,19 +10045,11 @@ var GTL = (() => {
       const node = p.nodes.find((n) => n.id === nodeId);
       if (!node || node.data.nodeType !== "machine") throw Error("\u65E0\u6548\u7684\u673A\u5668\u8282\u70B9");
       const m = ds.machinesById.get(node.data.machineId);
-      const patch = {};
-      if (cat === "energy") {
-        patch.energyHatchId = count > 0 ? hatchId : null;
-        patch.energyHatchCount = Math.max(0, Math.min(2, Number(count) || 0));
-      } else if (cat === "laser") {
-        patch.laserHatchId = count > 0 ? hatchId : null;
-        patch.laserHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
-      } else if (cat === "maintenance") {
-        patch.maintenanceHatchId = count > 0 ? hatchId : null;
-        patch.maintenanceHatchCount = Math.max(0, Math.min(1, Number(count) || 0));
-      } else throw Error("\u672A\u77E5\u4ED3\u5BA4\u7C7B\u578B");
-      if (!Number.isInteger(count) || count < 0 || count > (cat === "energy" ? 2 : 1)) throw Error("\u65E0\u6548\u4ED3\u5BA4\u6570\u91CF");
-      if (count > 0 && getHatchCatalog(ds.catalog).byId.get(hatchId)?.category !== cat) throw Error("\u4ED3\u5BA4\u578B\u53F7\u4E0D\u5339\u914D");
+      if (!["energy", "laser", "maintenance"].includes(cat)) throw Error("\u672A\u77E5\u4ED3\u5BA4\u7C7B\u578B");
+      const rules = hatchRules(m, ds.recipesById.get(node.data.recipeId));
+      const opt = getHatchCatalog(ds.catalog).byId.get(hatchId);
+      if (!Number.isInteger(count) || count < 0 || count > 0 && (!opt || opt.category !== cat || !rules.allows(opt, count))) throw Error("\u4ED3\u5BA4\u578B\u53F7\u3001\u6570\u91CF\u6216\u7535\u538B\u4E0D\u7B26\u5408\u7ED3\u6784\u548C\u914D\u65B9\u8981\u6C42");
+      const patch = { [cat + "HatchId"]: count ? hatchId : null, [cat + "HatchCount"]: count };
       if ((cat === "energy" || cat === "laser") && !fixedTier(m)) {
         const d = node.data;
         const key2 = cat + "Linked";
@@ -9770,8 +10081,12 @@ var GTL = (() => {
           if (cnt > 0) patches.set(n.id, { coilCount: cnt });
           continue;
         }
-        const patch = suggestDefaultHatches(ds.catalog, m, n.data, liveCnt);
-        if (n.data.energyLinked || n.data.laserLinked) {
+        const patch = suggestDefaultHatches(ds.catalog, m, n.data, liveCnt, ds.recipesById.get(n.data.recipeId));
+        const invalid = validParts(ds.catalog, m, n.data, ds.recipesById.get(n.data.recipeId));
+        if (invalid.energyHatchId === null || invalid.laserHatchId === null) {
+          patch.energyLinked = null;
+          patch.laserLinked = null;
+        } else if (n.data.energyLinked || n.data.laserLinked) {
           for (const k of ["energyHatchId", "energyHatchCount", "laserHatchId", "laserHatchCount"]) delete patch[k];
         }
         if (Object.keys(patch).length) patches.set(n.id, patch);

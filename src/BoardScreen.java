@@ -155,7 +155,9 @@ public final class BoardScreen extends Screen {
     String configNodeId=null,reopenConfigNodeId=null,activeDropdown=null,dropdownTitle="";
     final List<DropdownItem> dropdownItems=new ArrayList<>();
     int dropdownScroll=0,ddX,ddY,ddW,ddH,ddEnergyCount=1,ddCoilRecCount=16,savedConfigScroll=0;
-    boolean ddFilterTier=true,ddSyncPower=true;
+    boolean ddSyncPower=true;
+    int ddTier=-1,ddMin=1;
+    final List<Integer> ddTiers=new ArrayList<>();
     static JsonObject o(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonObject b?b:new JsonObject();}
     static JsonArray arr(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonArray b?b:new JsonArray();}
     static String s(JsonObject a,String k){return a!=null&&a.get(k) instanceof JsonPrimitive b?b.getAsString():"";}
@@ -626,27 +628,11 @@ public final class BoardScreen extends Screen {
         }
     }
     void drawArrow(int x,int y,int dxDir,int c){
-        int s=dxDir>=0?1:-1;
-        fill(x-s*3,y-2,x-s*2,y+3,c);
-        fill(x-s*2,y-1,x-s,y+2,c);
-        fill(x-s,y,x+1,y+1,c);
-    }
-    static float[] computeReverseRoute(Box a,Box b,float x1,float y1,float x2,float y2,int slot){
-        float stub=12f+(slot%4)*5f;
-        float ex=x1+stub,eu=x2-stub;
-        float lane;
-        if(b.y+b.height+24<=a.y){
-            float gap=a.y-(b.y+b.height);
-            lane=gap>=22?b.y+b.height+8f+Math.min(gap-16f,(slot%4)*4f):Math.min(a.y,b.y)-12f-(slot%6)*5f;
-        }else if(a.y+a.height+24<=b.y){
-            float gap=b.y-(a.y+a.height);
-            lane=gap>=22?a.y+a.height+8f+Math.min(gap-16f,(slot%4)*4f):Math.max(a.y+a.height,b.y+b.height)+12f+(slot%6)*5f;
-        }else if((slot&1)==1&&y1<a.y+a.height*.45f&&y2<b.y+b.height*.45f){
-            lane=Math.min(a.y,b.y)-12f-(slot%6)*5f;
-        }else{
-            lane=Math.max(a.y+a.height,b.y+b.height)+12f+(slot%8)*5f;
+        int sign=dxDir>=0?1:-1;
+        for(int d=0;d<5;d++){
+            int h=(d+1)/2;
+            fill(x-sign*d,y-h,x-sign*d+1,y+h+1,c);
         }
-        return new float[]{x1,y1,ex,y1,ex,lane,eu,lane,eu,y2,x2,y2};
     }
     void rebuildWires(){
         wires.clear();
@@ -660,7 +646,8 @@ public final class BoardScreen extends Screen {
             }
         }
         JsonObject solvedEdges=o(solve,"edges");
-        int revIndex=0;
+        var router=new WireRouter(boxes.values().stream().map(b->
+            new WireRouter.Rect(b.x,b.y,b.x+b.width,b.y+b.height)).toList());
         for(var entry:arr(plan,"edges")){
             JsonObject e=entry.getAsJsonObject(),d=o(e,"data");
             String src=s(e,"source"),tgt=s(e,"target");
@@ -670,13 +657,8 @@ public final class BoardScreen extends Screen {
             JsonObject res=o(solvedEdges,id);
             double flow=num(res,"flowPerSec");
             boolean cycle=yes(d,"isCycle"),bottleneck=yes(res,"isBottleneck");
-            if(x2<x1+8f){
-                int slot=Math.abs(k.hashCode()^revIndex++);
-                float[] pts=computeReverseRoute(a,b,x1,y1,x2,y2,slot);
-                wires.insertPolyline(id,k,src,tgt,flow,cycle,bottleneck,pts);
-            }else{
-                wires.insertBezier(id,k,src,tgt,flow,cycle,bottleneck,x1,y1,x2,y2,1f,-1f);
-            }
+            float[] pts=router.route((int)x1,(int)y1,(int)x2,(int)y2,k);
+            wires.insertPolyline(id,k,src,tgt,flow,cycle,bottleneck,pts);
         }
         wiresDirty=false;
         adjacencyDirty=true;
@@ -710,9 +692,10 @@ public final class BoardScreen extends Screen {
         if(wire.polyline()){
             float[] pts=wire.pts();
             for(int i=0;i+3<pts.length;i+=2){
+                if(!Float.isFinite(pts[i]+pts[i+2]))continue;
                 int ax=sx(pts[i]),ay=sy(pts[i+1]),bx=sx(pts[i+2]),by=sy(pts[i+3]);
                 if(Math.max(ax,bx)<l-20||Math.min(ax,bx)>w+20||Math.max(ay,by)<TOP-20||Math.min(ay,by)>bottom()+20)continue;
-                if(i==4&&wire.cycle()){
+                if(ay==by&&Math.abs(ax-bx)>32&&wire.cycle()){
                     int lo=Math.max(l-12,Math.min(ax,bx)),hi=Math.min(w+12,Math.max(ax,bx));
                     int half=thickness/2;
                     for(int ix=lo;ix<hi;ix+=9)fill(ix,ay-half,Math.min(hi,ix+6),ay+thickness-half,c);
@@ -737,10 +720,15 @@ public final class BoardScreen extends Screen {
         int mid,ly;
         if(wire.polyline()){
             float[] pts=wire.pts();
-            int x1=sx(pts[4]),x2=sx(pts[6]);
-            if(!emphasized&&Math.abs(x1-x2)<48)return;
-            mid=(x1+x2-tw)/2;
-            ly=sy(pts[5]);
+            int best=-1,span=0;
+            for(int i=0;i+3<pts.length;i+=2){
+                if(pts[i+1]!=pts[i+3])continue;
+                int length=Math.abs(sx(pts[i])-sx(pts[i+2]));
+                if(length>span){best=i;span=length;}
+            }
+            if(best<0||(!emphasized&&span<tw+14))return;
+            mid=(sx(pts[best])+sx(pts[best+2])-tw)/2;
+            ly=sy(pts[best+1]);
         }else{
             int x=sx(wire.x1()),y=sy(wire.y1()),u=sx(wire.x2()),v=sy(wire.y2());
             if(!emphasized&&Math.abs(u-x)<56)return;
@@ -767,7 +755,7 @@ public final class BoardScreen extends Screen {
         for(int i=(int)(px%gap);i<w;i+=gap)for(int j=(int)(py%gap);j<bottom();j+=gap)fill(i,j,i+1,j+1,0xff243949);
         var pose=g.m_280168_();
         g.m_280588_((int)viewport.toRawX(l),(int)viewport.toRawY(TOP),(int)viewport.toRawX(w),(int)viewport.toRawY(bottom()));
-        if(wiresDirty)rebuildWires();
+        if(wiresDirty && (drag==null||wires.allWires().size()<=60))rebuildWires();
         if(adjacencyDirty)refreshAdjacency();
 
         boolean hasSelection=!selected.isEmpty();
@@ -796,6 +784,7 @@ public final class BoardScreen extends Screen {
 
         for(var wire:wires.allWires()){
             if(!isWireVisible(wire))continue;
+            if(drag!=null && wiresDirty)continue;
             boolean isHovered=hoverWireObj!=null&&hoverWireObj.edge().equals(wire.edge());
             boolean isSelEdge=hasSelection&&(selected.contains(wire.source())||selected.contains(wire.target()));
             boolean isMatEdge=!activeMat.isEmpty()&&activeMat.equals(wire.key());
@@ -809,8 +798,10 @@ public final class BoardScreen extends Screen {
             if(anyFocus)drawColor=blendBg(baseColor,isZero?.13f:.24f);
             else if(isZero&&zeroFlowMode==1)drawColor=blendBg(baseColor,.20f);
             else drawColor=baseColor;
-            drawWire(wire,drawColor,1,false,l);
-            if(zoom>.72&&!anyFocus&&(!isZero||zeroFlowMode==0))labeledBg.add(wire);
+            boolean dense=wires.allWires().size()>60;
+            if(dense&&!anyFocus&&!isZero)drawColor=blendBg(baseColor,.55f);
+            drawWire(wire,drawColor,1,!anyFocus&&!isZero&&zoom>.58,l);
+            if(!dense&&zoom>.72&&!anyFocus&&(!isZero||zeroFlowMode==0))labeledBg.add(wire);
         }
         for(var wire:labeledBg)drawWireLabel(wire,color(wire.key()),false);
 
@@ -834,7 +825,11 @@ public final class BoardScreen extends Screen {
             pose.m_85836_();pose.m_85837_(x,y,0);pose.m_85841_((float)zoom,(float)zoom,1);
             drawBox(b,x,y,a,height,activeMat,anyFocus);pose.m_85849_();
         }
-        if(link!=null)curve(link.x+link.w,link.y+link.h/2,mx,my,color(link.key),false,2);
+        if(link!=null){
+            int ax=link.x+link.w,ay=link.y+link.h/2,bend=(ax+mx)/2,c=color(link.key);
+            segment(ax,ay,bend,ay,c,2);segment(bend,ay,bend,my,c,2);segment(bend,my,mx,my,c,2);
+            drawArrow(mx,my,mx>=bend?1:-1,c);
+        }
         if(boxes.isEmpty()){
             int x=(w+l)/2,y=(bottom()+TOP)/2;
             String line=state==null?(pending>0?"正在建立 GTL 配方索引…":"加载失败，请查看底部信息"):"按 F 搜索物品，或在 JEI 配方页点击加入规划";
@@ -1422,30 +1417,30 @@ public final class BoardScreen extends Screen {
             int ec=(int)num(d,"energyHatchCount");
             boolean hasE=ec>0&&!s(d,"energyHatchId").isEmpty();
             double eRate=num(info,"energyHatchEUt")*ec;
-            cards.add(new ConfigCard("energy","能源仓 (0~2)",hasE?s(d,"energyHatchId"):"power",GOLD,
+            if(num(info,"energyMax")>0)cards.add(new ConfigCard("energy","能源仓 (0~"+(int)num(info,"energyMax")+")",hasE?s(d,"energyHatchId"):"power",GOLD,
                 hasE?s(info,"energyHatchName"):"未配置能源仓",
                 hasE?(s(info,"energyHatchTierName")+" · "+fmt(num(info,"energyHatchAmps"))+"A ×"+ec+(yes(info,"energySync")?" · 同步":" · 仅清单")):"点击下方下拉栏选择能源仓型号",
                 hasE?("输入速率 "+formatEuRate(eRate)):"计入建造清单与 AE2 下单",
                 hasE?("×"+ec+" ▾"):"未配 ▾",
                 "点击展开下拉栏更换能源仓，显示方块图标、电压等级与输入能源速率",
-                ()->{ddEnergyCount=Math.max(1,ec);ddSyncPower=hasE?yes(info,"energySync"):true;ddFilterTier=true;openHatchDropdown(b,"energy");}));
+                ()->{ddEnergyCount=Math.max(1,ec);ddSyncPower=hasE?yes(info,"energySync"):true;ddTier=-1;openHatchDropdown(b,"energy");}));
 
             // 3. Laser target hatch card
             int lc=(int)num(d,"laserHatchCount");
             boolean hasL=lc>0&&!s(d,"laserHatchId").isEmpty();
             double lRate=num(info,"laserHatchEUt")*lc;
-            cards.add(new ConfigCard("laser","激光靶仓 (0~1)",hasL?s(d,"laserHatchId"):"power",BLUE,
+            if(num(info,"laserMax")>0)cards.add(new ConfigCard("laser","激光靶仓 (0~"+(int)num(info,"laserMax")+")",hasL?s(d,"laserHatchId"):"power",BLUE,
                 hasL?s(info,"laserHatchName"):"未配置激光靶仓",
-                hasL?(s(info,"laserHatchTierName")+" · "+fmt(num(info,"laserHatchAmps"))+"A"+(yes(info,"laserSync")?" · 同步":" · 仅清单")):(yes(info,"supportsLaser")?"该机型支持激光靶仓":"该机型通常使用常规能源仓"),
+                hasL?(s(info,"laserHatchTierName")+" · "+fmt(num(info,"laserHatchAmps"))+"A ×"+lc+(yes(info,"laserSync")?" · 同步":" · 仅清单")):(yes(info,"supportsLaser")?"该机型支持激光靶仓":"该机型通常使用常规能源仓"),
                 hasL?("输入速率 "+formatEuRate(lRate)):"点击下拉栏按电压筛选并配置",
-                hasL?"×1 ▾":"未配 ▾",
+                hasL?"×"+lc+" ▾":"未配 ▾",
                 "点击展开下拉栏更换激光靶仓，显示电压等级与输入功率",
-                ()->{ddSyncPower=hasL?yes(info,"laserSync"):true;ddFilterTier=true;openHatchDropdown(b,"laser");}));
+                ()->{ddEnergyCount=Math.max(1,lc);ddSyncPower=hasL?yes(info,"laserSync"):true;ddTier=-1;openHatchDropdown(b,"laser");}));
 
             // 4. Maintenance hatch card
             int mc=(int)num(d,"maintenanceHatchCount");
             boolean hasM=mc>0&&!s(d,"maintenanceHatchId").isEmpty();
-            cards.add(new ConfigCard("maintenance","维护仓 (0~1)",hasM?s(d,"maintenanceHatchId"):"gtceu:auto_maintenance_hatch",TEAL,
+            if(num(info,"maintenanceMax")>0)cards.add(new ConfigCard("maintenance","维护仓 (0~"+(int)num(info,"maintenanceMax")+")",hasM?s(d,"maintenanceHatchId"):"gtceu:auto_maintenance_hatch",TEAL,
                 hasM?s(info,"maintenanceHatchName"):"未配置维护仓",
                 hasM?"已配置 ×1 · 计入清单与 AE2 下单":"点击下拉栏选择自动/无菌/洁净维护仓",
                 "最多安装 1 个维护仓",
@@ -1538,7 +1533,10 @@ public final class BoardScreen extends Screen {
             ?("理论 "+fmt(num(z,"machineCount"))+"台 · 利用 "+formatPercent(num(z,"utilization"))+" · "+parallelLabel(ph)+" · "+fmt(num(ph,"actualDuration"))+"t · "+formatEuRate(num(ph,"actualEUt")))
             :s(ph,"error");
         text(cut(statLine,a-240),x+52,top+17,valid?MUTED:RED);
-        text(cut(s(d,"recipeId"),a-240),x+52,top+28,0xff6d8ea3);
+        boolean stale=yes(info,"invalidHatches");
+        String env=s(info,"environment");
+        text(cut(stale?"旧仓室不兼容，已从清单排除。点一键配仓修正":env.isEmpty()?s(d,"recipeId"):env,a-240),
+            x+52,top+28,stale?RED:env.isEmpty()?0xff6d8ea3:GOLD);
 
         // Top-right quick action buttons
         int bx=x+a-12;
@@ -1623,22 +1621,36 @@ public final class BoardScreen extends Screen {
         if("energy".equals(activeDropdown)||"laser".equals(activeDropdown)){
             String cat=activeDropdown;
             int tx=ddX+8;
-            if("energy".equals(cat)){
-                for(int q:new int[]{1,2}){
-                    boolean act=ddEnergyCount==q;
-                    button("数量 ×"+q,tx,top,44,"选择能源仓安装数量",()->{ddEnergyCount=q;openHatchDropdown(boxNode,cat);},act?GOLD:0,act?0xff402f12:0,act?GOLD:0);
-                    tx+=47;
-                }
+            int max=(int)num(boxNode.info,cat+"Max");
+            if(max>2){
+                button("−",tx,top,18,"减少数量",()->{ddEnergyCount=Math.max(ddMin,ddEnergyCount-1);openHatchDropdown(boxNode,cat);});
+                text("×"+ddEnergyCount+"/"+max,tx+22,top+4,GOLD);
+                button("+",tx+66,top,18,"增加数量",()->{ddEnergyCount=Math.min(max,ddEnergyCount+1);openHatchDropdown(boxNode,cat);});
+                tx+=90;
+            }else for(int count=ddMin;count<=max;count++){
+                int q=count;
+                boolean act=ddEnergyCount==q;
+                button("数量 ×"+q,tx,top,44,ddMin==2?"此档须双仓升压":"选择安装数量",()->{ddEnergyCount=q;openHatchDropdown(boxNode,cat);},act?GOLD:0,act?0xff402f12:0,act?GOLD:0);
+                tx+=47;
             }
             button(ddSyncPower?"✓ 同步供电":"○ 仅清单",tx,top,64,"切换是否把所选仓室同步到电压/安培计算",()->{ddSyncPower=!ddSyncPower;openHatchDropdown(boxNode,cat);},ddSyncPower?TEAL:0,ddSyncPower?0xff123c3e:0,ddSyncPower?TEAL:0);
             tx+=67;
-            String tStr=tier((int)num(boxNode.d,"voltageTier"));
-            button(ddFilterTier?"仅 "+tStr:"全部档位",tx,top,58,"切换按当前电压筛选或显示全部档位",()->{ddFilterTier=!ddFilterTier;openHatchDropdown(boxNode,cat);},GOLD,0xff302514,GOLD);
-            tx+=61;
+            if(ddMin==2)text("双仓升压",tx+2,top+4,GOLD);
             if((int)num(boxNode.d,cat+"HatchCount")>0){
                 button("清除(0)",ddX+ddW-54,top,46,"移除此仓室配置",()->actionKeepConfig("setHatch",boxNode.id,cat,null,0,false),RED,0xff3d181e,RED);
             }
             top+=21;
+            int cols=Math.max(1,(ddW-16)/32);
+            int cell=(ddW-16)/cols;
+            for(int i=0;i<ddTiers.size();i++){
+                int t=ddTiers.get(i);
+                boolean act=ddTier==t;
+                button(tier(t),ddX+8+(i%cols)*cell,top+(i/cols)*19,cell-2,
+                    "显示 "+tier(t)+" 的所有可用仓室",()->{ddTier=t;ddEnergyCount=1;openHatchDropdown(boxNode,cat);},
+                    act?TEAL:0,act?0xff144448:0,act?TEAL:0);
+            }
+            top+=19*((ddTiers.size()+cols-1)/cols);
+
         }else if("maintenance".equals(activeDropdown)){
             if((int)num(boxNode.d,"maintenanceHatchCount")>0){
                 button("清除维护仓 (设为 0)",ddX+8,top,110,"从清单移除维护仓",()->actionKeepConfig("setHatch",boxNode.id,"maintenance",null,0,false),RED,0xff3d181e,RED);
@@ -1727,14 +1739,29 @@ public final class BoardScreen extends Screen {
         dropdownTitle="选择"+catName+"  /  "+s(b.info,"name");
         dropdownItems.clear();dropdownScroll=0;
         int curTier=(int)num(b.d,"voltageTier");
-        Object tierArg=(ddFilterTier&&!"maintenance".equals(cat))?Integer.valueOf(curTier):null;
         String curId=s(b.d,cat+"HatchId");
-        int qty="energy".equals(cat)?ddEnergyCount:1;
-        boolean sync=!"maintenance".equals(cat)&&ddSyncPower;
+        boolean power=!"maintenance".equals(cat);
+        boolean sync=power&&ddSyncPower;
+        ddTiers.clear();
         query(v->{
+            if(!cat.equals(activeDropdown))return;
             dropdownItems.clear();
-            for(var entry:arr(v,"rows")){
+            var rows=arr(v,"rows");
+            if(power){
+                for(var entry:rows){
+                    int t=(int)num(entry.getAsJsonObject(),"tier");
+                    if(!ddTiers.contains(t))ddTiers.add(t);
+                }
+                Collections.sort(ddTiers);
+                if(!ddTiers.isEmpty()&&!ddTiers.contains(ddTier))
+                    ddTier=ddTiers.contains(curTier)?curTier:ddTiers.get(0);
+                ddMin=ddTier<num(b.info,"recipeTier")?2:1;
+                ddEnergyCount=Math.max(ddMin,Math.min(ddEnergyCount,(int)num(b.info,cat+"Max")));
+            }
+            int qty=power?ddEnergyCount:1;
+            for(var entry:rows){
                 JsonObject h=entry.getAsJsonObject();
+                if(power&&num(h,"tier")!=ddTier)continue;
                 String hid=s(h,"id"),hname=s(h,"name");
                 boolean isCur=hid.equals(curId);
                 boolean wireless=yes(h,"wireless");
@@ -1748,7 +1775,7 @@ public final class BoardScreen extends Screen {
                 }
                 dropdownItems.add(new DropdownItem(hid,(isCur?"● ":"")+hname,sub,rightTag,isCur?TEAL:WHITE,hname+"\n"+sub+"\n"+hid,()->actionKeepConfig("setHatch",b.id,cat,hid,qty,sync)));
             }
-        },"hatches",cat,tierArg);
+        },"hatches",cat,null,b.id);
     }
     void openCoilDropdown(Box b){
         activeDropdown="coil";dropdownTitle="选择加热线圈与实时效率对比  /  "+s(b.info,"name");dropdownItems.clear();dropdownScroll=0;
@@ -1784,6 +1811,8 @@ public final class BoardScreen extends Screen {
         double volt=Math.pow(4,curTier)*8.0;
         for(var el:arr(state,"amps")){
             int aVal=el.getAsInt();
+            if(aVal>=256&&num(b.info,"laserMax")==0)continue;
+            if(aVal<256&&num(b.info,"energyMax")==0&&num(b.info,"laserMax")>0)continue;
             boolean isCur=Math.abs(aVal-curAmps)<0.5;
             String sub=tier(curTier)+" × "+aVal+" A"+(aVal>=256?" · 激光级别":"");
             dropdownItems.add(new DropdownItem("power",(isCur?"● ":"")+aVal+" A",sub,formatEuRate(volt*aVal),isCur?GOLD:WHITE,sub,()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"amps",aVal);}));
@@ -2043,53 +2072,6 @@ public final class BoardScreen extends Screen {
         }
         row("删除节点",RED,"可用 Ctrl + Z 撤销",()->action("deleteNode",b.id),null);
     }
-    void hatchPicker(Box b,String cat,int maxCount,boolean filterByTier){
-        int curTier=(int)num(b.d,"voltageTier");
-        Object tierArg=(filterByTier&&!"maintenance".equals(cat))?Integer.valueOf(curTier):null;
-        String catName="energy".equals(cat)?"能源仓":"laser".equals(cat)?"激光仓":"维护仓";
-        query(v->{
-            menu("选择"+catName+" (最多 "+maxCount+" 个)   /   "+s(b.info,"name"));
-            String curId=s(b.d,cat+"HatchId");
-            int curCnt=(int)num(b.d,cat+"HatchCount");
-            if(curCnt>0){
-                row("清除已选"+catName+"（设为 0 个）",RED,"从清单中移除此机器的"+catName,()->action("setHatch",b.id,cat,null,0,false),null);
-                if(maxCount==2&&!curId.isEmpty()){
-                    int altCnt=curCnt==2?1:2;
-                    row("保持当前型号，数量改为 ×"+altCnt,TEAL,"",()->action("setHatch",b.id,cat,curId,altCnt,yes(b.info,cat+"Sync")),curId);
-                }
-            }
-            if(!"maintenance".equals(cat)){
-                if(filterByTier)row("显示全部电压等级的"+catName+"（当前仅显示 "+tier(curTier)+"）",GOLD,"",()->hatchPicker(b,cat,maxCount,false),null);
-                else row("仅显示当前电压等级 "+tier(curTier)+" 的"+catName,GOLD,"",()->hatchPicker(b,cat,maxCount,true),null);
-            }
-            for(var entry:arr(v,"rows")){
-                JsonObject h=entry.getAsJsonObject();
-                String hid=s(h,"id"),hname=s(h,"name");
-                boolean wireless=yes(h,"wireless");
-                String tag=wireless?"[无线] ":"";
-                String label=tag+hname+"    "+hid;
-                Runnable pick=()->{
-                    if(maxCount==2){
-                        menu(hname+"   /   选择数量");
-                        row("安装 1 个（同步电压/安培并计入清单）",TEAL,"",()->action("setHatch",b.id,cat,hid,1,true),hid);
-                        row("安装 2 个（同步电压/安培并计入清单）",TEAL,"",()->action("setHatch",b.id,cat,hid,2,true),hid);
-                        row("安装 1 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,1,false),hid);
-                        row("安装 2 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,2,false),hid);
-                        row("返回"+catName+"列表",()->hatchPicker(b,cat,maxCount,filterByTier));
-                    }else if("laser".equals(cat)){
-                        menu(hname+"   /   应用方式");
-                        row("安装 1 个（同步激光电压/安培并计入清单）",BLUE,"",()->action("setHatch",b.id,cat,hid,1,true),hid);
-                        row("安装 1 个（仅计入清单，不改当前计算参数）",WHITE,"",()->action("setHatch",b.id,cat,hid,1,false),hid);
-                        row("返回激光仓列表",()->hatchPicker(b,cat,maxCount,filterByTier));
-                    }else{
-                        action("setHatch",b.id,cat,hid,1,false);
-                    }
-                };
-                row(label,hid.equals(curId)?TEAL:WHITE,hid,pick,hid);
-            }
-            row("返回节点设置",()->configure(b));
-        },"hatches",cat,tierArg);
-    }
     void coilPicker(Box b){
         query(v->{
             int curIdx=(int)num(b.d,"coilIndex");
@@ -2144,8 +2126,14 @@ public final class BoardScreen extends Screen {
     }
     void special(Box b){
         menu("专用参数   /   仅对应机型生效");
-        for(String pair:("hatchCount:能源仓数量:1 fusionHatches:聚变能源仓:16 availableCwu:可用算力:1 labUpgrade:实验室升级:0 swarmCount:蜂群数量:1 steamOC:蒸汽超频:0 elevatorTier:电梯等级:8 moduleTier:模块等级:1 robotCount:机器人:0 batchSize:批处理份数:1 minimumTicks:最低耗时:20 extraThreads:额外线程:0 astralArrays:星阵等级:0 astralArrayCount:嵌入星阵数:0 rotorPower:转子功率:100 rotorEfficiency:转子效率:100").split(" ")){
+        for(String pair:("hatchCount:同档供电仓数量:1 fusionHatches:聚变能源仓:16 availableCwu:可用算力:1 labUpgrade:实验室升级:0 swarmCount:蜂群数量:1 steamOC:蒸汽超频:0 elevatorTier:电梯等级:8 moduleTier:模块等级:1 robotCount:机器人:0 batchSize:批处理份数:1 minimumTicks:最低耗时:20 extraThreads:额外线程:0 astralArrays:星阵等级:0 astralArrayCount:嵌入星阵数:0 rotorPower:转子功率:100 rotorEfficiency:转子效率:100").split(" ")){
             var p=pair.split(":");String k=p[0];double old=b.d.has(k)?num(b.d,k):Double.parseDouble(p[2]);
+            if(k.equals("hatchCount")){
+                if(num(b.info,"energyMax")>=2||num(b.info,"laserMax")>=2)
+                    row(p[1]+"     "+fmt(old),()->choose(p[1],new String[]{"1","2"},v->patch(b,k,Integer.parseInt(v))));
+                continue;
+            }
+            if(k.equals("fusionHatches")&&(!yes(b.info,"fixed")||!yes(b.info,"multi")))continue;
             row(p[1]+"     "+(b.d.has(k)?fmt(old):"默认"),()->number(p[1],old,n->patch(b,k,n)));
         }
         for(String pair:new String[]{"oxygenBoost:供氧增压","heatCapacitor:热容","allowEstimate:允许基础估算"}){
@@ -2894,7 +2882,7 @@ public final class BoardScreen extends Screen {
         if(rows.size()<=2)info("没有额外警告。");
     }
     void help(){
-        menu("GTL Planner  0.4.2   /   快捷操作");
+        menu("GTL Planner  0.5.0   /   快捷操作");
         for(String line:List.of(
             "按 E 或点顶部「扩产」进入已有产线的智能扩产预览：对比当前上限、新目标、扩产后上限、剩余缺口与推荐扩建顺序。",
             "扩产预览、切换加机/升级候选与取消均不改写原方案；确认后可「另存方案」，建成后点「确认建成」更新已建台数。",

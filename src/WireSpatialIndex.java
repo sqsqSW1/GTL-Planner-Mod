@@ -99,6 +99,7 @@ public final class WireSpatialIndex {
 
         Set<Long> cells = new HashSet<>();
         for (int i = 0; i + 3 < pts.length; i += 2) {
+            if (!Float.isFinite(pts[i]+pts[i+2])) continue;
             if (!collectSegmentCells(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], cells)) {
                 overflow.add(indexed);
                 return;

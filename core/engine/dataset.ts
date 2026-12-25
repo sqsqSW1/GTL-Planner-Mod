@@ -5,8 +5,7 @@ import {
   fusion,
   getTierForVoltage,
   getTierVoltage,
-  laser,
-  MAX_VALID_AMPS,
+  laser, MAX_HATCH_AMPS,
   nativeAmps,
   nanoTier,
   retired,
@@ -246,7 +245,7 @@ export class GtlDataset {
     if (consumeEu <= 0) return baseList;
     const poweredList = baseList.filter((m) => {
       if (fixedTier(m) || !m.multi) return true;
-      const maxAmps = laser(m) ? MAX_VALID_AMPS : 64;
+      const maxAmps = laser(m) ? MAX_HATCH_AMPS : 64;
       return consumeEu <= maxV * maxAmps;
     });
     return poweredList.length > 0 ? poweredList : baseList;

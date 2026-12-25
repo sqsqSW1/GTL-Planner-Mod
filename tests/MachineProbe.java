@@ -25,7 +25,34 @@ import com.google.gson.*;
 // Isolated, test-only fixture. Real pack controllers, hatches, coil types, recipes and
 // mixin-transformed modifiers. A synthetic stocked input and open output model the
 // continuous operating limit. All stacks and recipes are copies.
+import com.gregtechceu.gtceu.api.pattern.*;
 public class MachineProbe {
+    static void audit() throws Exception {
+        var field=BlockPattern.class.getDeclaredField("blockMatches");
+        field.setAccessible(true);
+        try(var out=Files.newBufferedWriter(Path.of("patterns.tsv"))){
+            for(var el:JsonParser.parseString(RuntimeEngine.resource("data/gtl-catalog.json")).getAsJsonObject().getAsJsonArray("machines")){
+                var m=el.getAsJsonObject();
+                if(!m.get("multi").getAsBoolean()) continue;
+                String id=m.get("id").getAsString();
+                try{
+                    var def=(MultiblockMachineDefinition)GTRegistries.MACHINES.get(ResourceLocation.m_135820_(id));
+                    var grid=(TraceabilityPredicate[][][])field.get(def.getPatternFactory().get());
+                    var seen=new IdentityHashMap<com.gregtechceu.gtceu.api.pattern.predicates.SimplePredicate,Integer>();
+                    for(var a:grid)for(var b:a)for(var t:b)if(t!=null)
+                        for(var list:List.of(t.common,t.limited))for(var p:list) seen.merge(p,1,Integer::sum);
+                    out.write(id+"\tMACHINE\n");
+                    for(var e:seen.entrySet()){
+                        var p=e.getKey();
+                        if(p.candidates==null)continue;
+                        var ids=new TreeSet<String>();
+                        for(var info:p.candidates.get())if(info!=null)ids.add(""+ForgeRegistries.BLOCKS.getKey(info.getBlockState().m_60734_()));
+                        out.write(id+"\t"+e.getValue()+"\t"+p.minCount+"\t"+p.maxCount+"\t"+p.maxLayerCount+"\t"+String.join(",",ids)+"\n");
+                    }
+                }catch(Throwable ex){out.write(id+"\tERROR\t"+ex+"\n");}
+            }
+        }
+    }
     static Field field(Object obj,String name)throws Exception{
         for(Class<?> t=obj.getClass();t!=null;t=t.getSuperclass()){
             for(Field f:t.getDeclaredFields())if(f.getName().equals(name)||f.getName().endsWith("$"+name)){

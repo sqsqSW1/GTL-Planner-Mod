@@ -94,12 +94,14 @@ setImmediate(()=>{
  const v=call('loadPresetPlan','radoxClassic'),node=v.plan.nodes.find(n=>n.data.machineId==='gtceu:cracker').id;
  const phys=v=>v.solve.nodes[node].physics;
  const set=(qty,sync)=>call('setHatch',node,'energy','gtceu:zpm_energy_input_hatch_4a',qty,sync);
- const p1=phys(set(1,true));assert(!p1.valid);assert.deepEqual(phys(set(2,false)),p1);
+ assert.throws(()=>set(1,true),/仓室/);
+ const p1=phys(call('updateMachineConfig',node,{voltageTier:7,amps:4,hatchCount:1}));assert(!p1.valid);assert.deepEqual(phys(set(2,false)),p1);
  const p2=phys(set(2,true));assert(p2.valid);assert.equal(p2.supplyEUt,2*p1.supplyEUt);
- assert.deepEqual(phys(set(1,false)),p2);
+ assert.throws(()=>set(1,false),/仓室/);
+ assert.deepEqual(phys(call('setHatch',node,'energy','gtceu:uv_energy_input_hatch_4a',1,false)),p2);
  const v2=call('loadPresetPlan','radox'),q=v2.plan.nodes.find(n=>n.data.machineId==='gtceu:qft').id;
- const mixed=call('setHatch',q,'energy','gtceu:uxv_energy_input_hatch_4a',2,true);
- assert.equal(mixed.solve.nodes[q].physics.supplyEUt,2**31*16384+2**27*8);
+ const mixed=call('setHatch',q,'energy','gtceu:opv_energy_input_hatch_4a',2,true);
+ assert.equal(mixed.solve.nodes[q].physics.supplyEUt,2**31*16384+2**29*8);
  const manual=call('updateMachineConfig',q,{amps:256,hatchCount:1});
  assert.equal(manual.solve.nodes[q].physics.supplyEUt,2**31*256);
  assert.equal(call('updateMachineConfig',q,{amps:16384,availableCrafts:10}).solve.nodes[q].physics.hatchParallel,10);

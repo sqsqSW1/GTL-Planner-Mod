@@ -62,6 +62,10 @@ public class WorldHarness {
         count=0;
         System.out.println("[WORLD] stage "+stage+" "+mc.f_91080_+" JEI "+(JeiLink.runtime!=null));
         if(stage==0&&mc.f_91080_!=null){
+            if(Boolean.getBoolean("gtlp.audit")){
+                try{MachineProbe.audit();}catch(Exception ex){throw new RuntimeException(ex);}
+                stage=12;mc.m_91395_();return;
+            }
             stage++;String name="GTL_Planner_Local_QA_"+System.currentTimeMillis();
             if(new File("saves/"+name+"/level.dat").exists())mc.m_231466_().m_233133_(mc.f_91080_,name);
             else mc.m_231466_().m_233157_(name,new LevelSettings(name,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.f_244649_),new WorldOptions(1942L,false,false),WorldPresets::m_246552_);
@@ -130,7 +134,7 @@ public class WorldHarness {
             shot(mc,stage++);return;
         }
         if(stage==6){BoardScreen.open(null);BoardScreen.instance.action("loadPresetPlan","radox");stage=20;return;}
-        if(stage==20||stage==21||stage==22||stage==23||stage==24||stage==25||stage==26){
+        if((stage>=20&&stage<=26)||(stage>=127&&stage<=131)){
             if(mc.f_91080_ instanceof BoardScreen b&&b.pending==0){
                 shot(mc,stage);
                 System.out.println("[WORLD] radox "+stage+" nodes "+b.boxes.size()+" mode="+BoardScreen.s(b.solve,"solveMode")+" panel="+b.panelMode+" dd="+b.activeDropdown+" saved="+BoardScreen.yes(b.state,"diskSaved"));
@@ -147,9 +151,29 @@ public class WorldHarness {
                     else{b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
                 }else if(stage==25){
                     BoardScreen.Box pyro=b.boxes.get(b.configNodeId);
-                    if(pyro!=null){b.ddEnergyCount=2;b.ddSyncPower=true;b.ddFilterTier=true;b.openHatchDropdown(pyro,"energy");stage=26;}
+                    if(pyro!=null){b.ddEnergyCount=2;b.ddSyncPower=true;b.ddTier=-1;b.openHatchDropdown(pyro,"energy");stage=26;}
                     else{b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
-                }else if(stage==26){b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;}
+                }else if(stage==26){
+                    check(!b.ddTiers.isEmpty(),"energy tier buttons");
+                    b.closePanel();b.action("add","gtceu:distort/polytetrafluoroethylene",java.util.Map.of("machineId","gtceu:chemical_distort"));stage=127;
+                }else if(stage>=127&&stage<=131){
+                    var chem=b.boxes.values().stream().filter(x->"gtceu:chemical_distort".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElseThrow();
+                    if(stage==127){
+                        check(BoardScreen.num(chem.info,"energyMax")==0 && BoardScreen.num(chem.info,"laserMax")==2,"laser only");
+                        b.configure(chem);stage++;
+                    }else if(stage==128){press(b,"点击展开下拉栏更换激光靶仓");stage++;}
+                    else if(stage==129){
+                        check(b.ddTiers.get(0)==6,"LuV minimum");
+                        press(b,"显示 "+b.tier(6)+" 的所有可用仓室");stage++;
+                    }else if(stage==130){
+                        check(b.ddTier==6&&b.ddEnergyCount==2&&!b.dropdownItems.isEmpty(),"double laser");
+                        b.dropdownItems.get(0).click().run();stage++;
+                    }else{
+                        check(BoardScreen.num(chem.d,"laserHatchCount")==2 && BoardScreen.num(chem.d,"voltageTier")==6 && BoardScreen.yes(chem.info,"laserSync"),"double laser applied");
+                        System.out.println("[WORLD] TWO LASER PASS");
+                        b.closePanel();b.action("loadPresetPlan","radoxQft");stage=21;
+                    }
+                }
                 else{b.action("example");stage=7;}
             }
             return;

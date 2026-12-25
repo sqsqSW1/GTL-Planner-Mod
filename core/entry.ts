@@ -1,10 +1,11 @@
+import { structures } from './engine/structures';
 import { installKernel } from './engine/fastSimplex';
 import { createExpansionReader } from './engine/expansion';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
 import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
-import {linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
+import {hatchRules,validParts,linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, type HatchCategory} from './engine/hatches';
 
 let readExpansion=createExpansionReader();
 // Read-only overlay for the current world. Never remove catalog recipes from
@@ -74,7 +75,16 @@ function view(){
    if(d.nodeType==='note'){info.name=d.title;continue}
    const r=resolveInputs(ds.recipesById.get(d.recipeId),d),m=ds.machinesById.get(d.machineId);
    info.name=d.customLabel||m?.n||d.machineId;
-   info.parallel=!!m?.supportsParallelHatch;
+   const rules=hatchRules(m,r);
+   const hc=getHatchCatalog(ds.catalog);
+   info.parallel=!!m?.supportsParallelHatch && !!structures[m.id]?.[5];
+   info.recipeTier=rules.recipeTier;
+   info.energyMax=rules.energyMax && hc.energy.some(h=>rules.allows(h))?rules.energyMax:0;
+   info.laserMax=rules.laserMax && hc.laser.some(h=>rules.allows(h))?rules.laserMax:0;
+   info.maintenanceMax=rules.maintenanceMax && hc.maintenance.some(h=>rules.allows(h))?1:0;
+   info.environment=rules.env;
+   const invalid=validParts(ds.catalog,m,d,r);
+   info.invalidHatches=Object.keys(invalid).length>0;
    info.energySync=!!d.energyLinked&&d.energyLinked.id===d.energyHatchId&&d.energyLinked.count===d.energyHatchCount;
    info.laserSync=!!d.laserLinked&&d.laserLinked.id===d.laserHatchId&&d.laserLinked.count===d.laserHatchCount;
    info.fixed=fixedTier(m);info.multi=!!m?.multi;info.supportsLaser=!!m&&laser(m);info.supportsCoil=!!m?.supportsCoil;info.circuit=r.cir;
@@ -107,7 +117,7 @@ function view(){
    }
    if(d.maintenanceHatchId)info.maintenanceHatchName=ds.getResourceName('item',d.maintenanceHatchId);
    info.recipeTypeName=ds.getRecipeTypeName(r.t);
-   if(m?.supportsParallelHatch&&d.parallelLimit>1){
+   if(info.parallel&&d.parallelLimit>1){
      const phId=parallelHatch(d.parallelLimit);
      if(phId&&ds.catalog.items[phId]){
        info.parallelHatchId=phId;
@@ -130,11 +140,11 @@ function view(){
      bom[label]=(bom[label]||0)+z.ceilMachineCount;
      addBomItem('machine',d.machineId,z.ceilMachineCount);
      if(m?.multi){
-       const ph=m.supportsParallelHatch&&d.parallelLimit>1?parallelHatch(d.parallelLimit):null;
+       const ph=info.parallel&&d.parallelLimit>1?parallelHatch(d.parallelLimit):null;
        if(ph&&ds.catalog.items[ph])addBomItem('parallel',ph,z.ceilMachineCount);
-       if(d.energyHatchId&&(d.energyHatchCount??0)>0)addBomItem('energy',d.energyHatchId,z.ceilMachineCount*d.energyHatchCount);
-       if(d.laserHatchId&&(d.laserHatchCount??0)>0)addBomItem('laser',d.laserHatchId,z.ceilMachineCount*d.laserHatchCount);
-       if(d.maintenanceHatchId&&(d.maintenanceHatchCount??0)>0)addBomItem('maintenance',d.maintenanceHatchId,z.ceilMachineCount*d.maintenanceHatchCount);
+       if(invalid.energyHatchId!==null&&d.energyHatchId&&(d.energyHatchCount??0)>0)addBomItem('energy',d.energyHatchId,z.ceilMachineCount*d.energyHatchCount);
+       if(invalid.laserHatchId!==null&&d.laserHatchId&&(d.laserHatchCount??0)>0)addBomItem('laser',d.laserHatchId,z.ceilMachineCount*d.laserHatchCount);
+       if(invalid.maintenanceHatchId!==null&&d.maintenanceHatchId&&(d.maintenanceHatchCount??0)>0)addBomItem('maintenance',d.maintenanceHatchId,z.ceilMachineCount*d.maintenanceHatchCount);
        if(m.supportsCoil&&(d.coilCount??0)>0&&coilObj)addBomItem('coil',coilObj.itemId,z.ceilMachineCount*d.coilCount);
      }
    }
@@ -231,7 +241,11 @@ function dispatch(op,a){
    const cat=a[0] as HatchCategory, tierFilter=a[1];
    const hc=getHatchCatalog(ds.catalog);
    const list=cat==='energy'?hc.energy:cat==='laser'?hc.laser:hc.maintenance;
-   const filtered=typeof tierFilter==='number'&&cat!=='maintenance'?list.filter(h=>h.tier===tierFilter):list;
+   const node=a[2] && p.nodes.find(n=>n.id===a[2]);
+   if(a[2] && !node)throw Error('节点已移除');
+   const rules=node && hatchRules(ds.machinesById.get(node.data.machineId),ds.recipesById.get(node.data.recipeId));
+   const filtered=list.filter(h=>(!rules || rules.allows(h)) &&
+     (typeof tierFilter!=='number'||cat==='maintenance'||h.tier===tierFilter));
    return {rows:filtered.map(h=>({...h,eut:cat==='maintenance'?0:(VOLTAGE_TIERS[h.tier]?.voltage??0)*h.amps}))};
  }
  if(op==='coils'){
@@ -276,20 +290,12 @@ function dispatch(op,a){
    const node=p.nodes.find(n=>n.id===nodeId);
    if(!node||node.data.nodeType!=='machine')throw Error('无效的机器节点');
    const m=ds.machinesById.get(node.data.machineId);
-   const patch:Record<string,unknown>={};
-   if(cat==='energy'){
-     patch.energyHatchId=count>0?hatchId:null;
-     patch.energyHatchCount=Math.max(0,Math.min(2,Number(count)||0));
-
-   }else if(cat==='laser'){
-     patch.laserHatchId=count>0?hatchId:null;
-     patch.laserHatchCount=Math.max(0,Math.min(1,Number(count)||0));
-   }else if(cat==='maintenance'){
-     patch.maintenanceHatchId=count>0?hatchId:null;
-     patch.maintenanceHatchCount=Math.max(0,Math.min(1,Number(count)||0));
-   }else throw Error('未知仓室类型');
-   if(!Number.isInteger(count)||count<0||count>(cat==='energy'?2:1))throw Error('无效仓室数量');
-   if(count>0&&getHatchCatalog(ds.catalog).byId.get(hatchId)?.category!==cat)throw Error('仓室型号不匹配');
+   if(!['energy','laser','maintenance'].includes(cat))throw Error('未知仓室类型');
+   const rules=hatchRules(m,ds.recipesById.get(node.data.recipeId));
+   const opt=getHatchCatalog(ds.catalog).byId.get(hatchId);
+   if(!Number.isInteger(count)||count<0||count>0&&
+       (!opt||opt.category!==cat||!rules.allows(opt,count)))throw Error('仓室型号、数量或电压不符合结构和配方要求');
+   const patch:Record<string,unknown>={[cat+'HatchId']:count?hatchId:null,[cat+'HatchCount']:count};
    if((cat==='energy'||cat==='laser')&&!fixedTier(m)){
      const d=node.data;
      const key=cat+'Linked';
@@ -321,8 +327,11 @@ function dispatch(op,a){
        if(cnt>0)patches.set(n.id,{coilCount:cnt});
        continue;
      }
-     const patch=suggestDefaultHatches(ds.catalog,m,n.data,liveCnt);
-     if(n.data.energyLinked||n.data.laserLinked){
+     const patch=suggestDefaultHatches(ds.catalog,m,n.data,liveCnt,ds.recipesById.get(n.data.recipeId));
+     const invalid=validParts(ds.catalog,m,n.data,ds.recipesById.get(n.data.recipeId));
+     if(invalid.energyHatchId===null||invalid.laserHatchId===null){
+       patch.energyLinked=null;patch.laserLinked=null;
+     }else if(n.data.energyLinked||n.data.laserLinked){
        // A parts-list refresh must not replace the physical supply being modelled.
        for(const k of ['energyHatchId','energyHatchCount','laserHatchId','laserHatchCount'])delete patch[k];
      }

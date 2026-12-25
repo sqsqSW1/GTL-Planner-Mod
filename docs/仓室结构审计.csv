@@ -1,0 +1,262 @@
+﻿机器ID,中文名,能源仓规划上限,激光靶仓规划上限,维护仓,并行仓,能源型号数,激光型号数,维护型号数,"能源限制 (最小,最大,位置数,层上限,型号数)",激光限制
+gtceu:a_mass_fabricator,进阶质量发生器,2,1,1,1,96,200,13,"[(1, 2, 25, -1, 96)]","[(-1, 1, 25, -1, 200)]"
+gtceu:active_transformer,有源变压器,2,2,0,0,107,200,0,"[(-1, -1, 25, -1, 11), (-1, -1, 25, -1, 96)]","[(-1, -1, 25, -1, 200)]"
+gtceu:advanced_assembly_line,进阶装配线,2,0,0,1,96,0,0,"[(-1, 2, 3, -1, 96)]",[]
+gtceu:advanced_hyper_reactor,进阶超能反应堆,0,0,1,0,0,0,13,[],[]
+gtceu:advanced_infinite_driller,进阶无尽钻机,2,1,0,0,96,200,0,"[(1, 2, 488, -1, 96)]","[(-1, 1, 488, -1, 200)]"
+gtceu:advanced_integrated_ore_processor,进阶集成矿石处理厂,0,2,0,0,0,200,0,[],"[(-1, -1, 41, -1, 200)]"
+gtceu:advanced_multi_smelter,进阶熔炉,2,2,1,0,96,200,13,"[(1, 2, 16, -1, 96)]","[(-1, -1, 16, -1, 200)]"
+gtceu:advanced_neutron_activator,中子漩涡,2,2,1,1,96,200,13,"[(1, 2, 29, -1, 96)]","[(0, 2, 29, -1, 200)]"
+gtceu:advanced_rare_earth_centrifugal,进阶稀土离心机,2,1,1,1,96,200,13,"[(1, 2, 198, -1, 96)]","[(-1, 1, 198, -1, 200)]"
+gtceu:advanced_sps_crafting,进阶超临界合成机,2,1,1,1,96,200,13,"[(1, 2, 493, -1, 96)]","[(-1, 1, 493, -1, 200)]"
+gtceu:advanced_vacuum_drying_furnace,进阶真空干燥炉,2,1,1,0,96,200,13,"[(1, 2, 23, -1, 96)]","[(1, 1, 23, -1, 200)]"
+gtceu:aggregation_device,聚合装置,32,0,0,0,96,0,0,"[(-1, 32, 135, -1, 96)]",[]
+gtceu:alloy_blast_smelter,合金冶炼炉,2,0,1,0,96,0,13,"[(1, 2, 40, -1, 96)]",[]
+gtceu:annihilate_generator,人造恒星,0,0,0,0,0,0,0,[],[]
+gtceu:assemble_plant,通用组装厂,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:assembler_module,太空电梯组装模块,2,0,0,0,96,0,0,"[(1, 2, 34, -1, 96)]",[]
+gtceu:assembly_line,装配线,2,0,0,0,96,0,0,"[(1, 2, 3, -1, 96)]",[]
+gtceu:atomic_energy_excitation_plant,原子能激发工厂,2,1,1,1,96,200,13,"[(-1, 2, 25, -1, 96)]","[(-1, 1, 25, -1, 200)]"
+gtceu:bedrock_drilling_rig,基岩钻机,2,0,1,0,96,0,13,"[(-1, 2, 156, -1, 96)]",[]
+gtceu:blaze_blast_furnace,烈焰高炉,2,0,1,0,96,0,13,"[(1, 2, 16, -1, 96)]",[]
+gtceu:block_conversion_room,方块转换室,2,0,1,0,96,0,13,"[(1, 2, 141, -1, 96)]",[]
+gtceu:bronze_large_boiler,大型青铜锅炉,0,0,1,0,0,0,13,[],[]
+gtceu:charcoal_pile_igniter,木炭堆点火器,0,0,0,0,0,0,0,[],[]
+gtceu:chemical_distort,深度化学扭曲仪,0,2,1,0,0,200,13,[],"[(-1, -1, 2, -1, 200)]"
+gtceu:chemical_energy_devourer,化学能吞噬者,0,0,1,0,0,0,13,[],[]
+gtceu:chemical_plant,化工厂,2,0,1,1,96,0,13,"[(1, 2, 73, -1, 96)]",[]
+gtceu:circuit_assembly_line,电路装配线,2,0,1,0,96,0,13,"[(1, 2, 20, -1, 96)]",[]
+gtceu:cleanroom,超净间,3,0,1,0,96,0,1,"[(1, 3, 89, -1, 96)]",[]
+gtceu:coke_oven,焦炉,0,0,0,0,0,0,0,[],[]
+gtceu:cold_ice_freezer,寒冰冷冻机,2,0,1,0,96,0,13,"[(1, 2, 24, -1, 96)]",[]
+gtceu:component_assembly_line,部件装配线,2,1,1,1,96,200,13,"[(-1, 2, 4, -1, 96)]","[(-1, 1, 4, -1, 200)]"
+gtceu:cooling_tower,冷却塔,2,1,1,1,96,200,13,"[(1, 2, 43, -1, 96)]","[(-1, 1, 43, -1, 200)]"
+gtceu:cracker,裂化机,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:create_aggregation,创造聚合仪,1,0,0,0,96,0,0,"[(-1, 1, 1169, -1, 96)]",[]
+gtceu:create_computation,创造计算机,1,0,0,0,96,0,0,"[(-1, 1, 12, -1, 96)]",[]
+gtceu:crystalline_infinity,无限晶胞,2,1,1,1,96,200,13,"[(1, 2, 1291, -1, 96)]","[(-1, 1, 1291, -1, 200)]"
+gtceu:data_bank,数据库,2,0,1,0,96,0,13,"[(1, 2, 8, -1, 96)]",[]
+gtceu:decay_hastener,衰变加速器,2,0,1,1,96,0,13,"[(1, 2, 97, -1, 96)]",[]
+gtceu:desulfurizer,脱硫机,2,0,1,1,96,0,13,"[(1, 2, 45, -1, 96)]",[]
+gtceu:digestion_tank,煮解池,2,0,1,1,96,0,13,"[(1, 2, 19, -1, 96)]",[]
+gtceu:dimensional_focus_engraving_array,维度聚焦激光蚀刻阵列,2,1,1,0,96,200,13,"[(-1, 2, 3199, -1, 96)]","[(-1, 1, 3199, -1, 200)]"
+gtceu:dimensionally_transcendent_dirt_forge,超维度等泥土锻炉,0,0,0,0,0,0,0,[],[]
+gtceu:dimensionally_transcendent_mixer,超维度搅拌机,2,1,1,1,96,200,13,"[(1, 2, 465, -1, 96)]","[(-1, 1, 465, -1, 200)]"
+gtceu:dimensionally_transcendent_plasma_forge,超维度等离子锻炉,2,1,0,1,96,200,0,"[(-1, 2, 56, -1, 96)]","[(-1, 1, 56, -1, 200)]"
+gtceu:dimensionally_transcendent_steam_boiler,超维度等蒸汽锅炉,0,0,0,0,0,0,0,[],[]
+gtceu:dimensionally_transcendent_steam_oven,超维度蒸汽熔炉,0,0,0,0,0,0,0,[],[]
+gtceu:disassembly,拆解机,1,0,0,0,96,0,0,"[(-1, 1, 25, -1, 96)]",[]
+gtceu:dissolving_tank,溶解罐,2,0,1,1,96,0,13,"[(1, 2, 15, -1, 96)]",[]
+gtceu:distillation_tower,蒸馏塔,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:door_of_create,创造之门,1,0,0,0,96,0,0,"[(-1, 1, 8, -1, 96)]",[]
+gtceu:dragon_egg_copier,龙蛋复制机,2,0,1,1,96,0,13,"[(1, 2, 24, -1, 96)]",[]
+gtceu:dyson_sphere,戴森球控制系统,2,0,1,0,96,0,13,"[(-1, 2, 270, -1, 96)]",[]
+gtceu:electric_blast_furnace,电力高炉,2,0,1,0,96,0,13,"[(1, 2, 16, -1, 96)]",[]
+gtceu:electric_implosion_compressor,电力聚爆压缩机,2,0,1,1,96,0,13,"[(1, 2, 48, -1, 96)]",[]
+gtceu:element_copying,元素复制机,2,1,0,1,96,200,0,"[(-1, 2, 208, -1, 96)]","[(-1, 1, 208, -1, 200)]"
+gtceu:engraving_laser_plant,激光蚀刻工厂,2,0,1,1,96,0,13,"[(-1, 2, 322, -1, 96)]",[]
+gtceu:ev_fluid_drilling_rig,进阶流体钻机 III,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:ev_large_miner,进阶大型采矿机 III,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:evaporation_plant,蒸发塔,2,0,0,0,96,0,0,"[(1, 2, 12, -1, 96)]",[]
+gtceu:extreme_combustion_engine,极限内燃引擎,0,0,1,0,0,0,13,[],[]
+gtceu:eye_of_harmony,鸿蒙之眼,0,0,0,0,0,0,0,[],[]
+gtceu:field_extruder_factory,力场压模工厂,2,1,1,1,96,200,13,"[(-1, 2, 728, -1, 96)]","[(-1, 1, 728, -1, 200)]"
+gtceu:fishing_ground,渔场,2,0,1,1,96,0,13,"[(1, 2, 144, -1, 96)]",[]
+gtceu:fission_reactor,裂变反应堆,2,0,1,0,96,0,13,"[(-1, 2, 189, -1, 96)]",[]
+gtceu:flotation_cell_regulator,工业浮选机,2,0,1,1,96,0,13,"[(-1, 2, 61, -1, 96)]",[]
+gtceu:gas_large_turbine,大型燃气涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:gas_mega_turbine,特大燃气涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:generator_array,发电阵列,0,0,1,0,0,0,13,[],[]
+gtceu:gravitation_shockburst,引力震爆器,0,1,0,1,0,200,0,[],"[(-1, 1, 181, -1, 200)]"
+gtceu:greenhouse,温室,2,0,1,0,96,0,13,"[(1, 2, 56, -1, 96)]",[]
+gtceu:heat_exchanger,热交换机,0,0,1,0,0,0,13,[],[]
+gtceu:high_performance_computation_array,高性能计算阵列（HPCA）,2,0,1,0,96,0,13,"[(1, -1, 12, -1, 96)]",[]
+gtceu:holy_separator,神圣分离者,2,1,1,1,96,200,13,"[(1, 2, 1152, -1, 96)]","[(-1, 1, 1152, -1, 200)]"
+gtceu:huge_incubator,微生物支配者,2,1,1,1,96,200,13,"[(1, 2, 589, -1, 96)]","[(-1, 1, 589, -1, 200)]"
+gtceu:hv_fluid_drilling_rig,进阶流体钻机 II,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:hyper_reactor,超能反应堆,0,0,1,0,0,0,13,[],[]
+gtceu:implosion_compressor,聚爆压缩机,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:incubator,培养缸,2,0,1,0,96,0,13,"[(1, 2, 56, -1, 96)]",[]
+gtceu:integrated_ore_processor,集成矿石处理厂,2,0,1,1,96,0,13,"[(1, 2, 100, -1, 96)]",[]
+gtceu:isa_mill,艾萨研磨机,2,0,1,0,96,0,13,"[(-1, 2, 49, -1, 96)]",[]
+gtceu:iv_large_miner,精英大型采矿机,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:large_arc_smelter,大型电弧炉,2,0,1,1,96,0,13,"[(1, 2, 64, -1, 96)]",[]
+gtceu:large_assembler,大型组装厂,2,0,1,1,96,0,13,"[(1, 2, 62, -1, 96)]",[]
+gtceu:large_autoclave,大型高压结晶室,2,0,1,1,96,0,13,"[(1, 2, 41, -1, 96)]",[]
+gtceu:large_block_conversion_room,大型方块转换室,2,0,1,0,96,0,13,"[(1, 2, 309, -1, 96)]",[]
+gtceu:large_brewer,大型酿造厂,2,0,1,1,96,0,13,"[(1, 2, 64, -1, 96)]",[]
+gtceu:large_centrifuge,大型离心机组,2,0,1,1,96,0,13,"[(1, 2, 57, -1, 96)]",[]
+gtceu:large_chemical_bath,大型化学浸洗机,2,0,1,1,96,0,13,"[(1, 2, 74, -1, 96)]",[]
+gtceu:large_chemical_plant,大型化工厂,2,1,1,1,96,200,13,"[(1, 2, 349, -1, 96)]","[(-1, 1, 349, -1, 200)]"
+gtceu:large_chemical_reactor,大型化学反应釜,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:large_circuit_assembler,大型电路组装设施,1,0,1,1,96,0,13,"[(1, 1, 65, -1, 96)]",[]
+gtceu:large_combustion_engine,大型内燃引擎,0,0,1,0,0,0,13,[],[]
+gtceu:large_cracker,大型裂化机,2,0,1,1,96,0,13,"[(1, 2, 225, -1, 96)]",[]
+gtceu:large_cutter,大型切割机,2,0,1,1,96,0,13,"[(1, 2, 83, -1, 96)]",[]
+gtceu:large_distillery,大型分馏蒸馏厂,2,0,1,1,96,0,13,"[(1, 2, 32, -1, 96)]",[]
+gtceu:large_electrolyzer,大型电解槽,2,0,1,1,96,0,13,"[(1, 2, 47, -1, 96)]",[]
+gtceu:large_electromagnet,大型电磁工厂,2,0,1,1,96,0,13,"[(1, 2, 47, -1, 96)]",[]
+gtceu:large_engraving_laser,大型激光蚀刻机,2,0,1,1,96,0,13,"[(1, 2, 65, -1, 96)]",[]
+gtceu:large_extractor,大型提取机,2,0,1,1,96,0,13,"[(1, 2, 41, -1, 96)]",[]
+gtceu:large_extruder,大型压模机,2,0,1,1,96,0,13,"[(1, 2, 55, -1, 96)]",[]
+gtceu:large_fragment_world_collection_machine,大型碎片世界采集器,1,0,0,0,96,0,0,"[(1, 1, 36, -1, 96)]",[]
+gtceu:large_gas_collector,大型集气室,2,0,1,0,96,0,13,"[(1, 2, 53, -1, 96)]",[]
+gtceu:large_greenhouse,大型温室,2,0,1,1,96,0,13,"[(1, 2, 200, -1, 96)]",[]
+gtceu:large_incubator,大型培养缸,2,0,1,1,96,0,13,"[(1, 2, 280, -1, 96)]",[]
+gtceu:large_maceration_tower,大型研磨塔,2,0,1,1,96,0,13,"[(1, 2, 72, -1, 96)]",[]
+gtceu:large_material_press,大型挤压机,2,0,1,1,96,0,13,"[(1, 2, 55, -1, 96)]",[]
+gtceu:large_mixer,大型搅拌罐,2,0,1,1,96,0,13,"[(1, 2, 68, -1, 96)]",[]
+gtceu:large_naquadah_reactor,大型硅岩反应堆,0,0,1,0,0,0,13,[],[]
+gtceu:large_packer,大型打包机,2,0,1,1,96,0,13,"[(1, 2, 49, -1, 96)]",[]
+gtceu:large_pyrolyse_oven,大型热解炉,2,0,1,1,96,0,13,"[(1, 2, 73, -1, 96)]",[]
+gtceu:large_recycler,回收机,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:large_rock_crusher,大型碎岩机,2,0,1,1,96,0,13,"[(-1, 2, 72, -1, 96)]",[]
+gtceu:large_semi_fluid_generator,大型半流质发电机,0,0,1,0,0,0,13,[],[]
+gtceu:large_sifting_funnel,大型筛选漏斗,2,0,1,1,96,0,13,"[(1, 2, 68, -1, 96)]",[]
+gtceu:large_solidifier,大型固化阵列,2,0,1,1,96,0,13,"[(1, 2, 65, -1, 96)]",[]
+gtceu:large_steam_bath,大型蒸汽浸洗机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_centrifuge,大型蒸汽离心机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_circuit_assembler,大型蒸汽电路组装机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_macerator,大型蒸汽研磨机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_mixer,大型蒸汽搅拌机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_ore_washer,大型蒸汽洗矿机,0,0,0,0,0,0,0,[],[]
+gtceu:large_steam_thermal_centrifuge,大型蒸汽热力离心机,0,0,0,0,0,0,0,[],[]
+gtceu:large_void_miner,大型虚空采矿厂,2,0,1,0,96,0,13,"[(1, 2, 123, -1, 96)]",[]
+gtceu:large_wiremill,大型线材工厂,2,0,1,1,96,0,13,"[(1, 2, 37, -1, 96)]",[]
+gtceu:lava_furnace,熔岩炉,2,0,0,0,96,0,0,"[(1, 2, 15, -1, 96)]",[]
+gtceu:luv_compressed_fusion_reactor,压缩核聚变反应堆控制电脑 MK-I,2,2,0,1,63,180,0,"[(-1, -1, 16, -1, 63)]","[(-1, -1, 16, -1, 180)]"
+gtceu:luv_fusion_reactor,核聚变反应堆控制电脑 MK-I,2,0,0,0,21,0,0,"[(1, -1, 16, -1, 21)]",[]
+gtceu:luv_large_miner,精英大型采矿机 II,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:mage_assembler,巨型组装厂,2,1,1,1,96,200,13,"[(1, 2, 730, -1, 96)]","[(-1, 1, 730, -1, 200)]"
+gtceu:magic_manufacturer,魔法制造机,2,0,1,0,96,0,13,"[(1, 2, 80, -1, 96)]",[]
+gtceu:mass_fabricator,质量发生器,16,0,1,1,96,0,13,"[(-1, 16, 67, -1, 96)]",[]
+gtceu:matter_fabricator,物质生成机,2,1,1,1,96,200,13,"[(1, 2, 97, -1, 96)]","[(-1, 1, 97, -1, 200)]"
+gtceu:mega_alloy_blast_smelter,巨型合金冶炼炉,2,0,1,1,96,0,13,"[(1, 2, 312, -1, 96)]",[]
+gtceu:mega_blast_furnace,转底炉,2,0,1,1,96,0,13,"[(1, 2, 293, -1, 96)]",[]
+gtceu:mega_canner,特大装罐机,2,1,1,1,96,200,13,"[(1, 2, 550, -1, 96)]","[(-1, 1, 550, -1, 200)]"
+gtceu:mega_distillery,超级蒸馏塔,2,1,1,1,96,200,13,"[(1, 2, 719, -1, 96)]","[(-1, 1, 719, -1, 200)]"
+gtceu:mega_extractor,特大相变仪,2,1,1,0,96,200,13,"[(1, 2, 361, -1, 96)]","[(-1, 1, 361, -1, 200)]"
+gtceu:mega_fluid_heater,超级流体加热器,2,1,1,0,96,200,13,"[(1, 2, 46, -1, 96)]","[(-1, 1, 46, -1, 200)]"
+gtceu:mega_presser,特大机床,2,1,1,0,96,200,13,"[(-1, 2, 73, -1, 96)]","[(-1, 1, 73, -1, 200)]"
+gtceu:mega_vacuum_freezer,巨型真空冷冻机,2,0,1,1,96,0,13,"[(1, 2, 161, -1, 96)]",[]
+gtceu:mega_wiremill,特大线材轧机,2,1,1,0,96,200,13,"[(-1, 2, 185, -1, 96)]","[(-1, 1, 185, -1, 200)]"
+gtceu:mixed_plant,通用混合厂,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:molecular_assembler_matrix,分子操纵者,0,0,0,0,0,0,0,[],[]
+gtceu:multi_smelter,工业熔炉,2,0,1,0,96,0,13,"[(1, 2, 16, -1, 96)]",[]
+gtceu:mv_fluid_drilling_rig,进阶流体钻机,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:nano_core,纳米核心,0,2,0,0,0,200,0,[],"[(-1, -1, 19, -1, 200)]"
+gtceu:nano_forge_1,1阶纳米锻炉,0,2,0,0,0,200,0,[],"[(-1, -1, 21, -1, 200)]"
+gtceu:nano_forge_2,2阶纳米锻炉,0,2,0,0,0,200,0,[],"[(-1, -1, 21, -1, 200)]"
+gtceu:nano_forge_3,3阶纳米锻炉,0,2,0,0,0,200,0,[],"[(-1, -1, 21, -1, 200)]"
+gtceu:network_switch,网络交换机,2,0,1,0,96,0,13,"[(1, -1, 25, -1, 96)]",[]
+gtceu:neutron_activator,中子活化器,0,0,1,1,0,0,13,[],[]
+gtceu:pcb_factory,PCB工厂,2,1,1,1,96,200,13,"[(1, 2, 89, -1, 96)]","[(-1, 1, 89, -1, 200)]"
+gtceu:petrochemical_plant,石化工厂,2,0,1,1,96,0,13,"[(1, 2, 38, -1, 96)]",[]
+gtceu:plasma_condenser,等离子冷凝器,2,0,1,0,96,0,13,"[(1, 2, 137, -1, 96)]",[]
+gtceu:plasma_large_turbine,大型等离子涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:plasma_mega_turbine,特大等离子涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:power_substation,蓄能变电站,2,2,1,0,107,200,13,"[(1, -1, 40, -1, 107)]","[(1, -1, 40, -1, 200)]"
+gtceu:precision_assembler,精密组装机,2,0,1,1,96,0,13,"[(1, 2, 107, -1, 96)]",[]
+gtceu:primitive_blast_furnace,土高炉,0,0,0,0,0,0,0,[],[]
+gtceu:processing_plant,通用加工厂,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:pyrolyse_oven,热解炉,2,0,1,0,96,0,13,"[(1, 2, 17, -1, 96)]",[]
+gtceu:qft,量子操纵者,2,1,0,1,96,200,0,"[(1, 2, 36, -1, 96)]","[(-1, 1, 36, -1, 200)]"
+gtceu:rare_earth_centrifugal,稀土离心机,2,0,1,1,96,0,13,"[(1, 2, 89, -1, 96)]",[]
+gtceu:research_station,研究站,2,0,1,0,96,0,13,"[(1, -1, 9, -1, 96)]",[]
+gtceu:resource_collection,太空电梯资源采集模块,2,0,0,0,96,0,0,"[(1, 2, 34, -1, 96)]",[]
+gtceu:rocket_large_turbine,大型火箭引擎涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:rocket_mega_turbine,特大火箭引擎涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:separated_plant,通用分离厂,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:simulation_machine,多方块模拟机,0,0,0,0,0,0,0,[],[]
+gtceu:slaughterhouse,工业屠宰场,2,0,1,0,96,0,13,"[(-1, 2, 149, -1, 96)]",[]
+gtceu:space_cosmic_probe_receivers,天基宇宙探测器接收器,2,4,1,1,96,200,13,"[(1, 2, 383, -1, 96)]","[(-1, 4, 383, -1, 200)]"
+gtceu:space_elevator,太空电梯,1,0,1,0,96,0,13,"[(1, 1, 72, -1, 96)]",[]
+gtceu:space_probe_surface_reception,宇宙探测器地面接收单元,2,0,1,0,96,0,13,"[(1, 2, 156, -1, 96)]",[]
+gtceu:sps_crafting,超临界合成机,2,0,1,0,96,0,13,"[(1, 2, 113, -1, 96)]",[]
+gtceu:star_ultimate_material_forge_factory,恒星终极物质锻造工厂,2,1,0,0,96,200,0,"[(1, 2, 40, -1, 96)]","[(-1, 1, 40, -1, 200)]"
+gtceu:steam_bath,蒸汽浸洗机,0,0,0,0,0,0,0,[],[]
+gtceu:steam_foundry,蒸汽铸造炉,0,0,0,0,0,0,0,[],[]
+gtceu:steam_grinder,蒸汽碾磨机,0,0,0,0,0,0,0,[],[]
+gtceu:steam_large_turbine,大型蒸汽涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:steam_mega_turbine,特大蒸汽涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:steam_mixer,蒸汽搅拌机,0,0,0,0,0,0,0,[],[]
+gtceu:steam_ore_washer,蒸汽洗矿机,0,0,0,0,0,0,0,[],[]
+gtceu:steam_oven,蒸汽熔炼炉,0,0,0,0,0,0,0,[],[]
+gtceu:steam_piston_hammer,蒸汽活塞锤,0,0,0,0,0,0,0,[],[]
+gtceu:steam_pressor,蒸汽挤压机,0,0,0,0,0,0,0,[],[]
+gtceu:steel_large_boiler,大型钢锅炉,0,0,1,0,0,0,13,[],[]
+gtceu:steel_multiblock_tank,钢制多方块储罐,0,0,0,0,0,0,0,[],[]
+gtceu:stellar_forge,恒星炎炀锻炉,2,0,1,0,96,0,13,"[(1, 2, 161, -1, 96)]",[]
+gtceu:super_blast_smelter,超级冶炼炉,2,1,1,1,96,200,13,"[(-1, 2, 327, -1, 96)]","[(-1, 1, 327, -1, 200)]"
+gtceu:super_computation,超级计算机,2,0,1,0,96,0,13,"[(-1, 2, 493, -1, 96)]",[]
+gtceu:super_particle_collider,超级粒子对撞机,2,1,1,1,96,200,13,"[(1, 2, 14, -1, 96)]","[(-1, 1, 14, -1, 200)]"
+gtceu:superconducting_electromagnetism,超导电磁工厂,2,1,1,1,96,200,13,"[(1, 2, 25, -1, 96)]","[(-1, 1, 25, -1, 200)]"
+gtceu:supercritical_mega_steam_turbine,特大超临界蒸汽涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:supercritical_steam_turbine,超临界蒸汽涡轮,0,0,1,0,0,0,13,[],[]
+gtceu:suprachronal_assembly_line,超时空装配线,2,1,0,1,96,200,0,"[(-1, 2, 196, -1, 96)]","[(-1, 1, 196, -1, 200)]"
+gtceu:suprachronal_assembly_line_module,超时空装配线拓展模块,2,1,0,0,96,200,0,"[(-1, 2, 8, -1, 96)]","[(-1, 1, 8, -1, 200)]"
+gtceu:titanium_large_boiler,大型钛锅炉,0,0,1,0,0,0,13,[],[]
+gtceu:tungstensteel_large_boiler,大型钨钢锅炉,0,0,1,0,0,0,13,[],[]
+gtceu:uev_compressed_fusion_reactor,压缩核聚变反应堆控制电脑 MK-V,2,2,0,1,35,100,0,"[(-1, -1, 16, -1, 35)]","[(-1, -1, 16, -1, 100)]"
+gtceu:uev_fusion_reactor,核聚变反应堆控制电脑 MK-V,2,0,0,0,7,0,0,"[(1, -1, 16, -1, 7)]",[]
+gtceu:uhv_compressed_fusion_reactor,压缩核聚变反应堆控制电脑 MK-IV,2,2,0,1,42,120,0,"[(-1, -1, 16, -1, 42)]","[(-1, -1, 16, -1, 120)]"
+gtceu:uhv_fusion_reactor,核聚变反应堆控制电脑 MK-IV,2,0,0,0,14,0,0,"[(1, -1, 16, -1, 14)]",[]
+gtceu:uv_compressed_fusion_reactor,压缩核聚变反应堆控制电脑 MK-III,2,2,0,1,49,140,0,"[(-1, -1, 16, -1, 49)]","[(-1, -1, 16, -1, 140)]"
+gtceu:uv_fusion_reactor,核聚变反应堆控制电脑 MK-III,2,0,0,0,7,0,0,"[(1, -1, 16, -1, 7)]",[]
+gtceu:vacuum_drying_furnace,真空干燥炉,2,0,1,0,96,0,13,"[(-1, 2, 16, -1, 96)]",[]
+gtceu:vacuum_freezer,真空冷冻机,2,0,1,0,96,0,13,"[(1, 2, 25, -1, 96)]",[]
+gtceu:void_fluid_drilling_rig,虚空流体钻机,2,0,1,0,96,0,13,"[(1, 2, 8, -1, 96)]",[]
+gtceu:void_miner,虚空采矿机,2,0,1,0,96,0,13,"[(1, 2, 8, -1, 96)]",[]
+gtceu:weather_control,天气控制器,1,0,0,0,96,0,0,"[(-1, 1, 16, -1, 96)]",[]
+gtceu:wood_distillation,木化工厂,2,0,1,1,96,0,13,"[(-1, 2, 14, -1, 96)]",[]
+gtceu:wooden_multiblock_tank,木制多方块储罐,0,0,0,0,0,0,0,[],[]
+gtceu:zpm_compressed_fusion_reactor,压缩核聚变反应堆控制电脑 MK-II,2,2,0,1,56,160,0,"[(-1, -1, 16, -1, 56)]","[(-1, -1, 16, -1, 160)]"
+gtceu:zpm_fluid_drilling_rig,无尽流体钻机,2,0,0,0,96,0,0,"[(1, 2, 8, -1, 96)]",[]
+gtceu:zpm_fusion_reactor,核聚变反应堆控制电脑 MK-II,2,0,0,0,14,0,0,"[(1, -1, 16, -1, 14)]",[]
+gtladditions:antientropy_condensation_center,反熵冷凝中枢,0,2,0,1,0,200,0,[],"[(-1, 2, 16, -1, 200)]"
+gtladditions:apocalyptic_quantum_warp_matrix,终焉曲折量子波动矩阵,0,0,0,0,0,0,0,[],[]
+gtladditions:apocalyptic_torsion_quantum_matrix,终焉曲折量子波动矩阵,0,0,1,1,0,0,13,[],[]
+gtladditions:arcane_cache_vault,密藏之匣,2,1,1,0,96,200,13,"[(1, 2, 49, -1, 96)]","[(-1, 1, 49, -1, 200)]"
+gtladditions:arcanic_armillary,奥法浑天仪,0,0,0,0,0,0,0,[],[]
+gtladditions:arcanic_astrograph,奥术星图,0,0,0,0,0,0,0,[],[]
+gtladditions:astral_convergence_nexus,星穹聚合枢纽,2,1,0,0,96,200,0,"[(1, 2, 34, -1, 96)]","[(-1, 1, 34, -1, 200)]"
+gtladditions:atomic_transmutation_core,原子置换核心,2,1,1,0,96,200,13,"[(1, 2, 209, -1, 96)]","[(-1, 1, 209, -1, 200)]"
+gtladditions:biological_simulation_laboratory,生物数据模拟室,2,1,0,0,96,60,0,"[(1, 2, 88, -1, 96)]","[(-1, 1, 88, -1, 60)]"
+gtladditions:biosphere_iii,生态圈3号,2,2,0,0,96,80,0,"[(-1, -1, 18, -1, 96)]","[(-1, -1, 18, -1, 80)]"
+gtladditions:dimension_focus_infinity_crafting_array,维度聚焦无尽合成阵列,0,1,0,0,0,200,0,[],"[(-1, 1, 11, -1, 200)]"
+gtladditions:dimensionally_transcendent_chemical_plant,超维度化工厂,2,1,1,0,96,200,13,"[(-1, 2, 56, -1, 96)]","[(-1, 1, 56, -1, 200)]"
+gtladditions:draconic_collapse_core,龙怒坍缩核心,0,2,0,0,0,200,0,[],"[(1, 2, 8, -1, 200)]"
+gtladditions:exotic_chemical_complex,异星化工复合体,0,0,1,0,0,0,13,[],[]
+gtladditions:forge_of_the_antichrist,伪神之煅炉,0,0,0,0,0,0,0,[],[]
+gtladditions:fuxi_bagua_heaven_forging_furnace,伏羲八卦锻天炉,0,2,0,1,0,200,0,[],"[(-1, 2, 20, -1, 200)]"
+gtladditions:garden_of_hermes,赫尔墨斯之圃,0,0,1,0,0,0,13,[],[]
+gtladditions:heart_of_the_cosmos,宇宙之心,0,0,0,0,0,0,0,[],[]
+gtladditions:heart_of_the_universe,宇宙之心,0,0,0,0,0,0,0,[],[]
+gtladditions:helioflare_power_forge,恒星烈焰能量煅炉,0,0,0,0,0,0,0,[],[]
+gtladditions:heliofluix_melting_core,恒星射流融化核心,0,0,0,0,0,0,0,[],[]
+gtladditions:heliofusion_exoticizer,恒星聚变异化器,0,0,0,0,0,0,0,[],[]
+gtladditions:heliophase_leyline_crystallizer,恒星相位龙脉结晶器,0,0,0,0,0,0,0,[],[]
+gtladditions:heliothermal_plasma_fabricator,恒星热能等离子制造机,0,0,0,0,0,0,0,[],[]
+gtladditions:inferno_cleft_smelting_vault,炽隙裂炼穹,2,1,0,0,96,200,0,"[(-1, 2, 35, -1, 96)]","[(-1, 1, 35, -1, 200)]"
+gtladditions:light_hunter_space_station,猎光号空间站,1,0,0,0,96,0,0,"[(-1, 1, 20, -1, 96)]",[]
+gtladditions:lucid_etchdreamer,光之蚀梦者,2,1,1,0,96,200,13,"[(1, 2, 242, -1, 96)]","[(-1, 1, 242, -1, 200)]"
+gtladditions:macro_atomic_resonant_fragment_stripper,宏原子谐振碎片剥离器,2,1,0,0,96,200,0,"[(-1, 2, 159, -1, 96)]","[(-1, 1, 159, -1, 200)]"
+gtladditions:nebula_reaper,星云收割者,2,1,0,0,96,200,0,"[(1, 2, 34, -1, 96)]","[(-1, 1, 34, -1, 200)]"
+gtladditions:nexus_satellite_factory_mk1,枢纽卫星工厂MK-1,2,1,1,0,96,200,13,"[(-1, 2, 24, -1, 96)]","[(-1, 1, 24, -1, 200)]"
+gtladditions:nexus_satellite_factory_mk2,枢纽卫星工厂MK-2,2,1,1,0,96,200,13,"[(-1, 2, 24, -1, 96)]","[(-1, 1, 24, -1, 200)]"
+gtladditions:nexus_satellite_factory_mk3,枢纽卫星工厂MK-3,2,1,1,0,96,200,13,"[(-1, 2, 24, -1, 96)]","[(-1, 1, 24, -1, 200)]"
+gtladditions:nexus_satellite_factory_mk4,枢纽卫星工厂MK-4,2,1,1,0,96,200,13,"[(-1, 2, 24, -1, 96)]","[(-1, 1, 24, -1, 200)]"
+gtladditions:planetary_ionisation_convergence_tower,行星电离汇流塔,0,0,0,0,0,0,0,[],[]
+gtladditions:primordial_evolution_nexus,太素衍化枢纽,2,1,0,0,96,200,0,"[(-1, 2, 29, -1, 96)]","[(-1, 1, 29, -1, 200)]"
+gtladditions:quantum_syphon_matrix,量子虹吸矩阵,2,1,1,1,96,200,13,"[(1, 2, 26, -1, 96)]","[(-1, 1, 26, -1, 200)]"
+gtladditions:skeleton_shift_rift_engine,骸变速隙机,2,1,0,0,96,200,0,"[(-1, 2, 32, -1, 96)]","[(-1, 1, 32, -1, 200)]"
+gtladditions:space_elevator_mkii,太空电梯MK2,1,0,1,0,96,0,13,"[(1, 1, 35, -1, 96)]",[]
+gtladditions:space_infinity_integrated_ore_processor,天基无尽集成矿石处理厂,0,2,0,0,0,200,0,[],"[(-1, -1, 23, -1, 200)]"
+gtladditions:space_scaling_instrument,空间缩放仪,2,1,1,0,96,200,13,"[(1, 2, 239, -1, 96)]","[(-1, 1, 239, -1, 200)]"
+gtladditions:spacetime_stasis_device,时空静滞装置,1,0,0,0,96,0,0,"[(1, 1, 36, -1, 96)]",[]
+gtladditions:subatomic_transmutatioon_core,亚原子置换核心,1,0,0,0,96,0,0,"[(-1, 1, 80, -1, 96)]",[]
+gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module,超时空装配线磁共振电路组装模块,2,1,0,0,96,200,0,"[(-1, 2, 8, -1, 96)]","[(-1, 1, 8, -1, 200)]"
+gtladditions:supratemporal_boosting_engine,超时空助推引擎,1,0,0,0,96,0,0,"[(1, 1, 36, -1, 96)]",[]
+gtladditions:taixu_turbid_array,太虚浊化阵,0,2,0,0,0,200,0,[],"[(-1, -1, 16, -1, 200)]"
+gtladditions:time_space_distorter,时空扭曲者,2,0,0,0,96,0,0,"[(-1, -1, 39, -1, 96)]",[]
+gtladditions:titan_crip_earthbore,泰坦之握凿地机,2,0,1,0,96,0,13,"[(1, 2, 20, -1, 96)]",[]

@@ -73,12 +73,13 @@ const open=async (current='',backup='')=>{
  const multiNode=vA.plan.nodes.find(n=>n.data.nodeType==='machine'&&vA.detail[n.id]?.multi);
  assert(multiNode,'PTFE should contain at least one multiblock');
  let hv=afterRestart.call('setHatch',multiNode.id,'energy','gtceu:ev_energy_input_hatch_4a',2,true);
- hv=afterRestart.call('setHatch',multiNode.id,'laser','gtceu:iv_256a_laser_target_hatch',1,false);
+ assert.equal(afterRestart.call('hatches','laser',null,multiNode.id).rows.length,0);
+ assert(afterRestart.raw('setHatch',multiNode.id,'laser','gtceu:iv_256a_laser_target_hatch',1,false).error);
  hv=afterRestart.call('setHatch',multiNode.id,'maintenance','gtceu:auto_maintenance_hatch',1,false);
  const multiCnt=hv.solve.nodes[multiNode.id].ceilMachineCount;
  assert(multiCnt>0);
  assert(hv.bomItems.find(x=>x.category==='energy'&&x.id==='gtceu:ev_energy_input_hatch_4a'&&x.count===multiCnt*2));
- assert(hv.bomItems.find(x=>x.category==='laser'&&x.id==='gtceu:iv_256a_laser_target_hatch'&&x.count===multiCnt));
+ assert(!hv.bomItems.some(x=>x.category==='laser'));
  assert(hv.bomItems.find(x=>x.category==='maintenance'&&x.id==='gtceu:auto_maintenance_hatch'&&x.count===multiCnt));
  const filled=afterRestart.call('autoFillHatches',null);
  assert(filled.bomItems.some(x=>x.category==='machine'));
@@ -90,8 +91,8 @@ const open=async (current='',backup='')=>{
  const reloadedNode=hv2.plan.nodes.find(n=>n.id===multiNode.id);
  assert.equal(reloadedNode.data.energyHatchId,'gtceu:ev_energy_input_hatch_4a');
  assert.equal(reloadedNode.data.energyHatchCount,2);
- assert.equal(reloadedNode.data.laserHatchId,'gtceu:iv_256a_laser_target_hatch');
- assert.equal(reloadedNode.data.laserHatchCount,1);
+ assert(!reloadedNode.data.laserHatchId);
+ assert(!reloadedNode.data.laserHatchCount);
  assert.equal(reloadedNode.data.maintenanceHatchId,'gtceu:auto_maintenance_hatch');
  assert.equal(reloadedNode.data.maintenanceHatchCount,1);
  // Coil efficiency preview, selection, BOM inclusion, and persistence on EBF (Platinum line)

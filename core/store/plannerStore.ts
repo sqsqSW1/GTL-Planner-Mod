@@ -5,7 +5,7 @@ import {
   type ExpansionPreviewDraft,
   type OperatingConditionKind,
 } from '../engine/expansion';
-import { linkedPower, suggestDefaultHatches } from '../engine/hatches';
+import { linkedPower, validParts, suggestDefaultHatches } from '../engine/hatches';
 import { resolveInputs } from '../engine/materials';
 import { validatePlan } from './validation';
 import { create } from 'zustand';
@@ -475,7 +475,7 @@ function buildRealSamplePlan(dataset: GtlDataset, preset: 'ptfe' | 'platinum' | 
       if (!classic) {
         cfg.hatchCount = count;
         cfg.amps = amps * count;
-        Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg));
+        Object.assign(cfg, suggestDefaultHatches(dataset.catalog, m, cfg, undefined, r));
         if (cfg.energyHatchId) cfg.energyLinked = {id:cfg.energyHatchId, count:cfg.energyHatchCount!};
         if (cfg.laserHatchId) cfg.laserLinked = {id:cfg.laserHatchId, count:cfg.laserHatchCount!};
         const supply = linkedPower(cfg);
@@ -1206,6 +1206,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               maintenanceHatchId: cfg.maintenanceHatchId,
               maintenanceHatchCount: cfg.maintenanceHatchCount,
               coilCount: cfg.coilCount,
+              ...(patch.machineId ? validParts(ds.catalog,ds.machinesById.get(patch.machineId),cfg,r) : {}),
               ...((patch.amps != null || patch.voltageTier != null || patch.hatchCount != null)
                 ? {energyLinked:null, laserLinked:null} : {}),
               ...patch,
