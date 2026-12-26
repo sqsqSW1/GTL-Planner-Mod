@@ -197,7 +197,35 @@ public class UiLogicTest {
         System.out.println("BUS PASS 10-way branch picking, independent water network, return, multi-root, two depths");
     }
 
+    static void checkMenuGrid(){
+        MenuGrid grid=new MenuGrid();
+        int checks=0;
+        for(MenuGrid.Kind kind:MenuGrid.Kind.values()){
+            for(int count=1;count<=101;count++){
+                grid.clear();
+                for(int i=0;i<count;i++)grid.rows.add(new MenuGrid.Row(kind,"中文","测量","",0,"",null,null,null,0));
+                int lines=(count+kind.columns-1)/kind.columns;
+                int stride=kind.height+4;
+                eq(lines*stride,grid.height(),"card band height");
+                for(int area:new int[]{250,259,284,328,378,428,512}){
+                    eq(Math.max(0,lines-area/stride),grid.maxStart(area),"last full band");
+                    checks++;
+                }
+            }
+        }
+        grid.clear();
+        grid.tabs.add(new MenuGrid.Tab("整线总量","minecraft:chest",true,"",null));
+        for(MenuGrid.Kind k:List.of(MenuGrid.Kind.SECTION,MenuGrid.Kind.METER,MenuGrid.Kind.METER,MenuGrid.Kind.NOTE))
+            grid.rows.add(new MenuGrid.Row(k,"","","",0,"",null,null,null,0));
+        eq(25+20+45+30,grid.height(),"pinned toolbar and mixed heights");
+        eq(1,grid.maxStart(75),"mixed scroll clamp");
+        eq(2,grid.maxStart(74),"no partial meter");
+        grid.clear();eq(0,grid.height(),"clears tabs");
+        System.out.println("MENU GRID PASS "+checks+" scroll bounds + mixed band and fixed tabs");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkMenuGrid();
         checkBus();
         checkLayout();
         eq(1, BoardScreen.pageCount(0,96), "empty page");

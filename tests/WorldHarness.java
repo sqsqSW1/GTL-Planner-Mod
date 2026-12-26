@@ -53,6 +53,57 @@ public class WorldHarness {
         }
         throw new AssertionError("recipe not found "+id);
     }
+    static void gridTest(Minecraft mc){
+        if(stage==1){
+            if(mc.f_91074_==null||JeiLink.runtime==null||mc.f_91080_!=null)return;
+            BoardScreen.open(null);stage=201;return;
+        }
+        if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending>0)return;
+        System.out.println("[GRID] "+stage+" "+b.title+" rows="+b.rows.size()+" hits="+b.hits.size()+" scroll="+b.scroll);
+        if(b.title!=null){
+            for(var h:b.hits){
+                check(h.x()>=0&&h.y()>=0&&h.x()+h.w()<=b.w&&h.y()+h.h()<=b.h,"hit outside viewport "+h.tip());
+                if(h.left()!=null)check(b.at(h.x()+h.w()/2,h.y()+h.h()/2)==h,"occluded "+h.tip());
+            }
+        }
+        if(stage>201)shot(mc,stage);
+        switch(stage){
+            case 201 -> {check(b.boxes.size()==4,"four machines");b.capacityPanel();}
+            case 202 -> {check(b.rows.stream().filter(r->r.kind()==MenuGrid.Kind.METER).count()==4,"four load cards");press(b,"按已建台数上限");}
+            case 203 -> {check(BoardScreen.isCapacityMode(b.solve),"mode");b.capacityPanel();}
+            case 204 -> {check(b.rows.stream().anyMatch(r->r.text().equals("平均利用率")),"capacity stats");b.bomIncrementalOverride=true;b.bom();}
+            case 205 -> {check(b.grid.tabs.size()==5,"scope");press(b,"查看净流量");}
+            case 206 -> {check(b.rows.stream().anyMatch(r->r.text().startsWith("净输入")),"flows");press(b,"查看配仓说明");}
+            case 207 -> press(b,"查看部件与订单");
+            case 208 -> press(b,"切换到整条产线");
+            case 209 -> {check(!b.bomIncrementalOverride,"full scope");b.library();}
+            case 210 -> b.help();
+            case 211 -> b.resource("fluid:gtceu:oxygen",null,false);
+            case 212 -> b.diagnostics();
+            case 213 -> b.find();
+            case 214 -> {var node=b.boxes.values().iterator().next();b.configure(node);b.openCountsDropdown(node);}
+            case 215 -> {var node=b.boxes.get(b.configNodeId);b.closeDropdown();b.openPowerHatchDropdown(node,"laser",0,-1);}
+            case 216 -> {check(!b.dropdownItems.isEmpty(),"laser options");b.help();resize(mc,1280,720,2);}
+            case 217 -> {verifyWindow(mc,b,1280,720,2);b.m_7933_(GLFW_KEY_PAGE_DOWN,0,0);}
+            case 218 -> {check(b.scroll>0,"page down");b.m_6050_(5,5,1);}
+            case 219 -> {b.capacityPanel();b.scroll=1000;}
+            case 220 -> {var r=b.rows.stream().filter(t->t.kind()==MenuGrid.Kind.METER).findFirst().orElseThrow();press(b,r.tip());}
+            case 221 -> {check(b.title==null,"focus machine");b.expansionPanel();}
+            case 222 -> {b.expansionTab=1;b.rebuildExpansionRows();}
+            case 223 -> b.promptFillBuiltMenu();
+            case 224 -> b.formulaDetail(b.boxes.values().iterator().next());
+            case 225 -> {b.closePanel();b.action("loadPresetPlan","radox");}
+            case 226 -> b.bom();
+            case 227 -> {b.help();resize(mc,1440,900,2);}
+            case 228 -> {b.closePanel();b.actionKeepExpansion("openExpansionPreview");}
+            case 229 -> {b.expansionTab=2;b.rebuildExpansionRows();}
+            case 230 -> {check(b.expRows.size()>1,"alternatives");b.utilities();}
+            case 231 -> {b.library();}
+            case 232 -> {System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+        }
+        stage++;
+    }
+
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("gtlp.harness"))return;
         Minecraft mc=Minecraft.m_91087_();
@@ -69,6 +120,10 @@ public class WorldHarness {
             stage++;String name="GTL_Planner_Local_QA_"+System.currentTimeMillis();
             if(new File("saves/"+name+"/level.dat").exists())mc.m_231466_().m_233133_(mc.f_91080_,name);
             else mc.m_231466_().m_233157_(name,new LevelSettings(name,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.f_244649_),new WorldOptions(1942L,false,false),WorldPresets::m_246552_);
+            return;
+        }
+        if(Boolean.getBoolean("gtlp.grid")){
+            try{gridTest(mc);}catch(Throwable ex){ex.printStackTrace();stage=12;mc.m_91395_();}
             return;
         }
         if(stage==1&&mc.f_91074_!=null&&JeiLink.runtime!=null&&mc.f_91080_==null){

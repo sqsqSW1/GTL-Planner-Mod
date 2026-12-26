@@ -1,6 +1,8 @@
 package gtl.planner;
 
 import com.google.gson.*;
+import gtl.planner.MenuGrid.Row;
+import static gtl.planner.MenuGrid.Kind.*;
 import java.util.*;
 import java.util.function.*;
 import java.nio.file.*;
@@ -96,13 +98,18 @@ public final class BoardScreen extends Screen {
     final Set<String> upstreamNodes=new HashSet<>();
     final Set<String> downstreamNodes=new HashSet<>();
     final Map<String,Set<String>> materialNodes=new HashMap<>();
-    final List<Row> rows=new ArrayList<>();
+    final MenuGrid grid=new MenuGrid();
+    final List<Row> rows=grid.rows;
     record Hit(int x,int y,int w,int h,String tip,Runnable left,Runnable right,String key,String node,boolean output){
         boolean contains(double a,double b){return a>=x&&a<x+w&&b>=y&&b<y+h;}
     }
-    record Row(String text,int color,String tip,Runnable click,String key){}
+
     enum PanelMode{LIST,SEARCH,RECIPES,CONFIG,EXPANSION}
-    record ExpRow(int accent,int bg,String title,String sub,String rightTag,int rightCol,String tip,String iconKey,Runnable click,String btnLabel,Runnable btnClick){}
+    record ExpRow(int accent,int bg,String title,String sub,String rightTag,int rightCol,String tip,String iconKey,Runnable click,String btnLabel,Runnable btnClick,double load,JsonObject target){
+        ExpRow(int accent,int bg,String title,String sub,String rightTag,int rightCol,String tip,String iconKey,Runnable click,String btnLabel,Runnable btnClick){
+            this(accent,bg,title,sub,rightTag,rightCol,tip,iconKey,click,btnLabel,btnClick,-1,null);
+        }
+    }
     record RecipeTab(String typeId,String name,String machineId,int count){}
     record DropdownItem(String iconKey,String title,String sub,String rightTag,int color,String tip,Runnable click){}
     record ConfigCard(String id,String label,String iconKey,int accent,String line1,String line2,String line3,String badge,String tip,Runnable onClick){}
@@ -126,7 +133,8 @@ public final class BoardScreen extends Screen {
     }
     GuiGraphics g;
     int w,h,mx,my,unit,zeroFlowMode=1,overviewScroll,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
-    long until;
+    long until,menuTipSince;
+    String lastMenuTip="";
     volatile long revision;
     double px,py,zoom=1,dx,dy;
     JsonObject state,plan,solve,expansion;
@@ -424,7 +432,7 @@ public final class BoardScreen extends Screen {
             wiresDirty=true;adjacencyDirty=true;
             if(reset){fit();overviewScroll=0;}
             if(Set.of("add","addStickyNote","addUtilityNode").contains(op)&&newest!=null)focus(newest);
-            if(pendingOpenBom){pendingOpenBom=false;bom();}
+            if(pendingOpenBom){pendingOpenBom=false;int previous=grid.tabs.isEmpty()?0:scroll;bom();scroll=previous;}
             if(pendingOpenExpansion){
                 pendingOpenExpansion=false;
                 expansionPanel();
@@ -494,13 +502,14 @@ public final class BoardScreen extends Screen {
     void closePanel(){
         if(input!=null)m_7522_(null);
         if(panelMode==PanelMode.SEARCH)searchScroll=scroll;
-        detailView=null;title=null;input=null;submit=null;rows.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
+        detailView=null;title=null;input=null;submit=null;grid.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
         panelMode=PanelMode.LIST;searchItems.clear();recipeCards.clear();recipeTabs.clear();recipeIds.clear();inlineCards.clear();recipeSourceBox=null;
         expRows.clear();configNodeId=null;closeDropdown();
     }
     void fill(int x,int y,int a,int b,int c){g.m_280509_(x,y,a,b,c);}
     void text(String str,int x,int y,int c){g.m_280056_(f_96547_,str,x,y,c,false);}
     int width(String str){return f_96547_.m_92895_(str);}
+    String fitted(String str,int max){return f_96547_.m_92834_(str,Math.max(0,max));}
     String cut(String str,int max){return width(str)<=max?str:f_96547_.m_92834_(str,Math.max(0,max-7))+"…";}
     void box(int x,int y,int a,int b,int edge,int bg){fill(x,y,x+a,y+b,edge);fill(x+1,y+1,x+a-1,y+b-1,bg);}
     Hit hit(int x,int y,int a,int b,String hover,Runnable click,Runnable right,String key,String node,boolean out){
@@ -1329,7 +1338,9 @@ public final class BoardScreen extends Screen {
         Hit t=at(mx,my);
         if(t!=null){tip=t.tip;hoverKey=t.key==null?"":t.key;hoverWire="";hoverWireObj=null;}
         lastHoverKey=hoverKey;
-        if(!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH)){
+        boolean delay=title!=null&&(panelMode==PanelMode.LIST||activeDropdown!=null);
+        if(!delay||!tip.equals(lastMenuTip)){lastMenuTip=delay?tip:"";menuTipSince=System.nanoTime();}
+        if((!delay||System.nanoTime()-menuTipSince>320_000_000L)&&!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH||panelMode==PanelMode.LIST)){
             List<String> lines=new ArrayList<>();int max=Math.min(340,w-22);
             for(String line:tip.split("\n")){
                 while(width(line)>max&&lines.size()<7){String part=f_96547_.m_92834_(line,max);lines.add(part);line=line.substring(part.length());}
@@ -1352,12 +1363,32 @@ public final class BoardScreen extends Screen {
     }
     void menu(String t){closePanel();title=t;}
     void row(String name,Runnable fn){row(name,WHITE,"",fn,null);}
-    void row(String name,int c,String help,Runnable fn,String k){rows.add(new Row(name,c,help,fn,k));}
-    void info(String line){row(line,MUTED,line,null,null);}
+    void card(MenuGrid.Kind kind,String label,String sub,String tag,int c,String tip,Runnable fn,String icon,String key,double load){
+        rows.add(new Row(kind,label,sub,tag,c,tip,fn,icon,key,load));
+    }
+    void command(String icon,String label,String sub,int c,String tip,Runnable fn){
+        card(ACTION,label,sub,"",c,tip,fn,"minecraft:"+icon,null,-1);
+    }
+    void stat(String icon,String label,String value,int c,double load){
+        card(STAT,label,value,"",c,"",null,"minecraft:"+icon,null,load);
+    }
+    void tile(String key,String label,String sub,int c,String tip,Runnable fn){
+        card(TILE,label,sub,"",c,tip,fn,key,key,-1);
+    }
+    void section(String name){card(SECTION,name,"","",BLUE,"",null,null,null,-1);}
+    void note(String icon,String line,int c,String tip,Runnable fn){
+        card(NOTE,line,"","",c,tip,fn,"minecraft:"+icon,null,-1);
+    }
+    void row(String name,int c,String help,Runnable fn,String k){
+        String[] parts=name.strip().split("   +",2);
+        String icon=k!=null?k:c==RED?"minecraft:barrier":"minecraft:arrow";
+        card(WIDE,parts[0],parts.length>1?parts[1]:"","",c,help,fn,icon,k,-1);
+    }
+    void info(String line){note("paper",line,MUTED,"",null);}
     void geometry(){
         boolean wide=panelMode!=PanelMode.LIST;
-        modalWidth=wide?568:485;
-        modalHeight=Math.min(h-62,336);
+        modalWidth=wide?568:Math.min(w-28,Math.max(608,Math.min(704,w-100)));
+        modalHeight=wide?0:Math.min(h-28,Math.max(92,grid.height()+51+(input!=null?25:0)));
         if(panelMode==PanelMode.SEARCH)modalWidth=Math.min(844,Math.max(568,w-116));
         if(panelMode==PanelMode.EXPANSION)modalWidth=Math.min(760,w-24);
         if(wide)modalHeight=Math.min(h-38,Math.max(320,Math.min(556,h-104)));
@@ -1373,6 +1404,7 @@ public final class BoardScreen extends Screen {
         fill(0,0,w,h,0xbc050a10);
         box(x,y,a,b,BORDER,SURFACE);fill(x+1,y+1,x+a-1,y+24,CARD);
         if(detailView!=null){detailView.draw(this,x,y,a,b);pose.m_85849_();return;}
+        if(width(title)>a-50)hit(x+6,y+2,a-36,20,title,null,null,null,null,false);
         text(cut(title,a-50),x+10,y+8,TEAL);button("×",x+a-23,y+4,18,"关闭",this::closePanel);
         if(panelMode==PanelMode.SEARCH){drawSearchGrid(frame,x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.RECIPES){drawRecipeCards(x,y,a,b);pose.m_85849_();return;}
@@ -1385,21 +1417,7 @@ public final class BoardScreen extends Screen {
             button("确定",x+a-55,top+1,45,"Enter",()->submit.accept(input.m_94155_()));
             top+=25;
         }
-        visible=(y+b-top-20)/18;
-        scroll=Math.max(0,Math.min(scroll,Math.max(0,rows.size()-visible)));
-        for(int i=scroll;i<Math.min(scroll+visible,rows.size());i++){
-            Row r=rows.get(i);int yy=top+18*(i-scroll);
-            if(r.click!=null)fill(x+7,yy,x+a-9,yy+17,CARD);
-            boolean over=hit(x+7,yy,a-16,17,r.tip.isEmpty()&&width(r.text)>a-48?r.text:r.tip,r.click,null,r.key,null,false).contains(mx,my);
-            if(over&&r.click!=null)fill(x+7,yy,x+a-9,yy+17,0xff245057);
-            if(r.key!=null)icon(r.key,x+12,yy+3);
-            text(cut(r.text,a-42),x+(r.key==null?13:28),yy+4,r.color);
-        }
-        if(rows.size()>visible){
-            int range=visible*18;int sy=top+range*scroll/rows.size();
-            fill(x+a-6,sy,x+a-4,sy+Math.max(5,range*visible/rows.size()),TEAL);
-        }
-        text((input==null?"滚轮翻阅   ·   Esc 关闭":"Enter 确定   ·   Ctrl + V 粘贴")+"     "+rows.size()+" 项",x+12,y+b-14,MUTED);
+        grid.draw(this,x+10,top,a-22,y+b-19);
         pose.m_85849_();
     }
     void drawSlot(JsonObject slot,int sx,int sy,boolean isOutput){
@@ -1867,8 +1885,15 @@ public final class BoardScreen extends Screen {
     }
     void drawConfigDropdown(Box boxNode,int x,int y,int a,int b){
         hits.clear();
-        ddW=Math.min(a-28,468);
-        ddH=Math.min(b-36,304);
+        ddW=Math.min(a-28,540);
+        int controls=switch(activeDropdown){
+            case "energy","laser" -> 44+18*((ddTiers.size()+15)/16);
+            case "maintenance" -> 64;
+            case "coil" -> 21;
+            case "power" -> 52;
+            default -> 0;
+        };
+        ddH=Math.min(Math.min(b-36,304),44+controls+32*Math.max(1,(dropdownItems.size()+1)/2));
         ddX=x+(a-ddW)/2;
         ddY=y+(b-ddH)/2+8;
         var p=g.m_280168_();p.m_85836_();p.m_85837_(0,0,220);
@@ -2098,39 +2123,30 @@ public final class BoardScreen extends Screen {
             top+=12;
         }
 
-        int rowH=24;
-        int listH=ddY+ddH-top-16;
-        int vis=Math.max(1,listH/rowH);
-        dropdownScroll=Math.max(0,Math.min(dropdownScroll,Math.max(0,dropdownItems.size()-vis)));
-        if(dropdownItems.isEmpty()){
-            text(pending>0?"正在加载选项…":"当前筛选下没有可选项",ddX+14,top+16,MUTED);
-        }
-        for(int i=dropdownScroll;i<Math.min(dropdownItems.size(),dropdownScroll+vis);i++){
+        int rowH=32,listH=ddY+ddH-top-16;
+        int vis=Math.max(1,listH/rowH),total=(dropdownItems.size()+1)/2;
+        dropdownScroll=Math.max(0,Math.min(dropdownScroll,Math.max(0,total-vis)));
+        if(dropdownItems.isEmpty())text(pending>0?"正在加载选项…":"当前筛选下没有可选项",ddX+14,top+16,MUTED);
+        for(int i=dropdownScroll*2;i<Math.min(dropdownItems.size(),(dropdownScroll+vis)*2);i++){
             DropdownItem it=dropdownItems.get(i);
-            int ry=top+(i-dropdownScroll)*rowH;
-            boolean over=hit(ddX+7,ry,ddW-16,rowH-2,it.tip,it.click,null,it.iconKey,null,false).contains(mx,my);
-            box(ddX+7,ry,ddW-16,rowH-2,over?TEAL:BORDER,over?0xff204754:CARD);
-            int textX=ddX+12;
-            if(it.iconKey!=null&&!it.iconKey.isEmpty()){
-                iconScaled(it.iconKey,ddX+11,ry+3,16);
-                textX=ddX+32;
-            }
-            int rightW=it.rightTag.isEmpty()?0:width(it.rightTag)+10;
-            int maxMainW=ddX+ddW-14-textX-rightW;
-            if(it.sub.isEmpty()){
-                text(cut(it.title,maxMainW),textX,ry+7,it.color);
-            }else{
-                text(cut(it.title,maxMainW),textX,ry+2,it.color);
-                text(cut(it.sub,maxMainW),textX,ry+12,MUTED);
-            }
-            if(!it.rightTag.isEmpty()){
-                text(it.rightTag,ddX+ddW-12-width(it.rightTag),ry+7,over?WHITE:it.color);
-            }
+            int cw=(ddW-18)/2,rx=ddX+7+(i%2)*(cw+3),ry=top+(i/2-dropdownScroll)*rowH;
+            boolean icon=it.iconKey!=null&&!it.iconKey.isEmpty();
+            String full=it.title+"  "+it.rightTag+"\n"+it.sub;
+            String tip=it.tip;
+            if(width(it.title)>cw-38-Math.min(74,width(it.rightTag))||width(it.rightTag)>74||width(it.sub)>cw-31)
+                tip=full+(it.tip.isEmpty()?"":"\n"+it.tip);
+            boolean over=hit(rx,ry,cw,29,tip,it.click,null,it.iconKey,null,false).contains(mx,my);
+            box(rx,ry,cw,29,over?TEAL:BORDER,over?0xff204754:CARD);
+            iconScaled(icon?it.iconKey:"minecraft:writable_book",rx+5,ry+6,16);
+            String tag=cut(it.rightTag,74);
+            text(cut(it.title,cw-33-(tag.isEmpty()?0:width(tag)+5)),rx+26,ry+4,it.color);
+            if(!tag.isEmpty())text(tag,rx+cw-5-width(tag),ry+4,TEAL);
+            text(cut(it.sub,cw-31),rx+26,ry+16,MUTED);
         }
-        if(dropdownItems.size()>vis){
-            int barH=vis*rowH;
-            int sy=top+barH*dropdownScroll/dropdownItems.size();
-            fill(ddX+ddW-6,sy,ddX+ddW-4,sy+Math.max(8,barH*vis/dropdownItems.size()),TEAL);
+        if(total>vis){
+            int barH=vis*rowH,thumb=Math.max(8,barH*vis/total);
+            int sy=top+(barH-thumb)*dropdownScroll/(total-vis);
+            fill(ddX+ddW-6,sy,ddX+ddW-4,sy+thumb,TEAL);
         }
         text("滚轮翻阅 · 点击应用 · 点击空白或 Esc 收起下拉栏     "+dropdownItems.size()+" 项",ddX+10,ddY+ddH-12,MUTED);
         p.m_85849_();
@@ -2362,9 +2378,9 @@ public final class BoardScreen extends Screen {
         menu("计算详情   /   "+s(b.info,"name"));
         if(b.info.has("circuit"))info("电路编号  "+s(b.info,"circuit"));
         for(var tool:arr(b.info,"tools"))info("不消耗  "+tool.getAsString());
-        for(var step:arr(ph,"steps")){var r=step.getAsJsonObject();info(s(r,"label")+"    "+s(r,"expr")+"   "+s(r,"detail"));}
+        for(var step:arr(ph,"steps")){var r=step.getAsJsonObject();card(GUIDE,s(r,"label"),s(r,"expr")+"  "+s(r,"detail"),"",BLUE,"",null,"minecraft:comparator",null,-1);}
         for(String side:new String[]{"input","output"})for(var item:arr(b.info,side)){
-            String key=item.getAsString();if(!key.equals("power"))row((side.equals("input")?"输入    ":"产出    ")+name(key)+"   "+rate(key,num(o(z,side+"Rates"),key)),color(key),key,()->resource(key,b,side.equals("output")),key);
+            String key=item.getAsString();if(!key.equals("power"))tile(key,name(key),(side.equals("input")?"输入  ":"产出  ")+rate(key,num(o(z,side+"Rates"),key)),color(key),key,()->resource(key,b,side.equals("output")));
         }
         row("返回节点设置",()->configure(b));
     }
@@ -2499,7 +2515,7 @@ public final class BoardScreen extends Screen {
             };
             if(!change&&!arr(v,"rows").isEmpty())row("自动选择并加入规划",TEAL,"",()->add.accept(null),null);
             for(var entry:arr(v,"rows")){
-                JsonObject m=entry.getAsJsonObject();String id=s(m,"id");row(s(m,"name")+"    "+id,WHITE,id,()->add.accept(id),id);
+                JsonObject m=entry.getAsJsonObject();String id=s(m,"id");tile(id,s(m,"name"),id,WHITE,id,()->add.accept(id));
             }
             if(rows.isEmpty())info("当前科技上限下没有可用机型，请调整上限。");
         },"machines",rid);
@@ -2507,23 +2523,25 @@ public final class BoardScreen extends Screen {
     void resource(String k,Box b,boolean output){
         if(k.equals("power")){if(b!=null)configure(b);return;}
         menu(name(k)+"   /   "+k);
-        row("R   制造配方     "+(!output&&b!=null?"连接上游":""),TEAL,"",()->recipes(k,false,output?null:b),k);
-        row("U   查询用途     "+(output&&b!=null?"连接下游":""),GOLD,"",()->recipes(k,true,output?b:null),k);
+        card(WIDE,"制造配方",!output&&b!=null?"连接上游":"查找生产工序","R",TEAL,"",()->recipes(k,false,output?null:b),k,k,-1);
+        card(WIDE,"查询用途",output&&b!=null?"连接下游":"查找消耗工序","U",GOLD,"",()->recipes(k,true,output?b:null),k,k,-1);
         for(String mode:new String[]{"output","input"}){
             String label=mode.equals("output")?"设定目标产量":"设定供给上限";
             double old=0;
             for(var v:arr(plan,"targets")){var t=v.getAsJsonObject();if(s(t,"key").equals(k)&&mode.equals(s(t,"mode")))old=num(t,"ratePerSec")*multipliers[unit];}
             double current=old;
-            row(label+"    "+rate(k,old/multipliers[unit]),()->number(label+"  /"+units[unit]+"  (0 取消)",current,n->action("setTargetRate",kind(k),rid(k),n/multipliers[unit],mode)));
+            command(mode.equals("output")?"target":"hopper",label,rate(k,old/multipliers[unit]),BLUE,"输入 0 取消设置",()->number(label+"  /"+units[unit]+"  (0 取消)",current,n->action("setTargetRate",kind(k),rid(k),n/multipliers[unit],mode)));
         }
-        row("供料策略    "+s(o(plan,"supply"),k),()->choose("供料策略",new String[]{"自动","自产","允许外供"},v->action("supply",k,Map.of("自动","auto","自产","internal","允许外供","external").get(v))));
-        row((arr(plan,"voidedResources").contains(new JsonPrimitive(k))?"取消":"标记")+"溢出销毁",()->action("toggleVoidResource",k));
+        command("chest","供料策略",switch(s(o(plan,"supply"),k)){case "internal"->"自产";case "external"->"允许外供";default->"自动";},TEAL,"",()->choose("供料策略",new String[]{"自动","自产","允许外供"},v->action("supply",k,Map.of("自动","auto","自产","internal","允许外供","external").get(v))));
+        command("lava_bucket","溢出销毁",arr(plan,"voidedResources").contains(new JsonPrimitive(k))?"已开启":"已关闭",AMBER,"点击切换",()->action("toggleVoidResource",k));
+        section("添加独立节点");
         for(String val:List.of("source","target","sink")){
             String label=Map.of("source","供应源","target","产出目标","sink","溢出销毁").get(val);
-            row("添加独立节点   /   "+label,()->number(label+"  /"+units[unit],1,n->action("addUtilityNode",Map.of("utilityKind",val,"resourceKind",kind(k),"resourceId",rid(k),"ratePerSec",n/multipliers[unit]),center())));
+            command(Map.of("source","chest","target","target","sink","cauldron").get(val),label,"",WHITE,"",()->number(label+"  /"+units[unit],1,n->action("addUtilityNode",Map.of("utilityKind",val,"resourceKind",kind(k),"resourceId",rid(k),"ratePerSec",n/multipliers[unit]),center())));
         }
-        row("定位相关机器",()->{menu(name(k)+"  /  使用此物料的节点");for(Box n:boxes.values())if(arr(n.info,"input").contains(new JsonPrimitive(k))||arr(n.info,"output").contains(new JsonPrimitive(k)))row(s(n.info,"name")+"    "+s(n.d,"recipeId"),()->focus(n.id));});
-        row("返回物料搜索",this::resumeSearch);
+        section("导航");
+        command("compass","定位相关机器","",WHITE,"",()->{menu(name(k)+"  /  使用此物料的节点");for(Box n:boxes.values())if(arr(n.info,"input").contains(new JsonPrimitive(k))||arr(n.info,"output").contains(new JsonPrimitive(k)))tile(s(n.d,"machineId"),s(n.info,"name"),s(n.d,"recipeId"),WHITE,"",()->focus(n.id));});
+        command("spyglass","返回物料搜索","",WHITE,"",this::resumeSearch);
     }
     void patch(Box b,String key,Object value){
         Map<String,Object> map=new HashMap<>();map.put(key,value);
@@ -2617,25 +2635,25 @@ public final class BoardScreen extends Screen {
                 continue;
             }
             if(k.equals("fusionHatches")&&(!yes(b.info,"fixed")||!yes(b.info,"multi")))continue;
-            row(p[1]+"     "+(b.d.has(k)?fmt(old):"默认"),()->number(p[1],old,n->patch(b,k,n)));
+            command("comparator",p[1],b.d.has(k)?fmt(old):"默认  "+fmt(old),BLUE,"",()->number(p[1],old,n->patch(b,k,n)));
         }
         for(String pair:new String[]{"oxygenBoost:供氧增压","heatCapacitor:热容","allowEstimate:允许基础估算"}){
-            var p=pair.split(":");row(p[1]+"     "+(yes(b.d,p[0])?"开":"关"),()->patch(b,p[0],!yes(b.d,p[0])));
+            var p=pair.split(":");command("lever",p[1],yes(b.d,p[0])?"已开启":"已关闭",yes(b.d,p[0])?TEAL:MUTED,"",()->patch(b,p[0],!yes(b.d,p[0])));
         }
         row("蒸汽超频恢复自动",()->patch(b,"steamOC",-1));
         row("PCB 蜂群    "+s(b.d,"pcbSwarm"),()->choose("蜂群",new String[]{"gold","vibranium"},v->patch(b,"pcbSwarm",v)));
     }
     void utilities(){
         menu("添加非配方节点");
-        row("工艺便签",()->ask("输入便签内容","",v->action("addStickyNote",center(),Map.of("body",v))));
-        row("发电机 / 无线电网",()->number("发电功率 EU/t",8192,n->action("addUtilityNode",Map.of("utilityKind","generator","resourceKind","power","resourceId","gtceu:eu","ratePerSec",n),center())));
-        row("供应源、产出目标、溢出销毁   /   先选择物料",()->search(""));
+        command("writable_book","工艺便签","记录工艺说明",GOLD,"",()->ask("输入便签内容","",v->action("addStickyNote",center(),Map.of("body",v))));
+        command("redstone_block","发电机 / 无线电网","设置发电功率",TEAL,"",()->number("发电功率 EU/t",8192,n->action("addUtilityNode",Map.of("utilityKind","generator","resourceKind","power","resourceId","gtceu:eu","ratePerSec",n),center())));
+        command("hopper","物料节点","供应源、目标或销毁",BLUE,"先选择物料",()->search(""));
     }
     void library(){
         menu("规划库   /   自动保存在游戏目录 gtl-planner");
-        row("+ 新建产线",TEAL,"",()->ask("新建产线","",v->action("createPlan",v)),null);
-        row("导入 JSON 文件、剪贴板   /   导出当前方案",this::files);
-        row("载入示例   /   PTFE、铂系、拉多 X、完整铂系",()->{
+        command("crafting_table","新建产线","空白画布",TEAL,"",()->ask("新建产线","",v->action("createPlan",v)));
+        command("chest","导入 / 导出","JSON 与剪贴板",BLUE,"",this::files);
+        command("bookshelf","载入示例","PTFE、铂系、拉多 X",GOLD,"",()->{
             menu("新建示例方案");row("聚四氟乙烯 · PTFE 闭环",()->action("loadPresetPlan","ptfe"));
             row("铂系金属处理核心线",()->action("loadPresetPlan","platinum"));
             row("拉多 X · 七步并行回流",TEAL,"1440 L/s，使用大型机器。开机先备拉多 X 气，稳态补原油。",()->action("loadPresetPlan","radox"),null);
@@ -2643,30 +2661,31 @@ public final class BoardScreen extends Screen {
             row("拉多 X · 旧版设备对照",()->action("loadPresetPlan","radoxClassic"));
             row("完整铂系产线 · 65 个机器节点",()->action("example"));
         });
-        row("重命名当前方案",()->ask("重命名",s(plan,"name"),v->{if(!v.isBlank())action("renamePlan",s(plan,"id"),v);}));
-        row("复制当前方案",()->action("duplicatePlan",s(plan,"id")));
-        if(arr(state,"plans").size()>1)row("删除当前方案",RED,"",()->{menu("确定删除 "+s(plan,"name")+"？");row("取消",this::library);row("确认删除",RED,"",()->action("deletePlan",s(plan,"id")),null);},null);
-        info("我的方案");
+        section("当前方案  /  "+s(plan,"name"));
+        command("name_tag","重命名","",WHITE,"",()->ask("重命名",s(plan,"name"),v->{if(!v.isBlank())action("renamePlan",s(plan,"id"),v);}));
+        command("paper","复制方案","",WHITE,"",()->action("duplicatePlan",s(plan,"id")));
+        if(arr(state,"plans").size()>1)command("barrier","删除方案","",RED,"",()->{menu("确定删除 "+s(plan,"name")+"？");row("取消",this::library);row("确认删除",RED,"",()->action("deletePlan",s(plan,"id")),null);});
+        section("我的方案  /  "+arr(state,"plans").size());
         for(var item:arr(state,"plans")){
             var p=item.getAsJsonObject();boolean here=s(p,"id").equals(s(plan,"id"));
-            row((here?"●   ":"      ")+s(p,"name")+"   /   "+s(p,"size")+" 节点",here?TEAL:WHITE,"",()->action("switchPlan",s(p,"id")),null);
+            card(TILE,s(p,"name"),s(p,"size")+" 节点",here?"当前":"",here?TEAL:WHITE,"",()->action("switchPlan",s(p,"id")),here?"minecraft:filled_map":"minecraft:map",null,-1);
         }
     }
     void files(){
         menu("交换方案   /   可与网页版 v3 JSON 互通");
-        row("导出 JSON 到 gtl-planner/exports",()->query(v->{
+        command("chest","导出文件","gtl-planner/exports",BLUE,"",()->query(v->{
             try{String file="GTL-"+DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").format(LocalDateTime.now())+".json";
                 RuntimeEngine.atomic(Session.DIR.resolve("exports").resolve(file),s(v,"text").getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 closePanel();notice("已保存至 gtl-planner/exports/"+file);
             }catch(Exception e){closePanel();notice(e.toString());}
         },"export"));
-        row("复制 JSON 至剪贴板",()->query(v->{f_96541_.f_91068_.m_90911_(s(v,"text"));closePanel();notice("已复制当前方案");},"export"));
-        row("从剪贴板导入 JSON",()->{String v=f_96541_.f_91068_.m_90876_();if(v.length()>8000000){notice("文件过大");return;}action("import",v);});
+        command("paper","复制 JSON","写入剪贴板",TEAL,"",()->query(v->{f_96541_.f_91068_.m_90911_(s(v,"text"));closePanel();notice("已复制当前方案");},"export"));
+        command("hopper","导入 JSON","读取剪贴板",GOLD,"",()->{String v=f_96541_.f_91068_.m_90876_();if(v.length()>8000000){notice("文件过大");return;}action("import",v);});
         info("将 JSON 放在游戏目录 gtl-planner/imports 后重新打开此页，或直接拖入窗口");
         for(String dir:new String[]{"imports","exports"}){
             try{Path folder=Files.createDirectories(Session.DIR.resolve(dir));try(var paths=Files.list(folder)){
                 paths.filter(p->p.toString().toLowerCase(Locale.ROOT).endsWith(".json")).sorted(Comparator.reverseOrder()).limit(100)
-                    .forEach(p->row(dir+" / "+p.getFileName(),()->action("file",p.toString())));
+                    .forEach(p->command("book",p.getFileName().toString(),dir,WHITE,p.toString(),()->action("file",p.toString())));
             }}catch(Exception e){info(e.toString());}
         }
     }
@@ -2674,14 +2693,15 @@ public final class BoardScreen extends Screen {
         ask("定位节点   /   机型、物料、标签或配方 ID","",this::findRows);input.m_94151_(this::findRows);findRows("");
     }
     void findRows(String q){
-        rows.clear();scroll=0;
+        grid.clear();scroll=0;
         for(Box b:boxes.values()){
             String label=s(b.info,"name")+"   "+s(b.d,"recipeId")+" "+s(b.d,"body"),keys="";
             for(String side:List.of("input","output"))for(var k:arr(b.info,side))keys+=" "+name(k.getAsString());
-            if((label+keys).toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))row(label,()->focus(b.id));
+            if((label+keys).toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))card(TILE,s(b.info,"name"),s(b.d,"recipeId")+" "+s(b.d,"body"),"",WHITE,label,()->focus(b.id),b.d.has("machineId")?s(b.d,"machineId"):"minecraft:paper",null,-1);
         }
     }
-    void bom(){
+    void bom(){bom(0);}
+    void bom(int page){
         boolean expActive=yes(expansion,"active");
         boolean incremental=bomIncrementalOverride!=null?bomIncrementalOverride.booleanValue():expActive;
         if(!expActive&&bomIncrementalOverride!=null&&bomIncrementalOverride){
@@ -2706,56 +2726,59 @@ public final class BoardScreen extends Screen {
         String machineSummary=incremental&&expActive
             ?("新增 +"+fmt(num(expansion,"totalAdded"))+" 台（已建 "+fmt(num(expansion,"totalBuiltKnown"))+" → "+fmt(num(expansion,"totalExpanded"))+" 台）")
             :("整线 "+fmt(expActive?num(expansion,"totalExpanded"):num(solve,"totalMachineCount"))+" 台");
-        menu("建造与仓室清单 ["+viewTag+"]   /   "+machineSummary+" · "+preview.itemTypes()+" 种物品");
+        menu("建造与仓室清单   /   "+viewTag+"    "+machineSummary);
         StringBuilder list=new StringBuilder("# "+s(plan,"name")+" ["+viewTag+"]\n");
-
-        // View switcher: 本次新增 vs 整线总量
-        String incSwitchLabel=(incremental?"● ":"○ ")+"视图：本次新增（仅扩建增量与升级补造部件）";
-        String fullSwitchLabel=(!incremental?"● ":"○ ")+"视图：整线总量（全厂所有机器与配套部件）";
-        row(incSwitchLabel,incremental?AMBER:WHITE,"切换到本次扩产新增清单（扩产模式默认视图，避免全量重复下单）",()->{bomIncrementalOverride=Boolean.TRUE;bom();},null);
-        row(fullSwitchLabel,!incremental?TEAL:WHITE,"切换到整条产线全量建造清单",()->{bomIncrementalOverride=Boolean.FALSE;bom();},null);
-        if(expActive){
-            row("打开「智能扩产规划」查看缺口、增产顺序与加机/升级对比",BLUE,"返回扩产预览工作台",this::expansionPanel,null);
-            if(!incomplete&&!yes(expansion,"isPreview")&&(yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0)){
-                row("✓ 确认本次扩产设备已在游戏内建成（更新已建台数，防止重复下单）",GOLD,
-                    "将各工序已建台数更新为扩建后台数并清除待建标记",()->actionKeepBom("confirmExpansionBuilt"),null);
-            }
+        grid.tabs.add(new MenuGrid.Tab("本次新增","minecraft:golden_pickaxe",incremental,"切换到本次扩产新增清单，仅含增量与升级补造",()->{bomIncrementalOverride=true;bom(page);}));
+        grid.tabs.add(new MenuGrid.Tab("整线总量","minecraft:beacon",!incremental,"切换到整条产线全量建造清单",()->{bomIncrementalOverride=false;bom(page);}));
+        String[] pages={"部件与订单","净流量","配仓说明"};
+        String[] icons={"chest","hopper","book"};
+        for(int i=0;i<pages.length;i++){
+            int chosen=i;
+            grid.tabs.add(new MenuGrid.Tab(pages[i],"minecraft:"+icons[i],page==i,"查看"+pages[i],()->bom(chosen)));
         }
-
-        // Pre-generation AE2 order summary & stock accounting rules
-        String pageSummary=preview.itemTypes()==0
-            ?"0 种物品 · 0 件（零新增不生成空订单）"
+        stat("chest","物品种类",preview.itemTypes()+" 种",BLUE,-1);
+        stat("bundle","订单合计",preview.totalPieces()+" 件",TEAL,-1);
+        stat("written_book","AE2 样板",preview.totalPages()+" 页   每页最多 "+preview.slotsPerPage()+" 种",GOLD,-1);
+        if(expActive){
+            command("golden_pickaxe","智能扩产","查看缺口与顺序",BLUE,"返回扩产预览工作台",this::expansionPanel);
+            if(!incomplete&&!yes(expansion,"isPreview")&&(yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0))
+                command("anvil","确认建成","更新已建台数",GOLD,"仅在游戏内已建成时使用，将各工序更新为扩建后台数并清除待建标记",()->actionKeepBom("confirmExpansionBuilt"));
+        }
+        if(!yes(expansion,"isPreview"))
+            command("piston","补齐默认配仓","未配仓机器与线圈",BLUE,"按各多方块电压和结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->actionKeepBom("autoFillHatches",null,MultiblockThumb.knownCoilCounts()));
+        command("writable_book","复制清单","含工序来源",TEAL,"复制 Markdown 格式清单与工序溯源",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");});
+        String pageSummary=preview.itemTypes()==0?"0 种物品 · 0 件（零新增不生成空订单）"
             :(preview.itemTypes()+" 种物品 · 合计 "+preview.totalPieces()+" 件 · 共 "+preview.totalPages()+" 页（每页最多 "+preview.slotsPerPage()+" 种）");
-        info("【订单预览】 "+pageSummary);
         String scope=incremental?"已安装设备按工序扣除，未扣除 AE 仓库库存。":"包含全部已建设备，未扣除 AE 仓库库存。只补造缺口请切到「本次新增」。";
-        info("【库存口径】 "+scope);
+        note("hopper",scope,MUTED,"",null);
         list.append("- 订单预览: ").append(pageSummary).append("\n");
         list.append("- 库存口径: ").append(scope).append("\n");
 
         boolean termOpen=Ae2OrderBridge.hasOpenPatternTerminal();
         if(!canConfirm){
             list.append("- 暂不可下单 ").append(blockReason).append("\n");
-            row("⚠ "+blockReason,orderEntries.isEmpty()?MUTED:GOLD,blockReason,expActive&&yes(expansion,"hasUnknownBuilt")?this::promptFillBuiltMenu:null,null);
+            boolean unknown=expActive&&yes(expansion,"hasUnknownBuilt");
+            note(unknown?"writable_book":"barrier",(unknown?"填写已建台数  ·  ":"")+blockReason,unknown?GOLD:MUTED,blockReason,unknown?this::promptFillBuiltMenu:null);
         }else if(termOpen&&!orderEntries.isEmpty()){
             for(int p=0;p<totalPages;p++){
                 final int pageIdx=p;
                 int pCount=Math.min(preview.slotsPerPage(),orderEntries.size()-p*preview.slotsPerPage());
                 String pageTag=totalPages>1?"（第 "+(p+1)+"/"+totalPages+" 页 · "+pCount+" 种）":"（"+pCount+" 种）";
                 String bookKind=incremental?"AE2 扩产订单书样板":"AE2 产线订单书样板";
-                row("★ 写入 "+bookKind+"（填入终端）"+pageTag,TEAL,
+                card(WIDE,"写入终端",bookKind,pageTag,TEAL,
                     "将本页 "+pCount+" 种物品填入处理样板输入，输出为命名订单书",
                     ()->{
                         var res=Ae2OrderBridge.fillPatternTerminal(s(plan,"name"),activeItems,pageIdx,false,incremental,canConfirm,blockReason);
                         notice(res.message());
                         if(res.ok()&&returnScreen!=null)m_7379_();
-                    },"minecraft:written_book");
-                row("★ 一键填入并直接编码 "+bookKind+pageTag,GOLD,
+                    },"minecraft:written_book","minecraft:written_book",-1);
+                card(WIDE,"写入并直接编码",bookKind,pageTag,GOLD,
                     "填入处理样板后立即触发编码（需在终端放入空白样板）",
                     ()->{
                         var res=Ae2OrderBridge.fillPatternTerminal(s(plan,"name"),activeItems,pageIdx,true,incremental,canConfirm,blockReason);
                         notice(res.message());
                         if(res.ok()&&returnScreen!=null)m_7379_();
-                    },"minecraft:written_book");
+                    },"minecraft:written_book","minecraft:written_book",-1);
             }
         }else if(!orderEntries.isEmpty()){
             info("AE2 一键下单：打开 ME 样板编码终端后点击左上角「GTL订单」即可写入假合成书样板");
@@ -2768,20 +2791,12 @@ public final class BoardScreen extends Screen {
             if(!removed.isEmpty()||confirmReuse){
                 String reuseToggle=(confirmReuse?"✓ 已确认":"○ 未确认")+"将升级换下部件抵扣跨工序同型号补造需求"
                     +(potReuse>0&&!confirmReuse?"（可抵扣 "+potReuse+" 件，默认不自动抵扣）":"");
-                row(reuseToggle,confirmReuse?TEAL:GOLD,"未确认可复用的换下部件默认不自动抵扣其他工序的新增需求",
-                    ()->actionKeepBom("setExpansionConfirmReuse",!confirmReuse),null);
+                command("lever","跨工序复用",confirmReuse?"已开启":"关闭 · 可抵扣 "+potReuse+" 件",confirmReuse?TEAL:GOLD,reuseToggle,
+                    ()->actionKeepBom("setExpansionConfirmReuse",!confirmReuse));
             }
         }
 
-        if(!yes(expansion,"isPreview")){
-            row("一键为所有未配仓多方块自动补全默认仓室与线圈",BLUE,"按各多方块电压/结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->{pendingOpenBom=true;action("autoFillHatches",null,MultiblockThumb.knownCoilCounts());},null);
-        }
-        row("复制当前建造与仓室清单",TEAL,"复制 Markdown 格式清单与工序溯源",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");},null);
-
         String[][] cats={{"machine","机器本体"},{"energy","能源仓"},{"laser","激光仓"},{"maintenance","维护仓"},{"coil","线圈"},{"parallel","并行控制仓"}};
-        if(orderEntries.isEmpty()){
-            info(incremental?"【本次需要补造的机器与部件】  无（新增为 0，无需补造）":"【机器与部件】  无");
-        }
         for(String[] cat:cats){
             List<JsonObject> group=new ArrayList<>();
             for(var el:activeItems){
@@ -2790,7 +2805,7 @@ public final class BoardScreen extends Screen {
             }
             if(group.isEmpty())continue;
             String secTitle=(incremental?"本次新增 · ":"")+cat[1];
-            info("【"+secTitle+"】");
+            section(secTitle+"  /  "+group.size()+" 种");
             list.append("\n## ").append(secTitle).append("\n");
             int col="energy".equals(cat[0])?GOLD:"laser".equals(cat[0])?BLUE:"maintenance".equals(cat[0])?TEAL:"coil".equals(cat[0])?0xffff9e5e:WHITE;
             for(JsonObject it:group){
@@ -2800,7 +2815,7 @@ public final class BoardScreen extends Screen {
                 String firstNode=!srcs.isEmpty()?s(srcs.get(0).getAsJsonObject(),"nodeId"):"";
                 Runnable locate=(!firstNode.isEmpty()&&boxes.containsKey(firstNode))?()->focus(firstNode):null;
                 String rTip=s(it,"name")+" ("+iid+")"+(trace.isEmpty()?"":"\n来源工序: "+trace)+(locate!=null?"\n点击定位对应工序卡片":"");
-                row(t,col,rTip,locate,iid);
+                tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),col,rTip,locate);
                 list.append("- ").append(it.get("count").getAsLong()).append(" × ").append(s(it,"name")).append(" (`").append(iid).append("`)")
                     .append(trace.isEmpty()?"":" — 来源: "+trace).append("\n");
             }
@@ -2809,46 +2824,55 @@ public final class BoardScreen extends Screen {
         if(incremental&&expActive){
             JsonArray reusable=arr(incObj,"partsReusable");
             if(!reusable.isEmpty()){
-                info("【可复用部件（原机保留 / 已确认复用，无需重造）】");
+                section("可复用部件    已保留或已确认，无需重造");
                 list.append("\n## 可复用部件\n");
                 for(var el:reusable){
                     JsonObject it=el.getAsJsonObject();
                     String iid=s(it,"id"),trace=s(it,"traceText");
                     String t=it.get("count").getAsLong()+" × "+s(it,"name")+(trace.isEmpty()?"":"   ← "+trace);
-                    row(t,TEAL,iid+"\n"+trace,null,iid);
+                    tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),TEAL,iid+"\n"+trace,null);
                     list.append("- ").append(t).append(" (`").append(iid).append("`)\n");
                 }
             }
             JsonArray removed=arr(incObj,"partsRemoved");
             if(!removed.isEmpty()){
-                info("【升级换下的部件（单列备查，未确认复用不自动抵扣）】");
+                section("升级换下    未确认复用时不抵扣");
                 list.append("\n## 升级换下的部件\n");
                 for(var el:removed){
                     JsonObject it=el.getAsJsonObject();
                     String iid=s(it,"id"),trace=s(it,"traceText");
                     String t=it.get("count").getAsLong()+" × "+s(it,"name")+(trace.isEmpty()?"":"   ← "+trace);
-                    row(t,MUTED,iid+"\n"+trace,null,iid);
+                    tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),MUTED,iid+"\n"+trace,null);
                     list.append("- ").append(t).append(" (`").append(iid).append("`)\n");
                 }
             }
         }
 
+        int notesStart=rows.size();
         JsonArray uncov=expActive?arr(incremental?incObj:fullObj,"uncoveredNotes"):new JsonArray();
         if(!uncov.isEmpty()){
-            info("【未覆盖结构件与配仓说明】");
+            section("另行准备的结构件与配仓提醒");
             list.append("\n## 未覆盖结构件说明\n");
             for(var uEl:uncov){
                 String noteLine=uEl.getAsString();
-                info("· "+noteLine);
+                note("iron_bars",noteLine,GOLD,"",null);
                 list.append("- ").append(noteLine).append("\n");
             }
         }else{
             info("【未覆盖结构件说明】 多方块外壳、框架、输入/输出仓与总线、消声仓及管线未计入，请另行准备。");
         }
 
+        int flowsStart=rows.size();
         for(String side:List.of("netInputs","netOutputs")){
-            String label=side.equals("netInputs")?"净输入":"净输出";info("【"+label+"】");list.append("\n## ").append(label).append("\n");
-            for(var line:arr(solve,side)){var e=line.getAsJsonObject();String k=s(e,"key"),t=name(k)+"   "+rate(k,Math.abs(num(e,"netPerSec")));row(t,color(k),k,()->resource(k,null,false),k);list.append("- ").append(t).append("\n");}
+            String label=side.equals("netInputs")?"净输入":"净输出";section(label+"  /  "+arr(solve,side).size()+" 种");list.append("\n## ").append(label).append("\n");
+            for(var line:arr(solve,side)){var e=line.getAsJsonObject();String k=s(e,"key"),t=name(k)+"   "+rate(k,Math.abs(num(e,"netPerSec")));tile(k,name(k),rate(k,Math.abs(num(e,"netPerSec"))),side.equals("netInputs")?BLUE:TEAL,k,()->resource(k,null,false));list.append("- ").append(t).append("\n");}
+        }
+        // Filter only the visible cards. Export and terminal payloads stay complete.
+        if(page==0)rows.subList(notesStart,rows.size()).clear();
+        if(page==1)rows.subList(0,flowsStart).clear();
+        if(page==2){
+            rows.subList(flowsStart,rows.size()).clear();
+            rows.subList(0,notesStart).clear();
         }
     }
     void builtCountMenu(Box b){
@@ -2869,26 +2893,23 @@ public final class BoardScreen extends Screen {
         JsonObject basis=o(solve,"basis");
         JsonObject cap=o(solve,"capacity");
         menu("配平依据与产能分析   /   "+basisShortLabel(solve));
-        info("当前依据: "+basisShortLabel(solve)+"  ·  "+s(basis,"detail"));
-        row("★ 打开「已有产线智能扩产」预览（缺口、扩建顺序、升级对比与增量清单）",GOLD,
-            "在同一预览中对照当前上限、新目标、增产排序、加机 vs 升级设备及本次新增建造清单，不改写原方案",
-            this::startOrOpenExpansion,null);
+
+        boolean anyBuilt=boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"));
+        command("golden_pickaxe","智能扩产","查看增产方案",GOLD,"预览缺口、扩建顺序、升级对比与增量清单，保留原方案",this::startOrOpenExpansion);
+        if(capMode)command("comparator","切回配平","按目标或锁定",TEAL,"保留已建记录，按目标产量或满载锁定反推台数",()->action("setSolveMode","balance",false));
+        else command("comparator","测最大产能",anyBuilt?"按已建台数":"自动填入建议台数",AMBER,
+            anyBuilt?"按已建台数上限求解最大产出、利用率和瓶颈":"首次进入将自动按建议填入全部已建台数，可右键逐机修改",()->action("setSolveMode","capacity",true));
+        command("writable_book","填入已建","采用全部建议值",BLUE,"按当前建议台数覆盖所有已建上限，可 Ctrl + Z 撤销",()->action("fillBuiltFromSolved"));
+        if(anyBuilt)command("barrier","清空上限","全部工序",RED,"清除全部已建台数，可 Ctrl + Z 撤销",()->action("clearBuiltCounts"));
+        if(!capMode&&!s(basis,"detail").isBlank())note("compass",s(basis,"detail"),MUTED,"",null);
         if(capMode){
-            row("★ 切换回「按目标 / 锁定配平」模式",TEAL,"保留所有已建台数记录，切回按目标产量或满载锁定反推台数",()->action("setSolveMode","balance",false),null);
-        }else{
-            boolean anyBuilt=boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"));
-            String switchTip=anyBuilt?"按当前已填的已建台数上限计算最大产能、设备利用率和瓶颈":"首次进入将自动按当前建议台数填入全部已建台数，随后可右键逐机修改";
-            row("★ 切换到「按现有设备计算最大产能」模式",AMBER,switchTip,()->action("setSolveMode","capacity",true),null);
-        }
-        row("按当前建议台数一键填入全部已建台数",BLUE,"按目标/锁定配平的建议建造台数填充每道工序的已建上限（可 Ctrl + Z 撤销）",()->action("fillBuiltFromSolved"),null);
-        if(boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"))){
-            row("清空全部已建台数上限",RED,"清除所有节点的已建台数配置（可 Ctrl + Z 撤销）",()->action("clearBuiltCounts"),null);
-        }
-        if(capMode){
-            info("【产能汇总】  已建 "+fmt(num(cap,"totalBuiltMachines"))+" 台  ·  有效运行 "+fmt(num(cap,"totalEffectiveMachines"))+" 台  ·  平均利用率 "+formatPercent(num(cap,"avgUtilization")));
+            stat("anvil","已建设备",fmt(num(cap,"totalBuiltMachines"))+" 台",BLUE,-1);
+            stat("piston","有效运行",fmt(num(cap,"totalEffectiveMachines"))+" 台",TEAL,-1);
+            stat("clock","平均利用率",formatPercent(num(cap,"avgUtilization")),GOLD,num(cap,"avgUtilization"));
             if(yes(cap,"unbounded")){
-                row("产能未受上限约束：请先为关键工序填入已建台数",RED,"点击上方「按当前建议台数一键填入」可立即初始化",null,null);
+                row("产能未受上限约束：请先为关键工序填入已建台数",RED,"点击上方「填入已建」可立即初始化",null,null);
             }
+            if(!arr(cap,"primaryOutputs").isEmpty())section("最高净产");
             for(var el:arr(cap,"primaryOutputs")){
                 JsonObject oRow=el.getAsJsonObject();
                 String k=s(oRow,"key");
@@ -2899,21 +2920,24 @@ public final class BoardScreen extends Screen {
                     if(def)line+="   （目标 "+rate(k,tr)+" · 缺口 "+rate(k,num(oRow,"deficit"))+"）";
                     else line+="   （目标 "+rate(k,tr)+" · 达标 +"+rate(k,Math.max(0,net-tr))+"）";
                 }
-                row(line,def?RED:TEAL,k,()->resource(k,null,false),k);
+                String status=hasNum(oRow,"targetRate")?(def?"缺 "+rate(k,num(oRow,"deficit")):"达标"):"";
+                card(hasNum(oRow,"targetRate")?WIDE:arr(cap,"primaryOutputs").size()==4?ACTION:TILE,name(k),rate(k,num(oRow,"ratePerSec")),status,
+                    def?RED:TEAL,line+"\n"+k,()->resource(k,null,false),k,k,-1);
             }
             JsonArray bns=arr(cap,"bottlenecks");
             if(!bns.isEmpty()){
-                info("【瓶颈分析】  共 "+bns.size()+" 处瓶颈（点击定位）");
+                section("瓶颈  /  "+bns.size()+" 处    点击定位");
                 for(var el:bns){
                     JsonObject bn=el.getAsJsonObject();
                     String bKind=s(bn,"kind"),bid=s(bn,"id"),blabel=s(bn,"label");
                     if("machine".equals(bKind)){
                         double bc=num(bn,"builtCount");
                         String desc="瓶颈机器  "+blabel+"   已建 "+fmt(bc)+" 台 · 利用率 "+formatPercent(num(bn,"utilization"));
-                        row(desc,RED,"点击定位该瓶颈工序",()->focus(bid),null);
+                        Box machine=boxes.get(bid);
+                        card(WIDE,blabel,"已建 "+fmt(bc)+" 台",formatPercent(num(bn,"utilization")),RED,desc+"\n点击定位该瓶颈工序",()->focus(bid),machine==null?"minecraft:anvil":s(machine.d,"machineId"),null,-1);
                     }else{
                         String desc="瓶颈原料  "+blabel+"   供给上限 "+rate(bid,num(bn,"limit"))+" · 利用率 "+formatPercent(num(bn,"utilization"));
-                        row(desc,RED,"点击查看或调整该原料供给上限",()->resource(bid,null,false),bid);
+                        card(WIDE,blabel,"供给上限 "+rate(bid,num(bn,"limit")),formatPercent(num(bn,"utilization")),RED,desc+"\n点击调整供给上限",()->resource(bid,null,false),bid,bid,-1);
                     }
                 }
             }
@@ -2926,18 +2950,24 @@ public final class BoardScreen extends Screen {
             return Double.compare(num(b.z,"utilization"),num(a.z,"utilization"));
         });
         if(!mList.isEmpty()){
-            info(capMode?"【各工序设备利用率排行】（点击定位）":"【各工序负载与台数】（点击定位）");
+            section((capMode?"设备利用率":"工序负载")+"  /  "+mList.size()+" 道工序    点击定位");
             for(Box b:mList){
                 JsonObject ph=o(b.z,"physics");
                 boolean bn=yes(b.z,"isBottleneck"),pin=hasNum(b.d,"pinnedCount"),hb=hasNum(b.d,"builtCount");
                 double u=num(b.z,"utilization");
-                String tag=bn?"[瓶颈] ":pin?"[满载锁] ":"";
+                String tag=!yes(ph,"valid")?"[异常] ":bn?"[瓶颈] ":pin?"[满载锁] ":"";
                 String cntPart=capMode&&hb?(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.d,"builtCount"))+"台"):(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.z,"ceilMachineCount"))+"台");
                 String line=tag+s(b.info,"name")+"   "+formatPercent(u)+"  ("+cntPart+")  ·  "+parallelLabel(ph);
                 int col=!yes(ph,"valid")||bn?RED:u>=0.90?GOLD:u>0?TEAL:MUTED;
-                row(line,col,"点击定位机器卡片，右键可修改已建台数或配仓",()->focus(b.id),s(b.d,"machineId"));
+                String machine=s(b.d,"machineId");
+                String product="";
+                for(var out:arr(b.info,"output"))if(!"power".equals(out.getAsString())){
+                    product="  ·  "+name(out.getAsString());break;
+                }
+                card(METER,tag+s(b.info,"name")+product,(capMode&&hb?"运行 / 已建  ":"理论 / 建议  ")+cntPart+"    "+parallelLabel(ph),
+                    formatPercent(u),col,line+product+"\n"+s(b.d,"recipeId")+"\n点击定位机器卡片",()->focus(b.id),machine,machine,u);
             }
-        }
+        }else info("暂无机器工序，请先添加配方。");
     }
     void startOrOpenExpansion(){
         if(yes(expansion,"active")&&(yes(expansion,"isPreview")||yes(expansion,"pendingBuild"))){
@@ -2977,7 +3007,7 @@ public final class BoardScreen extends Screen {
                 JsonObject t=tEl.getAsJsonObject();String k=s(t,"key");
                 double curTar=num(t,"targetRate")*multipliers[unit];
                 double curMax=num(t,"currentMaxRate");
-                row("修改目标  "+s(t,"name")+"   当前目标 "+rate(k,num(t,"targetRate"))+"（现有上限 "+rate(k,curMax)+"）",TEAL,
+                row(s(t,"name")+"   目标 "+rate(k,num(t,"targetRate"))+"（现有上限 "+rate(k,curMax)+"）",TEAL,
                     "点击输入新目标净产量（预览期间不改写原方案）",
                     ()->number("扩产目标 · "+s(t,"name")+" (/"+units[unit]+"，0 移除)",curTar,n->{pendingOpenExpansion=true;action("setPreviewTarget",kind(k),rid(k),n/multipliers[unit]);}),k);
             }
@@ -2996,13 +3026,13 @@ public final class BoardScreen extends Screen {
     void promptFillBuiltMenu(){
         boolean prev=yes(expansion,"isPreview");
         menu("填写或批量初始化已建台数   /   "+(prev?"扩产预览（不改原方案）":"当前扩建方案"));
-        row("★ 按原方案当前配平所需台数一键填入预览已建",TEAL,"例如原方案按 1000 L/s 配平建好 9 台，一键填入后再调高扩产目标",
-            ()->actionKeepExpansion("fillPreviewBuiltCounts","from_current_balance"),null);
-        row("将未填写（空值未知）的工序设为 0 台（确实未建）",AMBER,"0 表示确实未建，补齐后即可消除未知状态并生成确定订单",
-            ()->actionKeepExpansion("fillPreviewBuiltCounts","zero_unknown"),null);
-        row("将全部工序设为空值（模拟未知已建台数）",MUTED,"空值表示未知，系统将提示补填并给出估算台数范围",
-            ()->actionKeepExpansion("fillPreviewBuiltCounts","clear"),null);
-        info("【逐工序修改已建台数】（点击输入，0 表示未建）");
+        command("writable_book","填入建议台数","按原方案配平",TEAL,"例如原方案按 1000 L/s 配平建好 9 台，一键填入后再调高扩产目标",
+            ()->actionKeepExpansion("fillPreviewBuiltCounts","from_current_balance"));
+        command("piston","未填设为 0","标记为未建",AMBER,"0 表示确实未建，补齐后即可消除未知状态并生成确定订单",
+            ()->actionKeepExpansion("fillPreviewBuiltCounts","zero_unknown"));
+        command("barrier","全部清空","标记为未知",RED,"空值表示未知，系统将提示补填并给出估算台数范围",
+            ()->actionKeepExpansion("fillPreviewBuiltCounts","clear"));
+        section("逐工序修改已建台数    输入 0 表示未建");
         JsonObject eNodes=o(expansion,"nodes");
         for(Box b:boxes.values()){
             if(!s(b.d,"nodeType").equals("machine"))continue;
@@ -3010,9 +3040,9 @@ public final class BoardScreen extends Screen {
             boolean known=yes(en,"builtKnown");
             double bc=num(en,"builtCount"),req=num(en,"requiredCount");
             String status=known?(fmt(bc)+" 台"+(bc==0?"（未建）":"")):"未填（未知）";
-            row(s(en,"stepName")+"   已建: "+status+"  →  目标所需 "+fmt(req)+" 台",known?WHITE:GOLD,
+            tile(s(en,"machineId"),s(en,"stepName"),"已建 "+status+"  →  需 "+fmt(req)+" 台",known?WHITE:GOLD,
                 "点击修改此工序已建台数（预览中不改写原方案）",
-                ()->number("已建台数 · "+s(en,"stepName")+"（0 表示未建）",known?bc:req,n->{pendingOpenExpansion=true;action("setPreviewBuiltCount",b.id,n);}),s(en,"machineId"));
+                ()->number("已建台数 · "+s(en,"stepName")+"（0 表示未建）",known?bc:req,n->{pendingOpenExpansion=true;action("setPreviewBuiltCount",b.id,n);}));
         }
         row("返回智能扩产面板",this::expansionPanel);
     }
@@ -3061,7 +3091,7 @@ public final class BoardScreen extends Screen {
             expRows.add(new ExpRow(allMet&&ver?TEAL:(hasUnk?GOLD:RED),0xff13283a,
                 "当前预览方案："+candTitle,totSub,
                 !ver?"复算未通过":allMet?"整线复算达标":"未完全达标",!ver?RED:allMet?TEAL:AMBER,
-                candTitle+"\n"+totSub,"",()->{expansionTab=2;rebuildExpansionRows();},"换方案",()->{expansionTab=2;rebuildExpansionRows();}));
+                candTitle+"\n"+totSub,"minecraft:comparator",()->{expansionTab=2;rebuildExpansionRows();},"换方案",()->{expansionTab=2;rebuildExpansionRows();}));
 
             if(hasUnk){
                 expRows.add(new ExpRow(GOLD,0xff2c2110,
@@ -3085,17 +3115,17 @@ public final class BoardScreen extends Screen {
                     "外供受限",RED,"点击调整该原料的供给上限或供料策略",sk,()->resource(sk,null,false),"调外供",()->resource(sk,null,false)));
             }
 
-            // Per-target side-by-side verification rows
             for(var tEl:ts){
                 JsonObject t=tEl.getAsJsonObject();
                 String k=s(t,"key");
                 boolean pMet=yes(t,"postMet");
-                String main="目标核验 · "+s(t,"name")+"   现上限 "+rate(k,num(t,"currentMaxRate"))+"  →  目标 "+rate(k,num(t,"targetRate"))+"  →  扩产后上限 "+rate(k,num(t,"postMaxRate"));
+                String main=s(t,"name");
+                String details="现上限 "+rate(k,num(t,"currentMaxRate"))+"  →  目标 "+rate(k,num(t,"targetRate"))+"  →  扩产后上限 "+rate(k,num(t,"postMaxRate"));
                 String sub=pMet
                     ?("已满足目标（扩产后理论富余 +"+rate(k,Math.max(0,num(t,"postMaxRate")-num(t,"targetRate")))+"，原缺口 "+rate(k,num(t,"currentDeficit"))+"）")
                     :("未满足目标：扩产后仍差 "+rate(k,num(t,"postDeficit"))+"（原缺口 "+rate(k,num(t,"currentDeficit"))+"）");
                 expRows.add(new ExpRow(pMet?TEAL:RED,0xff142636,main,sub,pMet?"✓ 达标":"✗ 缺 "+formatWireLabel(k,num(t,"postDeficit"),unit),pMet?TEAL:RED,
-                    main+"\n"+sub+"\n点击修改目标净产量",k,this::promptPreviewTargetsMenu,"改目标",this::promptPreviewTargetsMenu));
+                    main+"\n"+details+"\n"+sub+"\n点击修改目标净产量",k,this::promptPreviewTargetsMenu,"改目标",this::promptPreviewTargetsMenu,-1,t));
             }
 
             // Recommended step-by-step expansion sequence
@@ -3184,7 +3214,7 @@ public final class BoardScreen extends Screen {
                 if(!s(en,"missingHatchWarning").isEmpty())tipSb.append("\n⚠ ").append(s(en,"missingHatchWarning"));
                 expRows.add(new ExpRow(ac,CARD,titleLine,subLine,s(en,"badgeText"),ac,tipSb.toString(),s(en,"machineId"),
                     ()->focus(b.id),"改已建",
-                    ()->number("已建台数 · "+s(en,"stepName")+"（0 表示未建，预览不改原方案）",known?curB:reqC,n->{pendingOpenExpansion=true;action("setPreviewBuiltCount",b.id,n);})));
+                    ()->number("已建台数 · "+s(en,"stepName")+"（0 表示未建，预览不改原方案）",known?curB:reqC,n->{pendingOpenExpansion=true;action("setPreviewBuiltCount",b.id,n);}),num(au,"utilization"),null));
             }
         }else{
             // Tab 2: P1 Side-by-side comparison of Add Machine vs Upgrade Voltage / Parallel / Coil
@@ -3232,9 +3262,60 @@ public final class BoardScreen extends Screen {
                 int ac=isSel?TEAL:(cMet?GOLD:BLUE);
                 String rTag=cMet?"✓ 达标":("+"+formatWireLabel(pk,gain,unit));
                 expRows.add(new ExpRow(ac,isSel?0xff183947:CARD,titleLine,subLine,rTag,cMet?TEAL:AMBER,
-                    cTip.toString(),"",()->actionKeepExpansion("selectExpansionCandidate",cid),
+                    cTip+"\n"+subLine,"",()->actionKeepExpansion("selectExpansionCandidate",cid),
                     isSel?"预览中":"预览",()->actionKeepExpansion("selectExpansionCandidate",cid)));
             }
+        }
+    }
+    void drawAlternatives(int x,int y,int w,int height){
+        ExpRow header=expRows.get(0);
+        box(x,y,w,30,BORDER,header.bg);
+        iconScaled("minecraft:compass",x+6,y+7,16);
+        text(cut(header.title,w-98),x+28,y+5,GOLD);
+        text(cut(header.sub,w-98),x+28,y+17,MUTED);
+        hit(x,y,w-62,30,header.tip,header.click,null,null,null,false);
+        button("换工序",x+w-56,y+7,50,header.tip,header.btnClick);
+        int top=y+35,cw=(w-5)/2,stride=61;
+        int total=expRows.size()/2,vis=Math.max(1,(height-35)/stride);
+        scroll=Math.max(0,Math.min(scroll,Math.max(0,total-vis)));
+        JsonArray options=arr(expansion,"candidates");
+        for(int i=scroll*2;i<Math.min(options.size(),(scroll+vis)*2);i++){
+            ExpRow r=expRows.get(i+1);
+            JsonObject c=options.get(i).getAsJsonObject();
+            int left=x+(i%2)*(cw+5),ty=top+(i/2-scroll)*stride;
+            boolean selected=s(c,"id").equals(s(expansion,"selectedCandidateId"));
+            boolean over=hit(left,ty,cw,56,r.tip,r.click,null,null,null,false).contains(mx,my)&&r.click!=null;
+            box(left,ty,cw,56,selected||over?TEAL:BORDER,over?0xff214557:r.bg);
+            String icon=switch(s(c,"kind")){
+                case "upgrade_voltage" -> "redstone_block";
+                case "upgrade_parallel" -> "repeater";
+                case "upgrade_coil" -> "copper_block";
+                case "add_machine" -> "piston";
+                default -> "comparator";
+            };
+            iconScaled("minecraft:"+icon,left+6,ty+5,16);
+            String tag=selected?"预览中":r.click==null?"不可用":yes(c,"recommended")?"推荐":"预览";
+            int tx=left+28;
+            text(cut(s(c,"kindLabel")+"  "+s(c,"title"),cw-78),tx,ty+5,r.accent);
+            text(tag,left+cw-width(tag)-6,ty+5,selected?TEAL:r.rightCol);
+            if(r.click==null){
+                String line=fitted(r.sub,cw-36);
+                text(line,tx,ty+21,MUTED);text(cut(r.sub.substring(line.length()),cw-36),tx,ty+34,MUTED);
+                continue;
+            }
+            JsonArray targets=arr(expansion,"targets");
+            String key=targets.isEmpty()?"fluid:gtceu:radox":s(targets.get(0).getAsJsonObject(),"key");
+            String gain="净增 +"+rate(key,num(c,"netGainPerSec"))+"   上限 "+rate(key,num(c,"afterMaxRate"));
+            text(cut(gain,cw-36),tx,ty+18,WHITE);
+            text(cut("新增 "+fmt(num(c,"addedMachinesCount"))+" 台    补造 "+arr(c,"partsToCraft").size()+" 种    运行 "+formatEuRate(num(c,"operatingEUt")),cw-36),tx,ty+31,MUTED);
+            String status=yes(c,"meetsAllTargets")?"整线达标":"尚有缺口";
+            text(status,tx,ty+43,r.rightCol);
+            String next=arr(c,"nextBottlenecks").isEmpty()?"无":s(arr(c,"nextBottlenecks").get(0).getAsJsonObject(),"label");
+            text(cut("下一瓶颈  "+next,cw-88),tx+50,ty+43,MUTED);
+        }
+        if(total>vis){
+            int track=vis*stride,thumb=Math.max(8,track*vis/total),sy=top+(track-thumb)*scroll/(total-vis);
+            fill(x+w+3,sy,x+w+5,sy+thumb,TEAL);
         }
     }
     void drawExpansionPanel(int x,int y,int a,int b){
@@ -3296,7 +3377,12 @@ public final class BoardScreen extends Screen {
         }
 
         if(expRows.isEmpty())rebuildExpansionRows();
-        int rowH=28,gap=3;
+        if(expansionTab==2&&!expRows.isEmpty()){
+            drawAlternatives(x+8,top,a-18,y+b-top-18);
+            text("点击候选卡切换预览    悬停查看条件与用电详情    滚轮翻阅",x+10,y+b-13,MUTED);
+            return;
+        }
+        int rowH=34,gap=3;
         int areaH=y+b-top-18;
         int vis=Math.max(1,areaH/(rowH+gap));
         scroll=Math.max(0,Math.min(scroll,Math.max(0,expRows.size()-vis)));
@@ -3318,11 +3404,36 @@ public final class BoardScreen extends Screen {
             }
             int rightReserve=(r.rightTag.isEmpty()?0:width(r.rightTag)+10)+(hasBtn?btnW+8:0);
             int maxTextW=Math.max(40,x+8+rw-textX-rightReserve-6);
-            if(r.sub==null||r.sub.isEmpty()){
+            if(r.target!=null){
+                JsonObject target=r.target;
+                int colW=(maxTextW-115)/3;
+                text(cut(r.title,108),textX,ry+11,WHITE);
+                String[] fields={"currentMaxRate","targetRate","postMaxRate"};
+                String[] labels={"现有上限","目标","扩产后上限"};
+                double targetRate=num(target,"targetRate");
+                for(int j=0;j<3;j++){
+                    int cx=textX+115+j*colW;
+                    double value=num(target,fields[j]);
+                    int ink=j==0?BLUE:j==1?GOLD:r.accent;
+                    text(labels[j],cx,ry+4,MUTED);
+                    text(cut(rate(r.iconKey,value),colW-4),cx,ry+16,ink);
+                    if(targetRate>0){
+                        fill(cx,ry+28,cx+colW-6,ry+30,BG);
+                        int used=(int)Math.round((colW-6)*Math.max(0,Math.min(1,value/targetRate)));
+                        if(used>0)fill(cx,ry+28,cx+used,ry+30,ink);
+                    }
+                }
+            }else if(r.sub==null||r.sub.isEmpty()){
                 text(cut(r.title,maxTextW),textX,ry+10,r.accent==MUTED?MUTED:WHITE);
             }else{
                 text(cut(r.title,maxTextW),textX,ry+4,r.accent==MUTED?MUTED:WHITE);
-                text(cut(r.sub,maxTextW+(r.rightTag.isEmpty()?0:Math.min(40,width(r.rightTag)))),textX,ry+16,MUTED);
+                text(cut(r.sub,x+8+rw-textX-6-(hasBtn?btnW+8:0)),textX,ry+16,MUTED);
+            }
+            if(r.load>=0){
+                int len=rw-36-(hasBtn?btnW+6:0);
+                fill(textX,ry+28,textX+len,ry+30,BG);
+                int used=(int)Math.round(len*Math.max(0,Math.min(1,r.load)));
+                if(used>0)fill(textX,ry+28,textX+used,ry+30,r.accent);
             }
             int rightEdge=x+8+rw-5;
             if(hasBtn){
@@ -3350,40 +3461,44 @@ public final class BoardScreen extends Screen {
         menu("求解状态   /   "+s(solve,"status")+"  ·  "+basisShortLabel(solve));
         info("配平依据: "+basisShortLabel(solve)+"  ·  "+s(o(solve,"basis"),"detail"));
         if(!s(solve,"message").isEmpty())info(s(solve,"message"));
+        int baseline=rows.size();
         if(isCapacityMode(solve)){
             for(var el:arr(o(solve,"capacity"),"bottlenecks")){
                 JsonObject bn=el.getAsJsonObject();
                 String bid=s(bn,"id");
-                if("machine".equals(s(bn,"kind")))row("瓶颈机器  "+s(bn,"label")+"  利用率 "+formatPercent(num(bn,"utilization")),RED,"点击定位",()->focus(bid),null);
+                if("machine".equals(s(bn,"kind")))tile(boxes.containsKey(bid)?s(boxes.get(bid).d,"machineId"):"minecraft:anvil",s(bn,"label"),"瓶颈  "+formatPercent(num(bn,"utilization")),RED,"点击定位",()->focus(bid));
                 else row("瓶颈原料  "+s(bn,"label")+"  上限 "+rate(bid,num(bn,"limit")),RED,"点击调整",()->resource(bid,null,false),bid);
             }
         }
         for(Box b:boxes.values())if(b.d.has("recipeId")&&absent(s(b.d,"recipeId")))row("未加载，仅按离线数据计算   "+s(b.d,"recipeId"),RED,"点击定位",()->focus(b.id),null);
-        for(var t:arr(solve,"warnings"))info(t.getAsString());
-        for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(hasDeficit(r))info(name(s(r,"key"))+" 缺口 "+rate(s(r,"key"),num(r,"deficit")));}
+        for(var t:arr(solve,"warnings"))card(GUIDE,"求解提醒",t.getAsString(),"",GOLD,"",null,"minecraft:redstone_torch",null,-1);
+        for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(hasDeficit(r)){String key=s(r,"key");tile(key,name(key),"缺口 "+rate(key,num(r,"deficit")),RED,"查看物料",()->resource(key,null,false));}}
         for(Box b:boxes.values())if(b.z.has("statusMessage")||o(b.z,"physics").has("error"))row(s(b.info,"name")+"  "+s(b.z,"statusMessage")+" "+s(o(b.z,"physics"),"error"),()->focus(b.id));
-        if(rows.size()<=2)info("没有额外警告。");
+        if(rows.size()==baseline)note("emerald","没有额外警告。",TEAL,"",null);
     }
     void help(){
-        menu("GTL Planner  0.5.3   /   快捷操作");
-        row("G  主干线 / 逐条线    右键主干可选择分支",()->{closePanel();toggleBus();});
-        row("L  选中机器后聚焦一层 / 两层    Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);});
-        for(String line:List.of(
-            "右键多方块机器：双仓机型显示「能源仓 1 / 2」或「激光靶仓 1 / 2」两张独立卡片，支持混装不同型号/安培；维护仓卡片支持配置处理耗时倍率（1× / 0.2× / 0.1× 等及自定义输入）。",
-            "按 E 或点顶部「扩产」进入已有产线的智能扩产预览：对比当前上限、新目标、扩产后上限、剩余缺口与推荐扩建顺序。",
-            "扩产预览、切换加机/升级候选与取消均不改写原方案；确认后可「另存方案」，建成后点「确认建成」更新已建台数。",
-            "扩产时机器卡片显示「已建 → 所需（+新增）」并与「单机并行 N」严格区分；支持切换三种工况查看负载、余量与限制原因。",
-            "按 B 或点「清单」默认打开「本次新增」增量清单（可切换「整线总量」），每项可追溯至工序，零新增或未填完时不生成空/估算订单。",
-            "Ctrl + 加减号调整整个规划器，Ctrl + 0 自动适配。滚轮单独缩放画布。",
-            "配方卡片右侧查看全部槽位。明细页滚轮分区翻页，Tab 切换输入输出，Esc 返回。",
-            "Ctrl + P 打开规划器，每次修改自动保存并保留上次视角位置。",
-            "按 F 搜索，点上一页 / 下一页或按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组。",
-            "右键机器卡片进入「机器属性卡片」界面：每个属性卡片展示当前方块图标与实时参数，点击展开内联下拉栏直接更换并留在当前页。",
-            "点击工具栏「模式:配平」或总览配平依据卡片，可切换到「按现有设备计算最大产能」，求出最高净产、设备利用率与瓶颈。",
-            "打开 ME 样板编码终端后点左上角「GTL订单」可一键写入假合成书样板（单页最多 81 种，超出自动分页）。",
-            "悬停任意物料、端口或配方槽位按 R / U 可跳转原生 JEI（搜索框内用 Alt + R / U）。",
-            "中键平移，滚轮缩放，Home 全图，Ctrl + F 定位，Ctrl + Z / Y 撤销重做，Ctrl + S 保存，E 智能扩产，B 打开清单。"
-        ))info(line);
+        menu("GTL Planner  0.6.0   /   快捷操作");
+        command("redstone","G   走线","主干 / 逐条切换",TEAL,"右键主干可选择分支",()->{closePanel();toggleBus();});
+        command("spyglass","L   局部聚焦","一层 / 两层",BLUE,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);});
+        command("golden_pickaxe","E   智能扩产","查看产能缺口",GOLD,"",this::startOrOpenExpansion);
+        command("chest","B   建造清单","部件与订单",TEAL,"",this::bom);
+        section("画布与配方");
+        guide("map","打开与保存","Ctrl + P 打开。每次修改自动保存视角与方案。Ctrl + S 保存，Ctrl + Z / Y 撤销与重做。");
+        guide("compass","移动与定位","中键平移，滚轮缩放画布。Home 查看全图，Ctrl + F 定位节点。右键主干线可选择分支。");
+        guide("spyglass","界面缩放","Ctrl + 加减号调整整个规划器，Ctrl + 0 自动适配。列表按 PgUp / PgDn 翻页。");
+        guide("crafting_table","F   搜索配方","按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组，点卡片右侧查看全部槽位。");
+        guide("book","R / U   原生 JEI","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
+        guide("hopper","配方明细","滚轮分区翻页，Tab 切换输入输出，Esc 返回配方列表。");
+        section("机器与建设");
+        guide("piston","右键配置机器","点击属性卡更换参数。双仓可独立混装型号和安培，维护仓可自定义耗时倍率。");
+        guide("clock","配平与产能","点击总览的配平依据或工具栏模式切换，按已有设备测算最高净产、负载和瓶颈。");
+        guide("comparator","扩产预览","预览中可改目标、对比加机与升级。另存后建造，完工再点「确认建成」更新已建台数。");
+        guide("anvil","台数与并行","已建 → 所需（+新增）指整道工序的机器数。单机并行是每台机器一次可处理的配方份数。");
+        guide("chest","清单范围","整线总量包含已建。扩产时默认本次新增，未知台数先补填。零新增不生成空订单。");
+        guide("written_book","AE2 订单","在 ME 样板编码终端点「GTL订单」写入订单书样板。每页最多 81 种，超出后分多页。");
+    }
+    void guide(String icon,String label,String description){
+        card(GUIDE,label,description,"",TEAL,"",null,"minecraft:"+icon,null,-1);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -3460,8 +3575,8 @@ public final class BoardScreen extends Screen {
     public boolean m_6050_(double x,double y,double delta){
         int dir=delta>0?-1:1;
         if(detailView!=null){detailView.wheel(viewport.toVirtualX(x),dir);return true;}
-        if(activeDropdown!=null){dropdownScroll+=dir*2;return true;}
-        if(title!=null){scroll+=dir*(panelMode==PanelMode.LIST?3:1);return true;}
+        if(activeDropdown!=null){dropdownScroll+=dir;return true;}
+        if(title!=null){scroll+=dir;return true;}
         if(viewport.toVirtualX(x)<left()){overviewScroll+=dir*3;return true;}
         return pan.handleMouseScrolled(viewport.toVirtualX(x),viewport.toVirtualY(y),delta,this);
     }
@@ -3481,6 +3596,7 @@ public final class BoardScreen extends Screen {
         }
         if(key==GLFW_KEY_PAGE_UP||key==GLFW_KEY_PAGE_DOWN){
             int step=key==GLFW_KEY_PAGE_UP?-1:1;
+            if(title!=null&&panelMode==PanelMode.LIST){scroll+=step*Math.max(1,visible-1);return true;}
             if(panelMode==PanelMode.SEARCH){goSearchPage(searchPage+step);return true;}
             if(panelMode==PanelMode.RECIPES){goRecipePage(recipePage+step);return true;}
         }
