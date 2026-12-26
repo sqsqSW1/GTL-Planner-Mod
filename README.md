@@ -1,18 +1,62 @@
-# GTL 产线规划器 Forge 0.6.0
+# GTL 产线规划器
 
-新版将配平分析、建造清单和工具菜单改为分类卡片。查看利用率条和净产量，点击机器定位，按 B 在部件、净流量和配仓说明之间切换。沿用 v3 方案格式、双仓配置与维护仓耗时计算。
+在 Minecraft 游戏内搭建产线图，按目标产量反推机器台数，或从已建设备计算最大产能。可用 JEI 添加配方，查看瓶颈、扩产方案和 AE2 建造清单。
 
-按 G 切换同物料主干和逐条连线，选中机器按 L 聚焦一层或两层，按 Esc 返回。点「整理」按卡片高度和物料密度预留走线空间。上版回档点为 v0.5.3，回退时请一并恢复升级前方案。
+**[下载 v0.6.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.6.0/GTL-Planner-0.6.0-forge-1.20.1.jar)** · [全部发布版本](https://github.com/sqsqSW1/GTL-Planner-Mod/releases) · [操作说明](docs/使用与注意事项.md) · [最新改动](docs/v0.6.0.md)
 
-- [261 台多方块的仓室结构审计](docs/仓室结构审计.csv)
+## 安装和使用
 
-目标为 GTL 1.4.5.5、Minecraft 1.20.1、Forge 47.4.16，游戏运行于 Java 21。进入世界后按 Ctrl + P。
+适配 GTL 1.4.5.5、Minecraft 1.20.1、Forge 47.4.16、Java 21。使用包含 GTCEu、JEI 和 AE2 的对应整合包客户端。这里仅发布规划器。
 
-- [本版改动、测量方法和验收边界](docs/v0.6.0.md)
-- [安装、使用和回档](docs/使用与注意事项.md)
-- [源码位置、构建和测试](docs/工程说明.md)
-- [历史测试记录](docs/测试记录.md)和[后续优化计划](docs/后续优化计划.md)
+1. 退出游戏，备份实例目录下的 `gtl-planner`。将旧规划器移出 `mods`，放入表中的一个正式 JAR。
+2. 进入世界，按 **Ctrl + P** 打开规划器。在「规划库」新建方案或载入示例。右键机器调整电压、并行、仓室和线圈。
+3. 右键产物设置目标产量。机器卡右上角的 ×N 表示建议台数，单机并行表示每台一次能处理的配方份数。
+4. 点击配平依据查看利用率和瓶颈。按 **E** 预览扩产，按 **B** 查看建造清单。
 
-本目录是独立版本工程。src 存放原生画布、JEI、AE2 和计算桥接，core 存放配平算法及方案管理，resources/data 存放离线配方和样例，tests 存放测试脚本。修改 core 后重跑 npm run bundle。源码压缩包不含测试世界、游戏依赖和 JAR。每次发布使用独立工程和独立发布目录。
+## 回退到指定版本
 
-客户端只需 GTL-Planner-0.6.0-forge-1.20.1.jar。不要把 work 下的测试 JAR 放进日常实例。
+先把当前方案另存备份。退出游戏，换回下表对应的 JAR，并按需恢复同期的 `gtl-planner` 目录。旧版可能忽略新版字段。建议保留不同版本的方案副本。
+
+也可以下载本仓库的主分支，在根目录用 PowerShell 运行下列命令。脚本仅下载到新目录并核对 SHA-256，不修改游戏目录。
+
+```powershell
+.\Get-PlannerRelease.ps1 -Version v0.5.3
+.\Get-PlannerRelease.ps1 -Version v0.6.0 -IncludeSource
+```
+
+> **v0.1.0 仅供历史参考**。旧清单记录的 JAR 哈希以 76d035b1 开头，现存 JAR 以 865e2a54 开头。两者不同，旧清单对应的 JAR 未找到。本仓库标记的是现存文件的实测哈希。该版源码 ZIP 与旧清单一致。
+
+| 版本与发布说明 | 主要变化 | 文件 |
+|---|---|---|
+| [v0.6.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.6.0) | 产能图表与多列菜单 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.6.0/GTL-Planner-0.6.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.6.0/GTL-Planner-0.6.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.6.0/SHA256SUMS.txt) |
+| [v0.5.3](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.5.3) | 配置弹窗原地刷新 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.3/GTL-Planner-0.5.3-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.3/GTL-Planner-0.5.3-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.3/SHA256SUMS.txt) |
+| [v0.5.2](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.5.2) | 双仓混装与维护耗时 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.2/GTL-Planner-0.5.2-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.2/GTL-Planner-0.5.2-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.2/SHA256SUMS.txt) |
+| [v0.5.1](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.5.1) | 物料主干和局部聚焦 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.1/GTL-Planner-0.5.1-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.1/GTL-Planner-0.5.1-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.1/SHA256SUMS.txt) |
+| [v0.5.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.5.0) | 结构配仓与直角走线 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.0/GTL-Planner-0.5.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.0/GTL-Planner-0.5.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.5.0/SHA256SUMS.txt) |
+| [v0.4.2](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.4.2) | 当前世界配方同步 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.2/GTL-Planner-0.4.2-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.2/GTL-Planner-0.4.2-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.2/SHA256SUMS.txt) |
+| [v0.4.1](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.4.1) | 扩产提速与订单检查 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.1/GTL-Planner-0.4.1-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.1/GTL-Planner-0.4.1-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.1/SHA256SUMS.txt) |
+| [v0.4.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.4.0) | 既有产线智能扩产 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.0/GTL-Planner-0.4.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.0/GTL-Planner-0.4.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.4.0/SHA256SUMS.txt) |
+| [v0.3.2](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.3.2) | 完整配方与界面缩放 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.2/GTL-Planner-0.3.2-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.2/GTL-Planner-0.3.2-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.2/SHA256SUMS.txt) |
+| [v0.3.1](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.3.1) | 搜索分页和类别浏览 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.1/GTL-Planner-0.3.1-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.1/GTL-Planner-0.3.1-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.1/SHA256SUMS.txt) |
+| [v0.3.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.3.0) | JEI风格配方与属性卡片 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.0/GTL-Planner-0.3.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.0/GTL-Planner-0.3.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.3.0/SHA256SUMS.txt) |
+| [v0.2.1](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.2.1) | 主机方块图标 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.1/GTL-Planner-0.2.1-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.1/GTL-Planner-0.2.1-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.1/SHA256SUMS.txt) |
+| [v0.2.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.2.0) | 配平依据与已建产能 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.0/GTL-Planner-0.2.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.0/GTL-Planner-0.2.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.2.0/SHA256SUMS.txt) |
+| [v0.1.3](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.1.3) | 拉多X回流和机器计算 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.3/GTL-Planner-0.1.3-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.3/GTL-Planner-0.1.3-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.3/SHA256SUMS.txt) |
+| [v0.1.2](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.1.2) | 大图配平与保存恢复 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.2/GTL-Planner-0.1.2-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.2/GTL-Planner-0.1.2-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.2/SHA256SUMS.txt) |
+| [v0.1.1](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.1.1) | 仓室、线圈与AE2订单 | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.1/GTL-Planner-0.1.1-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.1/GTL-Planner-0.1.1-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.1/SHA256SUMS.txt) |
+| [v0.1.0](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/tag/v0.1.0) | 初版历史归档（原始校验存在差异） | [JAR](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.0/GTL-Planner-0.1.0-forge-1.20.1.jar) · [源码 ZIP](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.0/GTL-Planner-0.1.0-source.zip) · [SHA-256](https://github.com/sqsqSW1/GTL-Planner-Mod/releases/download/v0.1.0/SHA256SUMS.txt) |
+
+## 源码和版本管理
+
+本仓库按发行顺序，从 17 份已校验的历史源码 ZIP 导入逐版快照。每个版本对应同名 Git 标签，主分支额外维护下载索引与说明。保留原版文件名的 ZIP 在 Release 附件中，GitHub 自动生成的 Source code 压缩包具有不同打包元数据。
+
+```bash
+git clone https://github.com/sqsqSW1/GTL-Planner-Mod.git
+cd GTL-Planner-Mod
+git diff --stat v0.5.3 v0.6.0
+git switch -c fix-0.5.3 v0.5.3
+```
+
+- 构建时设置 `GTL_INSTANCE` 指向本机整合包版本目录。请按[工程说明](docs/工程说明.md)准备 JDK、Node.js、Python、游戏依赖和运行库。构建脚本中的本机路径为历史示例。
+- [下载校验索引](release-index.json)记录原始归档的字节数和 SHA-256。后续发行应增加新标签和 Release，保留旧附件与旧校验记录。
+- 游戏本体、整合包、玩家存档、隔离测试世界和本地构建缓存需自行准备或生成。涉及第三方组件的声明见 [THIRD-PARTY.txt](resources/notices/THIRD-PARTY.txt) 和 [notices](resources/notices)。
