@@ -99,7 +99,20 @@ public class WorldHarness {
             case 229 -> {b.expansionTab=2;b.rebuildExpansionRows();}
             case 230 -> {check(b.expRows.size()>1,"alternatives");b.utilities();}
             case 231 -> {b.library();}
-            case 232 -> {System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            case 232 -> {b.dashboardPanel();b.dashTab=0;b.dashPieMode=0;}
+            case 233 -> {check(b.panelMode==BoardScreen.PanelMode.DASHBOARD,"dashboard tab0");b.dashTab=1;}
+            case 234 -> {b.dashTab=2;}
+            case 235 -> {b.settingsPanel();}
+            case 236 -> {b.closePanel();b.action("createPlan","宇宙精华测试");}
+            case 237 -> {b.recipes("item:kubejs:space_essence",false,null);}
+            case 238 -> {check(b.panelMode==BoardScreen.PanelMode.RECIPES&&!b.recipeCards.isEmpty(),"space_essence recipe");press(b,"此配方包含多原料槽位");}
+            case 239 -> {check(b.altPicker!=null&&b.altPicker.all.size()>=40,"40 vein essences in AltPicker");b.input.m_94144_("油砂");}
+            case 240 -> {check(b.altPicker!=null&&b.altPicker.filtered.size()==1&&"kubejs:oilsands_vein_essence".equals(b.altPicker.filtered.get(0).id()),"filtered oilsands");b.pickAltOption(b.altPicker.filtered.get(0));}
+            case 241 -> {check(b.altPicker==null&&b.panelMode==BoardScreen.PanelMode.RECIPES&&b.pickedRecipeAlt("kubejs:incubator/space_essence",0)!=null,"picked oilsands on recipe card");press(b,"用默认机型立即加入产线");}
+            case 242 -> {check(b.boxes.size()==1,"one space_essence machine");var node=b.boxes.values().iterator().next();check(BoardScreen.arr(node.info,"input").contains(new com.google.gson.JsonPrimitive("item:kubejs:oilsands_vein_essence")),"node uses oilsands_vein_essence");b.action("setTargetRate","item","kubejs:space_essence",1.0,"output");}
+            case 243 -> {var node=b.boxes.values().iterator().next();b.resource("item:kubejs:oilsands_vein_essence",node,false);}
+            case 244 -> {check(b.rows.stream().anyMatch(r->r.text().equals("替换此槽位原料")),"port replace card");press(b,"打开可搜索的原料选择器");}
+            case 245 -> {check(b.altPicker!=null&&"kubejs:oilsands_vein_essence".equals(b.altPicker.currentId),"port altPicker current oilsands");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
         }
         stage++;
     }

@@ -11,14 +11,14 @@ final class Session {
     static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner");
     static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r,"GTL Planner / Solver");th.setDaemon(false);return th;});
     private static final java.util.Set<String> READ_ONLY=java.util.Set.of(
-        "view","search","recipeIndex","recipePage","recipeDetail","recipes","machines","hatches","coils","export",
+        "view","search","recipeIndex","recipePage","recipeDetail","recipeAlts","recipes","machines","hatches","coils","export",
         "openExpansionPreview","closeExpansionPreview","setPreviewTarget","setPreviewBuiltCount",
         "fillPreviewBuiltCounts","selectExpansionCandidate","setExpansionFilter","setExpansionFocusNode","setExpansionOperatingView"
     );
     private static RuntimeEngine engine;
     private static WorldRecipes applied;
     private static final java.util.Set<String> CATALOG=java.util.Set.of(
-        "search","recipeIndex","recipes","recipePage","recipeDetail"
+        "view","add","search","recipeIndex","recipes","recipePage","recipeDetail","recipeAlts"
     );
     private static PlanFiles files;
     static{
@@ -50,7 +50,7 @@ final class Session {
                 }
                 if(world!=null && world!=applied){
                     var missing=world.missing();
-                    JsonObject ack=JsonParser.parseString(engine.call(G.toJson(new Object[]{"worldRecipes",missing}))).getAsJsonObject();
+                    JsonObject ack=JsonParser.parseString(engine.call(G.toJson(new Object[]{"worldRecipes",missing,world.tags()}))).getAsJsonObject();
                     if(ack.has("error") || !ack.has("missing") || ack.get("missing").getAsInt()!=missing.size())
                         throw new IllegalStateException("规划器配方索引与数据不一致");
                     applied=world;

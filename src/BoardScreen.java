@@ -19,9 +19,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import static org.lwjgl.glfw.GLFW.*;
 
 public final class BoardScreen extends Screen {
-    static final int BG=0xff0b141f,SURFACE=0xff101f2d,CARD=0xff172b3b,BORDER=0xff305063,
-        WHITE=0xffe9f4fb,MUTED=0xff9cb6c9,TEAL=0xff60e2c1,GOLD=0xffffc773,BLUE=0xff62ceff,RED=0xffff8885,AMBER=0xffff9e5e;
-    static final int TOP=47,FOOT=19,LEFT=158;
+    static final int BG=0xff0d1117,SURFACE=0xff131922,CARD=0xff18212c,BORDER=0xff273444,
+        WHITE=0xffedf2f7,MUTED=0xff8595a8,TEAL=0xff3ee0b5,GOLD=0xfff2be5c,BLUE=0xff5cb8ff,RED=0xfff26b6b,AMBER=0xfff5964f;
+    static final int TOP=30,FOOT=19,LEFT=176;
     static final String[] units={"s","m","h","t"};
     static final double[] multipliers={1,60,3600,.05};
     static final String[] zeroFlowLabels={"零流:显示","零流:淡化","零流:隐藏"};
@@ -104,7 +104,7 @@ public final class BoardScreen extends Screen {
         boolean contains(double a,double b){return a>=x&&a<x+w&&b>=y&&b<y+h;}
     }
 
-    enum PanelMode{LIST,SEARCH,RECIPES,CONFIG,EXPANSION}
+    enum PanelMode{LIST,SEARCH,RECIPES,CONFIG,EXPANSION,DASHBOARD}
     record ExpRow(int accent,int bg,String title,String sub,String rightTag,int rightCol,String tip,String iconKey,Runnable click,String btnLabel,Runnable btnClick,double load,JsonObject target){
         ExpRow(int accent,int bg,String title,String sub,String rightTag,int rightCol,String tip,String iconKey,Runnable click,String btnLabel,Runnable btnClick){
             this(accent,bg,title,sub,rightTag,rightCol,tip,iconKey,click,btnLabel,btnClick,-1,null);
@@ -132,7 +132,7 @@ public final class BoardScreen extends Screen {
         }
     }
     GuiGraphics g;
-    int w,h,mx,my,unit,zeroFlowMode=1,overviewScroll,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
+    int w,h,mx,my,unit,zeroFlowMode=1,overviewScroll,overviewFilter=0,scroll,visible,modalX,modalY,modalWidth,modalHeight,pending;
     long until,menuTipSince;
     String lastMenuTip="";
     volatile long revision;
@@ -160,6 +160,10 @@ public final class BoardScreen extends Screen {
     Screen returnScreen;
     boolean showLeft=true,moved,wiresDirty=true,adjacencyDirty=true,hasViewport,pendingOpenBom,pendingOpenExpansion;
     int expansionTab=0,savedExpansionScroll=0;
+    int dashTab=0,dashOutFilter=0,dashInFilter=0,dashPieMode=0,dashSpeedMode=0;
+    final UiCharts.DonutCache dashDonut=new UiCharts.DonutCache(),dashDonut2=new UiCharts.DonutCache(),inlineDonut=new UiCharts.DonutCache();
+    int listChartH=0;
+    java.util.function.Consumer<int[]> listChartDraw=null;
     Boolean bomIncrementalOverride=null;
     final List<ExpRow> expRows=new ArrayList<>();
     PanelMode panelMode=PanelMode.LIST;
@@ -174,6 +178,72 @@ public final class BoardScreen extends Screen {
     String recipeResourceKey="",recipeResourceName="",activeRecipeType="";
     boolean recipeUseMode=false;
     Box recipeSourceBox=null;
+    record AltOption(String id,String name,boolean inPlan,boolean hasRecipe){}
+    static final class AltPicker{
+        final String heading,tag,currentId;
+        final List<AltOption> all;
+        final List<AltOption> filtered=new ArrayList<>();
+        final Consumer<AltOption> onPick;
+        String query="";
+        int filterMode=0,scroll=0,visRows=1;
+        AltPicker(String heading,String tag,String currentId,List<AltOption> all,Consumer<AltOption> onPick){
+            this.heading=heading;this.tag=tag==null?"":tag;this.currentId=currentId==null?"":currentId;
+            this.all=all;this.onPick=onPick;
+            refilter();
+        }
+        void refilter(){
+            filtered.clear();
+            String q=query==null?"":query.trim().toLowerCase(Locale.ROOT);
+            String[] toks=q.isEmpty()?new String[0]:q.split("\\s+");
+            for(AltOption o:all){
+                if(filterMode==1&&!o.inPlan)continue;
+                if(filterMode==2&&!o.hasRecipe)continue;
+                if(toks.length>0){
+                    String nLow=o.name.toLowerCase(Locale.ROOT),iLow=o.id.toLowerCase(Locale.ROOT);
+                    boolean ok=true;
+                    for(String tok:toks){
+                        if(tok.startsWith("@")&&tok.length()>1){
+                            int c=iLow.indexOf(':');
+                            String mod=c>=0?iLow.substring(0,c):"";
+                            if(!mod.contains(tok.substring(1))){ok=false;break;}
+                        }else if(!nLow.contains(tok)&&!iLow.contains(tok)){ok=false;break;}
+                    }
+                    if(!ok)continue;
+                }
+                filtered.add(o);
+            }
+            filtered.sort((a,b)->{
+                boolean ac=a.id.equals(currentId),bc=b.id.equals(currentId);
+                if(ac!=bc)return ac?-1:1;
+                if(a.inPlan!=b.inPlan)return a.inPlan?-1:1;
+                if(a.hasRecipe!=b.hasRecipe)return a.hasRecipe?-1:1;
+                return 0;
+            });
+            scroll=0;
+        }
+        int inPlanCount(){int c=0;for(AltOption o:all)if(o.inPlan)c++;return c;}
+        int hasRecipeCount(){int c=0;for(AltOption o:all)if(o.hasRecipe)c++;return c;}
+        String currentName(String fallback){
+            if(currentId.isEmpty())return "未指定";
+            for(AltOption o:all)if(o.id.equals(currentId))return o.name;
+            return fallback;
+        }
+    }
+    AltPicker altPicker=null;
+    final Map<String,Map<Integer,AltOption>> recipePickedInputs=new HashMap<>();
+    AltOption pickedRecipeAlt(String rid,int slotIdx){
+        if(rid==null||slotIdx<0)return null;
+        Map<Integer,AltOption> m=recipePickedInputs.get(rid);
+        return m==null?null:m.get(slotIdx);
+    }
+    static JsonObject findAltForKey(Box b,String k){
+        if(b==null||k==null||b.info==null)return null;
+        for(var el:arr(b.info,"alternatives")){
+            JsonObject aObj=el.getAsJsonObject();
+            if(k.equals(s(aObj,"key")))return aObj;
+        }
+        return null;
+    }
     String configNodeId=null,reopenConfigNodeId=null,activeDropdown=null,dropdownTitle="";
     String reopenDropdownCat=null;
     int reopenDropdownSlot=0,reopenDropdownTier=-1;
@@ -502,9 +572,10 @@ public final class BoardScreen extends Screen {
     void closePanel(){
         if(input!=null)m_7522_(null);
         if(panelMode==PanelMode.SEARCH)searchScroll=scroll;
+        altPicker=null;recipePickedInputs.clear();
         detailView=null;title=null;input=null;submit=null;grid.clear();scroll=0;revision++;link=null;drag=null;pan.stopPan();
         panelMode=PanelMode.LIST;searchItems.clear();recipeCards.clear();recipeTabs.clear();recipeIds.clear();inlineCards.clear();recipeSourceBox=null;
-        expRows.clear();configNodeId=null;closeDropdown();
+        expRows.clear();configNodeId=null;listChartH=0;listChartDraw=null;closeDropdown();
     }
     void fill(int x,int y,int a,int b,int c){g.m_280509_(x,y,a,b,c);}
     void text(String str,int x,int y,int c){g.m_280056_(f_96547_,str,x,y,c,false);}
@@ -520,19 +591,39 @@ public final class BoardScreen extends Screen {
         button(label,x,y,a,help,fn,0,0,0);
     }
     void button(String label,int x,int y,int a,String help,Runnable fn,int activeBorder,int activeBg,int activeFg){
+        iconButton(null,label,x,y,a,help,fn,activeBorder,activeBg,activeFg);
+    }
+    void iconButton(String uiIcon,String label,int x,int y,int a,String help,Runnable fn){
+        iconButton(uiIcon,label,x,y,a,help,fn,0,0,0);
+    }
+    void iconButton(String uiIcon,String label,int x,int y,int a,String help,Runnable fn,int activeBorder,int activeBg,int activeFg){
         boolean over=hit(x,y,a,16,help,fn,null,null,null,false).contains(mx,my);
         int edge=over?TEAL:(activeBorder!=0?activeBorder:BORDER);
-        int bg=over?0xff215051:(activeBg!=0?activeBg:CARD);
-        int fg=over?TEAL:(activeFg!=0?activeFg:WHITE);
+        int bg=over?0xff1d4854:(activeBg!=0?activeBg:CARD);
+        int fg=over?WHITE:(activeFg!=0?activeFg:WHITE);
+        int icCol=over?TEAL:(activeFg!=0?activeFg:MUTED);
         box(x,y,a,16,edge,bg);
-        text(label,x+(a-width(label))/2,y+4,fg);
+        fill(x+1,y+1,x+a-1,y+2,over?0xff367584:(activeBorder!=0?UiIcons.mix(bg,activeBorder,0.35f):0xff1e3547));
+        boolean hasIcon=uiIcon!=null&&!uiIcon.isEmpty();
+        boolean hasText=label!=null&&!label.isEmpty();
+        if(hasIcon&&hasText){
+            int totalW=11+width(label);
+            int sx=x+Math.max(3,(a-totalW)/2);
+            UiIcons.draw(g,uiIcon,sx,y+3,9,icCol);
+            text(cut(label,Math.max(8,a-(sx-x)-12)),sx+11,y+4,fg);
+        }else if(hasIcon){
+            UiIcons.draw(g,uiIcon,x+(a-9)/2,y+3,9,over?TEAL:(activeFg!=0?activeFg:WHITE));
+        }else if(hasText){
+            text(label,x+(a-width(label))/2,y+4,fg);
+        }
     }
     void icon(String k,int x,int y){
         if(k==null||k.isEmpty())return;
+        if(UiIcons.isUiIcon(k)){UiIcons.draw(g,UiIcons.uiIconName(k),x,y,10,WHITE);return;}
         if(k.startsWith("fluid:")){
             if(JeiLink.drawFluid(g,rid(k),x,y))return;
             fill(x+2,y+1,x+8,y+9,0xff245273);fill(x+3,y+3,x+7,y+8,BLUE);return;}
-        if(k.equals("power")){text("E",x+2,y+1,WHITE);return;}
+        if(k.equals("power")){UiIcons.draw(g,"bolt",x,y,10,GOLD);return;}
         String id=k.startsWith("item:")?rid(k):k;
         ItemStack stack=stacks.computeIfAbsent(id,MultiblockThumb::resolveItem);
         if(stack.m_41619_()){fill(x+2,y+2,x+8,y+8,GOLD);return;}
@@ -540,14 +631,21 @@ public final class BoardScreen extends Screen {
         g.m_280480_(stack,0,0);pose.m_85849_();
     }
     void iconScaled(String k,int x,int y,int size){
+        iconColored(k,x,y,size,WHITE);
+    }
+    void iconColored(String k,int x,int y,int size,int tint){
         if(k==null||k.isEmpty())return;
+        if(UiIcons.isUiIcon(k)){
+            UiIcons.draw(g,UiIcons.uiIconName(k),x,y,size,tint==0?WHITE:tint);
+            return;
+        }
         if(k.startsWith("fluid:")){
             if(JeiLink.drawFluid(g,rid(k),x,y,size))return;
             fill(x+1,y+1,x+size-1,y+size-1,0xff245273);fill(x+2,y+2,x+size-2,y+size-2,BLUE);return;
         }
         if(k.equals("power")){
-            box(x,y,size,size,GOLD,0xff3a2a10);
-            text("E",x+(size-width("E"))/2,y+(size-8)/2,GOLD);return;
+            box(x,y,size,size,GOLD,0xff2e220d);
+            UiIcons.draw(g,"bolt",x,y,size,GOLD);return;
         }
         String id=k.startsWith("item:")?rid(k):k;
         ItemStack stack=stacks.computeIfAbsent(id,MultiblockThumb::resolveItem);
@@ -557,67 +655,152 @@ public final class BoardScreen extends Screen {
         pose.m_85837_(x,y,0);pose.m_85841_(sc,sc,1);
         g.m_280480_(stack,0,0);pose.m_85849_();
     }
+    void ghostButton(String uiIcon,String label,int x,int y,int a,int hgt,String help,Runnable fn,int activeBg,int activeFg){
+        boolean over=hit(x,y,a,hgt,help,fn,null,null,null,false).contains(mx,my);
+        int bg=over?0xff233040:activeBg;
+        int fg=over?WHITE:(activeFg!=0?activeFg:MUTED);
+        int icCol=over?TEAL:(activeFg!=0?activeFg:MUTED);
+        if(bg!=0)fill(x,y,x+a,y+hgt,bg);
+        if(activeBg!=0&&!over)fill(x,y+hgt-1,x+a,y+hgt,activeFg);
+        boolean hasIcon=uiIcon!=null&&!uiIcon.isEmpty();
+        boolean hasText=label!=null&&!label.isEmpty();
+        int ty=y+(hgt-8)/2;
+        if(hasIcon&&hasText){
+            int totalW=11+width(label);
+            int sx=x+Math.max(3,(a-totalW)/2);
+            UiIcons.draw(g,uiIcon,sx,y+(hgt-9)/2,9,icCol);
+            text(cut(label,Math.max(8,a-(sx-x)-12)),sx+11,ty,fg);
+        }else if(hasIcon){
+            UiIcons.draw(g,uiIcon,x+(a-9)/2,y+(hgt-9)/2,9,over?WHITE:(activeFg!=0?activeFg:MUTED));
+        }else if(hasText){
+            text(label,x+(a-width(label))/2,ty,fg);
+        }
+    }
     void chrome(){
-        fill(0,0,w,TOP,SURFACE);fill(0,TOP-1,w,TOP,BORDER);
-        text("GTL",8,8,TEAL);text("产线规划",32,8,WHITE);
-        text(cut(s(plan,"name"),Math.max(20,w-520)),92,8,MUTED);
+        // Single calm 30px top header bar (ISA-101 gray principle: only primary CTA & active states use color)
+        fill(0,0,w,TOP,SURFACE);
+        fill(0,TOP-1,w,TOP,BORDER);
+        // Left: Sidebar toggle + GTL mark + clickable plan selector
+        ghostButton("sidebar","",6,6,20,18,showLeft?"收起左侧物流总览":"展开左侧物流总览",()->{showLeft=!showLeft;fit();},showLeft?0xff1a2634:0,showLeft?TEAL:MUTED);
+        text("GTL",30,11,TEAL);
+        int rightReserve=382;
+        int searchW=88;
+        int planMaxW=Math.max(44,w-rightReserve-searchW-64);
+        String planName=cut(s(plan,"name"),Math.max(20,planMaxW-22));
+        int planChipW=Math.min(planMaxW,width(planName)+24);
+        ghostButton("folder",planName+" ▾",52,6,planChipW,18,"当前方案: "+s(plan,"name")+"\n点击打开规划库（切换、新建、示例、导入导出）",this::library,0,WHITE);
+
+        // Primary Hero CTA right beside plan selector: unmistakable "+ 搜索配方"
+        int searchX=56+planChipW;
+        boolean sOver=hit(searchX,6,searchW,18,"搜索物品 / 流体  ·  F",()->search(""),null,null,null,false).contains(mx,my);
+        box(searchX,6,searchW,18,sOver?WHITE:TEAL,sOver?0xff1a5e54:0xff11423c);
+        UiIcons.draw(g,"search",searchX+5,10,9,WHITE);
+        text("搜索配方",searchX+17,11,WHITE);
+        text("F",searchX+searchW-10,11,TEAL);
+
+        // Right primary workspace tools (borderless ghost buttons — zero box noise!)
         boolean expPrev=yes(expansion,"isPreview"),expPend=yes(expansion,"pendingBuild");
-        button(expPrev?"扩产中":"扩产",w-413,4,43,
+        boolean capMode=isCapacityMode(solve);
+        int warnCnt=arr(solve,"warnings").size();
+        ghostButton("rocket",expPrev?"扩产中":"扩产",w-374,6,46,18,
             "已有产线智能扩产  ·  E\n预览缺口、增产排序、加机 vs 升级对比与增量建造清单（预览不改写原方案）",
             this::startOrOpenExpansion,
-            expPrev?AMBER:(expPend?TEAL:0),expPrev?0xff3c2512:(expPend?0xff123c3e:0),expPrev?AMBER:(expPend?TEAL:0));
-        button("-",w-367,4,18,"缩小规划器界面  ·  Ctrl + -",()->changeUiScale(-1));
-        button(uiScaleText(),w-347,4,64,"恢复自动缩放  ·  Ctrl + 0\n仅调整规划器，不修改游戏设置",()->changeUiScale(0));
-        button("+",w-281,4,19,"放大规划器界面  ·  Ctrl + +",()->changeUiScale(1));
-        button("规划库",w-258,4,45,"新建、示例、保存与导入导出",this::library);
-        button("+ 配方",w-210,4,49,"搜索物品 / 流体  ·  F",()->search(""));
-        button("+ 节点",w-158,4,48,"",this::utilities);
-        button("清单",w-107,4,37,"建造清单  ·  B",this::bom);
-        button("帮助",w-67,4,37,"操作说明",this::help);
-        button("×",w-27,4,21,"退出  ·  Esc",this::m_7379_);
-        button(showLeft?"收起":"总览",6,25,32,"物流总览",()->{showLeft=!showLeft;fit();});
-        button("撤销",41,25,30,"Ctrl + Z",()->action("undo"));button("重做",74,25,30,"Ctrl + Y",()->action("redo"));
-        button("自动连线",107,25,48,"按物料匹配端口",()->action("autoWireAll"));
-        button("整理",158,25,30,"自动排列机器，按端口与物料预留走线通道",this::arrange);
-        button("全图",191,25,30,"适应画布  ·  Home",()->{resetFocus();fit();});
-        button("定位",224,25,30,"查找节点  ·  Ctrl + F",this::find);
-        boolean strict=yes(plan,"strictEdges");
-        button(strict?"按连线供料":"AE全局共享",257,25,66,"切换配平约束",()->action("options",Map.of("strictEdges",!strict)));
-        button("上限 "+tier(plan.has("maxTier")?(int)num(plan,"maxTier"):14),326,25,58,"选择科技上限",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
-        button("/"+units[unit],387,25,22,"切换速率单位 (s / m / h / t)",()->unit=(unit+1)%4);
-        boolean capMode=isCapacityMode(solve);
-        button(capMode?"模式:产能":"模式:配平",412,25,62,
+            expPrev?0xff382414:(expPend?0xff123332:0),expPrev?AMBER:(expPend?TEAL:WHITE));
+        ghostButton("gauge","图表",w-326,6,40,18,"产线产量、负载与能耗可视化看板  ·  D\n横向柱状图、工序利用率柱状图与耗电/台数环形图",this::dashboardPanel,
+            panelMode==PanelMode.DASHBOARD?0xff133332:0,panelMode==PanelMode.DASHBOARD?TEAL:WHITE);
+        ghostButton("bom","清单",w-284,6,40,18,"建造与仓室清单  ·  B",this::bom,0,WHITE);
+        ghostButton(capMode?"gauge":"wrench",capMode?"产能":"配平",w-242,6,40,18,
             "当前依据: "+basisShortLabel(solve)+"\n点击切换按已建台数算最大产能、查看瓶颈与设备利用率",
-            this::capacityPanel,capMode?AMBER:0,capMode?0xff3c2512:0,capMode?AMBER:0);
-        button("诊断 "+arr(solve,"warnings").size(),477,25,46,"求解状态与警告",this::diagnostics);
-        boolean collapsed=boxes.values().stream().anyMatch(b->yes(b.d,"collapsed"));
-        button(collapsed?"展开全部":"折叠全部",526,25,48,"切换所有机器卡片",()->action("setAllMachinesCollapsed",!collapsed));
-        button(zeroFlowLabels[zeroFlowMode],577,25,54,"切换零流量连线显示模式（仅影响显示，不删除连线）",()->zeroFlowMode=(zeroFlowMode+1)%3);
-        if(w>712)text("GTL 1.4.5.5",w-74,29,MUTED);
-        fill(0,bottom(),w,h,SURFACE);fill(0,bottom(),w,bottom()+1,BORDER);
+            this::capacityPanel,capMode?0xff362413:0,capMode?AMBER:WHITE);
+        ghostButton("config","设置",w-200,6,40,18,"求解约束、视图显示、添加便签/发电节点与界面缩放",this::settingsPanel,0,WHITE);
+        fill(w-157,8,w-156,22,BORDER);
+        // Compact quiet UI zoom control (no heavy boxes)
+        ghostButton("","-",w-154,6,14,18,"缩小规划器界面  ·  Ctrl + -",()->changeUiScale(-1),0,MUTED);
+        ghostButton("",uiScaleText(),w-140,6,46,18,"恢复自动缩放  ·  Ctrl + 0\n仅调整规划器，不修改游戏设置",()->changeUiScale(0),0,MUTED);
+        ghostButton("","+",w-94,6,14,18,"放大规划器界面  ·  Ctrl + +",()->changeUiScale(1),0,MUTED);
+        fill(w-77,8,w-76,22,BORDER);
+        ghostButton("nodes","",w-73,6,20,18,"添加便签、发电或物料节点",this::utilities,0,MUTED);
+        ghostButton("help","",w-51,6,20,18,"操作说明与快捷键",this::help,0,MUTED);
+        ghostButton("","×",w-28,6,22,18,"退出  ·  Esc",this::m_7379_,0,MUTED);
+
+        // Floating Canvas Action Dock (bottom-center of canvas — Figma / Satisfactory Modeler style)
+        drawCanvasDock();
+
+        // Minimal Calm Bottom Telemetry Strip
+        fill(0,bottom(),w,h,SURFACE);
+        fill(0,bottom(),w,bottom()+1,BORDER);
         boolean unsaved=state!=null&&!yes(state,"diskSaved");
-        String basisTag="["+basisShortLabel(solve)+"] ";
-        String status=pending>0?"正在计算与保存…":state==null?"初始化":unsaved?"当前方案未写入主文件 · Ctrl + S 保存":
-            basisTag+(s(solve,"status").equals("optimal")?"配平完成":s(solve,"status"))+" · 已保存";
-        if(capMode&&state!=null&&pending==0&&!unsaved){
-            JsonObject cap=o(solve,"capacity");
-            JsonArray outs=arr(cap,"primaryOutputs");
-            JsonArray bns=arr(cap,"bottlenecks");
-            String outTxt=outs.isEmpty()?"":rate(s(outs.get(0).getAsJsonObject(),"key"),num(outs.get(0).getAsJsonObject(),"ratePerSec"));
-            String bnTxt=yes(cap,"unbounded")?"未设上限":bns.isEmpty()?"无瓶颈":s(bns.get(0).getAsJsonObject(),"label");
-            status=basisTag+(outTxt.isEmpty()?"":"最高 "+outTxt+" · ")+"利用 "+formatPercent(num(cap,"avgUtilization"))+" · 瓶颈 "+bnTxt+" · 已保存";
+        String status=pending>0?"计算与保存中…":state==null?"初始化":unsaved?"未保存 · Ctrl+S":
+            expPrev?("扩产预览 · 已建 "+fmt(num(expansion,"totalBuiltKnown"))+" → "+fmt(num(expansion,"totalExpanded"))+" 台"):
+            (focusDepth>0?("局部聚焦 "+focusDepth+" 层 ("+localNodes.size()+"/"+boxes.size()+" 节点)"):
+            (boxes.size()+" 节点 · "+arr(plan,"edges").size()+" 连线 · 已保存"));
+        String hint=System.currentTimeMillis()<until?message:status;
+        int statusCol=System.currentTimeMillis()<until?GOLD:unsaved?RED:(expPrev||capMode)?AMBER:MUTED;
+        int dotCol=pending>0?GOLD:unsaved?RED:warnCnt>0?GOLD:TEAL;
+        fill(8,h-11,12,h-7,dotCol);
+        // Quiet clickable solver status chips on right of footer
+        boolean strict=yes(plan,"strictEdges");
+        int maxT=plan.has("maxTier")?(int)num(plan,"maxTier"):14;
+        int tCol=UiIcons.tierColor(maxT);
+        String tName=tier(maxT);
+        int rx=w-6;
+        String zoomStr=Math.round(zoom*100)+"%";
+        rx-=38;ghostButton("",zoomStr,rx,bottom()+2,38,16,"当前画布缩放 "+zoomStr+"\n点击适应全图 (Home)",()->{resetFocus();fit();},0,MUTED);
+        rx-=2;fill(rx,bottom()+4,rx+1,h-4,BORDER);rx-=4;
+        rx-=52;ghostButton("",zeroFlowLabels[zeroFlowMode],rx,bottom()+2,52,16,"切换零流量连线显示模式（仅影响显示）",()->zeroFlowMode=(zeroFlowMode+1)%3,0,zeroFlowMode==2?AMBER:MUTED);
+        rx-=44;ghostButton(warnCnt>0?"warning":"check","诊断"+warnCnt,rx,bottom()+2,44,16,"求解状态与警告",this::diagnostics,warnCnt>0?0xff362614:0,warnCnt>0?GOLD:MUTED);
+        rx-=22;ghostButton("","/"+units[unit],rx,bottom()+2,22,16,"切换速率单位 (s / m / h / t)",()->unit=(unit+1)%4,0,MUTED);
+        int tierW=width(tName)+18;
+        rx-=tierW;
+        boolean tOver=hit(rx,bottom()+2,tierW,16,"选择科技上限（当前："+tName+"）",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))),null,null,null,false).contains(mx,my);
+        if(tOver)fill(rx,bottom()+2,rx+tierW,h-1,0xff233040);
+        fill(rx+4,bottom()+8,rx+8,bottom()+12,tCol);
+        text(tName,rx+11,bottom()+6,tOver?WHITE:MUTED);
+        rx-=48;ghostButton("",strict?"按连线":"AE共享",rx,bottom()+2,48,16,"切换配平约束（当前："+(strict?"按连线供料":"AE 全局共享")+"）",()->action("options",Map.of("strictEdges",!strict)),0,MUTED);
+        text(cut(hint,Math.max(40,rx-24)),18,h-13,statusCol);
+    }
+    void drawCanvasDock(){
+        if(title!=null||state==null)return;
+        int canvasL=left(),canvasW=w-canvasL;
+        if(canvasW<260)return;
+        boolean collapsed=boxes.values().stream().anyMatch(b->yes(b.d,"collapsed"));
+        int dockW=302+(focusDepth>0?24:0);
+        if(dockW>canvasW-16)dockW=canvasW-16;
+        int dx=canvasL+(canvasW-dockW)/2;
+        int dy=bottom()-27;
+        // Single sleek elevated pill housing all canvas manipulation controls
+        box(dx,dy,dockW,21,0xff2b3a4b,0xee131a24);
+        int cx=dx+4;
+        ghostButton("undo","",cx,dy+2,18,17,"撤销  ·  Ctrl + Z",()->action("undo"),0,MUTED);cx+=19;
+        ghostButton("redo","",cx,dy+2,18,17,"重做  ·  Ctrl + Y",()->action("redo"),0,MUTED);cx+=21;
+        fill(cx,dy+5,cx+1,dy+16,BORDER);cx+=4;
+        ghostButton("wire","连线",cx,dy+2,38,17,"按物料匹配端口自动连线",()->action("autoWireAll"),0,WHITE);cx+=39;
+        ghostButton("arrange","整理",cx,dy+2,38,17,"自动排列机器，按端口与物料预留走线通道",this::arrange,0,WHITE);cx+=39;
+        ghostButton("fit","全图",cx,dy+2,38,17,"适应画布  ·  Home",()->{resetFocus();fit();},0,WHITE);cx+=39;
+        ghostButton("search","定位",cx,dy+2,38,17,"查找节点  ·  Ctrl + F",this::find,0,WHITE);cx+=39;
+        ghostButton("collapse","",cx,dy+2,18,17,collapsed?"展开全部机器卡片":"折叠全部机器卡片",()->action("setAllMachinesCollapsed",!collapsed),collapsed?0xff1a2f42:0,collapsed?BLUE:MUTED);cx+=21;
+        fill(cx,dy+5,cx+1,dy+16,BORDER);cx+=4;
+        ghostButton("bus",busMode?"主干":"逐条",cx,dy+2,38,17,"切换同物料主干与独立连线 · G",this::toggleBus,busMode?0xff133332:0,busMode?TEAL:MUTED);cx+=39;
+        ghostButton("focus",focusDepth==0?"聚焦":"焦"+focusDepth,cx,dy+2,38,17,"聚焦已选机器及上、下游 · L 切换一层、两层、全图",()->localFocus((focusDepth+1)%3),focusDepth>0?0xff382914:0,focusDepth>0?GOLD:MUTED);cx+=39;
+        if(focusDepth>0&&cx+20<=dx+dockW-2){
+            ghostButton("","退",cx,dy+2,20,17,"退出聚焦并恢复视角 · Esc",this::resetFocus,0xff3a1a20,RED);
         }
-        if(expPrev&&state!=null&&pending==0){
-            status="[扩产预览 · 未改原方案] 已建 "+fmt(num(expansion,"totalBuiltKnown"))+" → "+fmt(num(expansion,"totalExpanded"))+" 台 (+"+fmt(num(expansion,"totalAdded"))+") · "+(yes(expansion,"allPostTargetsMet")?"复算达标":"仍有缺口");
-        }
-        String hint=System.currentTimeMillis()<until?message:status+"   ·   "+boxes.size()+" 节点   "+arr(plan,"edges").size()+" 连线     E 扩产   B 清单   R / U 查 JEI";
-        button(busMode?"主干线":"逐条线",w-174,h-17,46,"切换同物料主干与独立连线 · G",this::toggleBus,busMode?TEAL:0,busMode?0xff123c3e:0,busMode?TEAL:0);
-        button(focusDepth==0?"聚焦":"聚焦 "+focusDepth+" 层",w-125,h-17,52,"聚焦已选机器及上、下游 · L 切换一层、两层、全图",()->localFocus((focusDepth+1)%3),focusDepth>0?GOLD:0,focusDepth>0?0xff402f12:0,focusDepth>0?GOLD:0);
-        if(focusDepth>0){
-            button("退",w-71,h-17,20,"退出聚焦并恢复视角 · Esc",this::resetFocus);
-            if(System.currentTimeMillis()>=until)hint="局部 "+localNodes.size()+" / "+boxes.size()+" 节点  ·  "+focusDepth+" 层  ·  仅过滤画布，配平与清单仍按整线";
-        }
-        text(cut(hint,w-190),8,h-13,System.currentTimeMillis()<until?GOLD:unsaved?RED:(expPrev||capMode)?AMBER:TEAL);text(Math.round(zoom*100)+"%",w-43,h-13,MUTED);
+    }
+    void settingsPanel(){
+        menu("方案与视图设置");
+        boolean strict=yes(plan,"strictEdges");
+        int maxT=plan.has("maxTier")?(int)num(plan,"maxTier"):14;
+        boolean collapsed=boxes.values().stream().anyMatch(b->yes(b.d,"collapsed"));
+        section("配平规则");
+        command("ui:flow","供料策略",strict?"按连线供料":"AE 全局共享",strict?BLUE:TEAL,"点击切换按连线供料或 AE 全局共享",()->action("options",Map.of("strictEdges",!strict)));
+        command("ui:bolt","科技上限",tier(maxT),UiIcons.tierColor(maxT),"点击选择整线允许的最高电压等级",()->choose("科技上限",arr(state,"tiers"),true,v->action("options",Map.of("maxTier",v))));
+        command("ui:clock","速率单位","/"+units[unit]+"  (点击切换)",WHITE,"循环切换 /s /m /h /t",()->{unit=(unit+1)%4;settingsPanel();});
+        command("ui:warning","求解诊断",arr(solve,"warnings").size()+" 条警告",arr(solve,"warnings").isEmpty()?TEAL:GOLD,"查看求解状态、缺口与警告",this::diagnostics);
+        section("画布显示与节点");
+        command("ui:eye","零流量连线",zeroFlowLabels[zeroFlowMode],zeroFlowMode==2?AMBER:WHITE,"切换零流量连线的显示 / 淡化 / 隐藏",()->{zeroFlowMode=(zeroFlowMode+1)%3;settingsPanel();});
+        command("ui:collapse","机器卡片",collapsed?"全部展开":"全部折叠",WHITE,"一键切换所有机器卡片的折叠状态",()->action("setAllMachinesCollapsed",!collapsed));
+        command("ui:nodes","添加非配方节点","便签 / 发电 / 物料",BLUE,"在画布中添加便签、发电机或独立物料节点",this::utilities);
+        command("ui:folder","规划库","切换 / 导入导出",WHITE,"打开规划库管理方案与示例",this::library);
     }
     // Match lpSolver.ts. Roundoff on a satisfied target must not show up as a red shortage.
     static boolean hasDeficit(JsonObject row){
@@ -664,89 +847,168 @@ public final class BoardScreen extends Screen {
         fill(0,TOP,LEFT,bottom(),SURFACE);fill(LEFT-1,TOP,LEFT,bottom(),BORDER);
         boolean capMode=isCapacityMode(solve);
         JsonObject capObj=o(solve,"capacity");
-        text("产线总览",8,TOP+8,WHITE);
-        String totalTag=capMode?"已建 "+fmt(num(capObj,"totalBuiltMachines"))+" 台":"需 "+fmt(num(solve,"totalMachineCount"))+" 台";
-        text(totalTag,LEFT-width(totalTag)-8,TOP+8,capMode?AMBER:TEAL);
-        int y=TOP+22;
-        int bCol=basisColor(solve);
-        String bSub=basisSubline();
-        String bTip="当前配平依据: "+basisShortLabel(solve)+"\n"+s(o(solve,"basis"),"detail")+"\n点击切换「目标配平 / 按已建算产能」并查看瓶颈与利用率";
-        boolean bOver=hit(5,y,LEFT-11,27,bTip,this::capacityPanel,null,null,null,false).contains(mx,my);
-        box(5,y,LEFT-11,27,bOver?WHITE:bCol,bOver?0xff1d384c:0xff132636);
-        fill(6,y+1,8,y+26,bCol);
-        text(cut((capMode?"模式 · ":"依据 · ")+basisShortLabel(solve),LEFT-22),11,y+3,bCol);
-        text(cut(bSub,LEFT-22),11,y+15,WHITE);
-        y+=31;
-        if(yes(expansion,"active")){
-            boolean expPrev=yes(expansion,"isPreview"),expPend=yes(expansion,"pendingBuild"),met=yes(expansion,"allPostTargetsMet");
-            boolean hasUnk=yes(expansion,"hasUnknownBuilt"),ver=yes(expansion,"postVerified");
-            int eCol=!ver?RED:expPrev?AMBER:met?TEAL:GOLD;
-            JsonArray eTargets=arr(expansion,"targets");
-            String lineA,lineB;
-            if(!eTargets.isEmpty()){
-                JsonObject t0=eTargets.get(0).getAsJsonObject();
-                String tk=s(t0,"key");
-                double curR=num(t0,"currentMaxRate"),tarR=num(t0,"targetRate"),postR=num(t0,"postMaxRate"),postDef=num(t0,"postDeficit");
-                int metCnt=0;for(var te:eTargets)if(yes(te.getAsJsonObject(),"postMet"))metCnt++;
-                lineA=cut("现 "+formatWireLabel(tk,curR,unit)+" → 目 "+formatWireLabel(tk,tarR,unit),LEFT-20);
-                lineB=eTargets.size()>1
-                    ?cut("扩后 "+metCnt+"/"+eTargets.size()+"项达标 · "+(hasUnk?"估+"+fmt(num(expansion,"estimatedAddedMin"))+"~"+fmt(num(expansion,"estimatedAddedMax")):"+"+fmt(num(expansion,"totalAdded"))+"台"),LEFT-20)
-                    :cut("扩后 "+formatWireLabel(tk,postR,unit)+" "+(met?"达标":"缺"+formatWireLabel(tk,postDef,unit)),LEFT-20);
-            }else{
-                lineA="暂无目标产物";
-                lineB="已建 "+fmt(num(expansion,"totalBuiltKnown"))+" → "+fmt(num(expansion,"totalExpanded"))+" 台";
-            }
-            String cntTag=hasUnk?("估+"+fmt(num(expansion,"estimatedAddedMin"))+"~"+fmt(num(expansion,"estimatedAddedMax"))+"台"):("+"+fmt(num(expansion,"totalAdded"))+"台 ("+fmt(num(expansion,"totalBuiltKnown"))+"→"+fmt(num(expansion,"totalExpanded"))+")");
-            StringBuilder etip=new StringBuilder();
-            etip.append(expPrev?"[扩产预览 · 原方案未修改] ":expPend?"[待建扩建方案] ":"[已建产线扩产对照] ").append(cntTag);
-            for(var te:eTargets){
-                JsonObject to=te.getAsJsonObject();String tk=s(to,"key");
-                etip.append("\n").append(yes(to,"postMet")?"✓ ":"✗ ").append(s(to,"name"))
-                    .append(" 现上限 ").append(rate(tk,num(to,"currentMaxRate")))
-                    .append(" / 目标 ").append(rate(tk,num(to,"targetRate")))
-                    .append(" / 扩后 ").append(rate(tk,num(to,"postMaxRate")));
-                if(!yes(to,"postMet"))etip.append(" (缺 ").append(rate(tk,num(to,"postDeficit"))).append(")");
-            }
-            etip.append("\n点击打开智能扩产面板（增产顺序 / 升级对比 / 增量清单）");
-            boolean eOver=hit(5,y,LEFT-11,39,etip.toString(),this::startOrOpenExpansion,null,null,null,false).contains(mx,my);
-            box(5,y,LEFT-11,39,eOver?WHITE:eCol,eOver?0xff213c4f:0xff122434);
-            fill(6,y+1,8,y+38,eCol);
-            String hdr=(expPrev?"扩产预览 ":expPend?"待建扩产 ":"扩产对照 ")+cntTag;
-            text(cut(hdr,LEFT-20),11,y+3,eCol);
-            text(lineA,11,y+15,WHITE);
-            text(lineB,11,y+26,met&&ver?TEAL:(hasUnk?GOLD:RED));
-            y+=43;
-        }
+        int y=TOP+8;
+
+        // 1. Single unified Hero Output & Mode Card (zero duplicate numbers!)
+        String heroKey="",heroName="",heroRate="";
+        boolean heroDef=false;
         if(capMode){
             JsonArray outs=arr(capObj,"primaryOutputs");
-            JsonArray bns=arr(capObj,"bottlenecks");
-            String outStr=yes(capObj,"unbounded")?"无上限":outs.isEmpty()?"—":rate(s(outs.get(0).getAsJsonObject(),"key"),num(outs.get(0).getAsJsonObject(),"ratePerSec"));
-            boolean anyDef=!outs.isEmpty()&&hasDeficit(outs.get(0).getAsJsonObject());
-            text("最高产",8,y,MUTED);text(cut(outStr,LEFT-52),46,y,anyDef?RED:TEAL);y+=12;
-            text("利用率",8,y,MUTED);
-            text(cut(formatPercent(num(capObj,"avgUtilization"))+"  ("+fmt(num(capObj,"totalEffectiveMachines"))+"台)",LEFT-52),46,y,WHITE);y+=12;
-            String bnLabel=yes(capObj,"unbounded")?"需填已建台数":bns.isEmpty()?"无":s(bns.get(0).getAsJsonObject(),"label")+(bns.size()>1?" 等"+bns.size():"");
-            Runnable bnClick=this::capacityPanel;
-            if(!bns.isEmpty()){
-                JsonObject b0=bns.get(0).getAsJsonObject();
-                if("machine".equals(s(b0,"kind")))bnClick=()->focus(s(b0,"id"));
+            if(!outs.isEmpty()){
+                JsonObject o0=outs.get(0).getAsJsonObject();
+                heroKey=s(o0,"key");heroName=name(heroKey);
+                heroRate=formatWireLabel(heroKey,num(o0,"ratePerSec"),unit);
+                heroDef=hasDeficit(o0);
             }
-            if(hit(4,y-1,LEFT-9,12,"瓶颈: "+bnLabel+"\n点击定位瓶颈工序或打开产能报告",bnClick,null,null,null,false).contains(mx,my))fill(5,y-1,LEFT-5,y+11,CARD);
-            text("瓶颈",8,y,MUTED);text(cut(bnLabel,LEFT-52),46,y,bns.isEmpty()&&!yes(capObj,"unbounded")?MUTED:RED);y+=13;
-            fill(7,y,LEFT-8,y+1,BORDER);y+=5;
+        }else{
+            JsonArray ts=arr(o(solve,"basis"),"targets");
+            if(!ts.isEmpty()){
+                JsonObject t0=ts.get(0).getAsJsonObject();
+                heroKey=s(t0,"key");heroName=name(heroKey);
+                heroRate=formatWireLabel(heroKey,num(t0,"ratePerSec"),unit);
+            }else if(!arr(solve,"netOutputs").isEmpty()){
+                JsonObject o0=arr(solve,"netOutputs").get(0).getAsJsonObject();
+                heroKey=s(o0,"key");heroName=name(heroKey);
+                heroRate=formatWireLabel(heroKey,num(o0,"netPerSec"),unit);
+            }
         }
-        for(String[] a:new String[][]{{"耗电","totalEUtConsumed"},{"发电","totalEUtGenerated"},{"峰值","peakEUt"},{"算力","totalCwu"}}){
-            text(a[0],8,y,MUTED);text(cut(fmt(num(solve,a[1]))+(a[0].equals("算力")?" CWU/t":" EU/t"),LEFT-46),38,y,WHITE);y+=12;
+        int bCol=basisColor(solve);
+        double avgU=capMode?num(capObj,"avgUtilization"):-1;
+        String modeLine=capMode
+            ?("产能模式 · "+fmt(num(capObj,"totalBuiltMachines"))+"台 · 利用 "+formatPercent(avgU))
+            :(basisShortLabel(solve)+" · 需 "+fmt(num(solve,"totalMachineCount"))+" 台");
+        String bTip="当前模式: "+basisShortLabel(solve)+"\n"+s(o(solve,"basis"),"detail")+"\n点击切换「目标配平 / 按已建算产能」并查看瓶颈与利用率";
+        int heroH=46;
+        boolean bOver=hit(7,y,LEFT-15,heroH,bTip,this::capacityPanel,null,null,null,false).contains(mx,my);
+        box(7,y,LEFT-15,heroH,bOver?TEAL:0xff233040,bOver?0xff1d2a38:CARD);
+        fill(8,y+1,10,y+heroH-1,bCol);
+        // Primary output icon + rate + quick Dashboard Chart button
+        if(!heroKey.isEmpty()){
+            fill(14,y+6,38,y+30,0xff10161f);
+            iconScaled(heroKey,16,y+8,20);
+            text(cut(heroRate,LEFT-84),43,y+7,heroDef?RED:TEAL);
+            text(cut(heroName,LEFT-64),43,y+19,WHITE);
+        }else{
+            text(cut(basisShortLabel(solve),LEFT-48),15,y+7,bCol);
+            text(cut(basisSubline(),LEFT-30),15,y+19,MUTED);
         }
-        fill(7,y,LEFT-8,y+1,BORDER);y+=6;
-        List<JsonObject> lines=new ArrayList<>();
+        ghostButton("gauge","",LEFT-28,y+4,18,16,"打开产量、负载与能耗可视化图表看板  ·  D",this::dashboardPanel,0,TEAL);
+        // Subtle mode switch footer inside hero card
+        text(cut(modeLine,LEFT-34),15,y+33,bOver?WHITE:MUTED);
+        text("▸",LEFT-16,y+33,bOver?TEAL:MUTED);
+        if(capMode&&avgU>=0){
+            int uCol=avgU>=0.90?GOLD:TEAL;
+            fill(8,y+heroH-3,LEFT-9,y+heroH-1,0xff0b1017);
+            int uw=(int)Math.round((LEFT-17)*Math.max(0,Math.min(1,avgU)));
+            if(uw>0)fill(8,y+heroH-3,8+uw,y+heroH-1,uCol);
+        }
+        y+=heroH+5;
+
+        // 2. Conditional Alert Strips (ONLY shown when there is an actual bottleneck or active expansion!)
+        if(capMode){
+            JsonArray bns=arr(capObj,"bottlenecks");
+            boolean unbounded=yes(capObj,"unbounded");
+            if(!bns.isEmpty()||unbounded){
+                String bnLabel=unbounded?"未填已建台数 · 点此初始化":s(bns.get(0).getAsJsonObject(),"label")+(bns.size()>1?" +"+(bns.size()-1):"");
+                Runnable bnClick=this::capacityPanel;
+                if(!bns.isEmpty()){
+                    JsonObject b0=bns.get(0).getAsJsonObject();
+                    if("machine".equals(s(b0,"kind")))bnClick=()->focus(s(b0,"id"));
+                }
+                boolean bnOver=hit(7,y,LEFT-15,18,"瓶颈工序: "+bnLabel+"\n点击立即定位",bnClick,null,null,null,false).contains(mx,my);
+                fill(7,y,LEFT-8,y+18,bnOver?0xff3e1c22:0xff28141a);
+                fill(7,y,9,y+18,RED);
+                UiIcons.draw(g,"warning",13,y+4,9,RED);
+                text(cut("瓶颈: "+bnLabel,LEFT-38),25,y+5,RED);
+                y+=22;
+            }
+        }
+        boolean showExp=yes(expansion,"active")&&(yes(expansion,"isPreview")||yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0);
+        if(showExp){
+            boolean expPrev=yes(expansion,"isPreview"),met=yes(expansion,"allPostTargetsMet");
+            boolean hasUnk=yes(expansion,"hasUnknownBuilt");
+            int eCol=expPrev?AMBER:met?TEAL:GOLD;
+            String cntTag=hasUnk?("估+"+fmt(num(expansion,"estimatedAddedMin"))+"~"+fmt(num(expansion,"estimatedAddedMax"))+"台"):("+"+fmt(num(expansion,"totalAdded"))+"台");
+            boolean eOver=hit(7,y,LEFT-15,20,"点击打开智能扩产工作台",this::startOrOpenExpansion,null,null,null,false).contains(mx,my);
+            fill(7,y,LEFT-8,y+20,eOver?0xff342617:0xff221a12);
+            fill(7,y,9,y+20,eCol);
+            UiIcons.draw(g,"rocket",13,y+5,9,eCol);
+            text(cut((expPrev?"扩产预览 ":"待建扩产 ")+cntTag,LEFT-38),25,y+6,eCol);
+            text("▸",LEFT-16,y+6,eOver?WHITE:MUTED);
+            y+=24;
+        }
+
+        // 3. Clean Labeled Power Strip (hides zero Generation / CWU so nothing wastes space!)
+        double euCons=num(solve,"totalEUtConsumed"),euGen=num(solve,"totalEUtGenerated"),euPeak=num(solve,"peakEUt"),cwu=num(solve,"totalCwu");
+        boolean hasGen=euGen>1e-6,hasCwu=cwu>1e-6;
+        int pH=28+(hasGen||hasCwu?13:0);
+        String powerTip="运行耗电: "+fmt(euCons)+" EU/t\n满载峰值: "+fmt(euPeak)+" EU/t\n系统发电: "+fmt(euGen)+" EU/t\n算力需求: "+fmt(cwu)+" CWU/t";
+        hit(7,y,LEFT-15,pH,powerTip,null,null,null,null,false);
+        fill(7,y,LEFT-8,y+pH,0xff10161f);
+        UiIcons.draw(g,"bolt",11,y+5,9,GOLD);
+        text("耗电",23,y+5,MUTED);
+        String consStr=formatEuRate(euCons);
+        text(cut(consStr,LEFT-62),LEFT-12-width(cut(consStr,LEFT-62)),y+5,GOLD);
+        text("峰值",23,y+16,MUTED);
+        String peakStr=formatEuRate(euPeak);
+        text(cut(peakStr,LEFT-62),LEFT-12-width(cut(peakStr,LEFT-62)),y+16,MUTED);
+        if(hasGen||hasCwu){
+            String extraLbl=hasGen?"发电":"算力";
+            String extraVal=hasGen?formatEuRate(euGen):(fmt(cwu)+" CWU/t");
+            int exCol=hasGen?TEAL:BLUE;
+            UiIcons.draw(g,hasGen?"gen":"cpu",11,y+27,9,exCol);
+            text(extraLbl,23,y+27,MUTED);
+            text(cut(extraVal,LEFT-62),LEFT-12-width(cut(extraVal,LEFT-62)),y+27,exCol);
+        }
+        if(euPeak>0){
+            double ratio=Math.max(0,Math.min(1,euCons/euPeak));
+            fill(7,y+pH-2,LEFT-8,y+pH,0xff0a0e14);
+            int pw=(int)Math.round((LEFT-15)*ratio);
+            if(pw>0)fill(7,y+pH-2,7+pw,y+pH,euGen>=euCons&&euCons>0?TEAL:GOLD);
+        }
+        y+=pH+8;
+
+        // 4. Spacious Tabbed Logistics List (Net Outputs / Net Inputs / All)
+        List<JsonObject> outLines=new ArrayList<>(),inLines=new ArrayList<>(),otherLines=new ArrayList<>();
+        Set<String> seenKeys=new HashSet<>();
         for(String key:List.of("netOutputs","netInputs","resources")){
-            for(var t:arr(solve,key)){JsonObject row=t.getAsJsonObject();if(!lines.contains(row))lines.add(row);}
+            for(var t:arr(solve,key)){
+                JsonObject row=t.getAsJsonObject();
+                String rk=s(row,"key");
+                if(!seenKeys.add(rk))continue;
+                double net=num(row,"netPerSec");
+                if(net>1e-7)outLines.add(row);
+                else if(net<-1e-7)inLines.add(row);
+                else otherLines.add(row);
+            }
         }
-        int cap=(bottom()-y-16)/15;
+        List<JsonObject> lines=new ArrayList<>();
+        if(overviewFilter==1){lines.addAll(outLines);}
+        else if(overviewFilter==2){lines.addAll(inLines);}
+        else{lines.addAll(outLines);lines.addAll(inLines);lines.addAll(otherLines);}
+
+        // Clean underline tabs for Outputs / Inputs / All + thin output/input ratio bar
+        String[] tabLbls={"全部","产出 "+outLines.size(),"输入 "+inLines.size()};
+        int[] tabCols={WHITE,TEAL,GOLD};
+        int tx0=7,tabArea=LEFT-15;
+        UiCharts.drawStackedBar(g,tx0,y+15,tabArea,2,new double[]{outLines.size(),inLines.size()},new int[]{0xff287564,0xff7a602e});
+        for(int fi=0;fi<3;fi++){
+            final int fIdx=fi;
+            int tw=tabArea/3;
+            int fx=tx0+fi*tw;
+            boolean act=overviewFilter==fi;
+            boolean fOver=hit(fx,y,tw,16,"按类型筛选物流清单 (/"+units[unit]+")",()->{overviewFilter=fIdx;overviewScroll=0;},null,null,null,false).contains(mx,my);
+            text(tabLbls[fi],fx+(tw-width(tabLbls[fi]))/2,y+3,act?tabCols[fi]:fOver?WHITE:MUTED);
+            if(act)fill(fx+4,y+14,fx+tw-4,y+17,fi==0?BLUE:tabCols[fi]);
+        }
+        y+=21;
+
+        int rowH=17;
+        int cap=Math.max(1,(bottom()-y-4)/rowH);
         overviewScroll=Math.min(Math.max(0,lines.size()-cap),Math.max(0,overviewScroll));
-        text("物流 · 净产出/输入 (/"+units[unit]+")",8,y,MUTED);y+=15;
-        for(int i=overviewScroll;i<Math.min(lines.size(),overviewScroll+cap);i++,y+=15){
+        int listTop=y;
+        int maxW=LEFT-(lines.size()>cap?12:8);
+        for(int i=overviewScroll;i<Math.min(lines.size(),overviewScroll+cap);i++,y+=rowH){
             var row=lines.get(i);String k=s(row,"key");double net=num(row,"netPerSec");
             if(Math.abs(net)<1e-7)net=0;
             double scaled=k.equals("power")?net:net*multipliers[unit];
@@ -755,8 +1017,22 @@ public final class BoardScreen extends Screen {
             int c=hasDeficit(row)?RED:net>0?TEAL:net<0?GOLD:MUTED;
             boolean pinnedTarget=yes(row,"isPinnedTarget");
             String full=name(k)+"  "+rate(k,net)+(pinnedTarget?"  [已设目标/上限]":"")+"\n生产 "+rate(k,num(row,"producedPerSec"))+"    消耗 "+rate(k,num(row,"consumedPerSec"))+(hasDeficit(row)?"\n缺口 "+rate(k,num(row,"deficit")):"")+"\n点击设定目标 / 供料策略";
-            if(hit(3,y-2,LEFT-6,14,full,()->resource(k,null,false),()->recipes(k,false,null),k,null,false).contains(mx,my))fill(4,y-2,LEFT-4,y+12,CARD);
-            icon(k,7,y);text(cut((pinnedTarget?"★":"")+name(k),LEFT-76),20,y+1,c);text(cut(value,50),LEFT-54,y+1,c);
+            boolean rOver=hit(4,y-1,maxW,16,full,()->resource(k,null,false),()->recipes(k,false,null),k,null,false).contains(mx,my);
+            if(rOver)fill(5,y-1,4+maxW,y+15,0xff1e2a38);
+            if(net!=0)fill(6,y+3,8,y+11,c);
+            iconScaled(k,11,y+1,12);
+            String vCut=cut(value,52);
+            int vw=width(vCut);
+            int nameMax=Math.max(24,maxW-vw-28);
+            text(cut((pinnedTarget?"★":"")+name(k),nameMax),26,y+3,pinnedTarget?GOLD:WHITE);
+            text(vCut,4+maxW-vw-3,y+3,c);
+        }
+        if(lines.size()>cap){
+            int trackH=cap*rowH;
+            int thumb=Math.max(10,trackH*cap/lines.size());
+            int sy=listTop+(trackH-thumb)*overviewScroll/Math.max(1,lines.size()-cap);
+            fill(LEFT-5,listTop,LEFT-3,listTop+trackH,0xff18222e);
+            fill(LEFT-5,sy,LEFT-3,sy+thumb,0xff3a536b);
         }
     }
     void segment(int x,int y,int a,int b,int c,int thickness){
@@ -969,8 +1245,25 @@ public final class BoardScreen extends Screen {
     }
     void canvas(){
         int l=left();fill(0,0,w,h,BG);
-        int gap=(int)Math.max(12,32*zoom);
-        for(int i=(int)(px%gap);i<w;i+=gap)for(int j=(int)(py%gap);j<bottom();j+=gap)fill(i,j,i+1,j+1,0xff243949);
+        // Performance-friendly blueprint grid: larger min step cuts ~75% fill calls when zoomed out
+        int gap=(int)Math.max(20,32*zoom);
+        int ox=(int)Math.floorMod((long)Math.round(px),gap);
+        int oy=(int)Math.floorMod((long)Math.round(py),gap);
+        int startX=l+(ox-l%gap+gap)%gap;
+        int startY=TOP+(oy-TOP%gap+gap)%gap;
+        int major=gap*4;
+        boolean drawMajor=zoom>=0.65;
+        for(int i=startX;i<w;i+=gap){
+            boolean mxMaj=drawMajor&&Math.floorMod(i-(int)Math.round(px),major)<gap;
+            for(int j=startY;j<bottom();j+=gap){
+                if(mxMaj&&Math.floorMod(j-(int)Math.round(py),major)<gap){
+                    fill(i-1,j,i+2,j+1,0xff264154);
+                    fill(i,j-1,i+1,j+2,0xff264154);
+                }else{
+                    fill(i,j,i+1,j+1,0xff1b2d3c);
+                }
+            }
+        }
         var pose=g.m_280168_();
         g.m_280588_((int)viewport.toRawX(l),(int)viewport.toRawY(TOP),(int)viewport.toRawX(w),(int)viewport.toRawY(bottom()));
         if(wiresDirty && (drag==null||wires.allWires().size()<=24))rebuildWires();
@@ -1061,11 +1354,40 @@ public final class BoardScreen extends Screen {
             drawArrow(mx,my,mx>=bend?1:-1,c);
         }
         if(boxes.isEmpty()){
-            int x=(w+l)/2,y=(bottom()+TOP)/2;
-            String line=state==null?(pending>0?"正在建立 GTL 配方索引…":"加载失败，请查看底部信息"):"按 F 搜索物品，或在 JEI 配方页点击加入规划";
-            text(line,x-width(line)/2,y-12,WHITE);
-            String sub=state==null?"首次加载需要一些时间，关闭画布后仍会继续":"也可以在规划库中导入原来的 JSON 方案";
-            text(sub,x-width(sub)/2,y+8,MUTED);
+            int cx=(w+l)/2,cy=(bottom()+TOP)/2;
+            if(state==null){
+                int cw=260,ch=60,bx=cx-cw/2,by=cy-ch/2;
+                box(bx,by,cw,ch,BORDER,SURFACE);
+                fill(bx+1,by+1,bx+cw-1,by+3,TEAL);
+                String line=pending>0?"正在建立 GTL 配方索引…":"加载失败，请查看底部信息";
+                text(line,cx-width(line)/2,by+16,WHITE);
+                String sub="首次加载需要一些时间，关闭画布后仍会继续";
+                text(sub,cx-width(sub)/2,by+34,MUTED);
+            }else{
+                int cw=304,ch=108,bx=cx-cw/2,by=cy-ch/2;
+                box(bx,by,cw,ch,BORDER,SURFACE);
+                fill(bx+1,by+1,bx+cw-1,by+3,TEAL);
+                UiIcons.draw(g,"nodes",bx+12,by+12,12,TEAL);
+                text("开始规划你的 GTL 产线",bx+28,by+14,WHITE);
+                text("按 F 搜索配方，或在 JEI 配方页点击青绿色 + 号加入画布",bx+12,by+30,MUTED);
+                int tw=(cw-32)/3,ty=by+48;
+                String[][] quick={
+                    {"search","搜索配方","按 F 搜索物品"},
+                    {"book","载入示例","PTFE / 铂系 / 拉多X"},
+                    {"import","导入方案","JSON 或剪贴板"}
+                };
+                int[] qCols={TEAL,GOLD,BLUE};
+                Runnable[] qRuns={()->search(""),this::library,this::files};
+                for(int qi=0;qi<3;qi++){
+                    int qx=bx+10+qi*(tw+6);
+                    boolean qo=hit(qx,ty,tw,46,quick[qi][1]+" · "+quick[qi][2],qRuns[qi],null,null,null,false).contains(mx,my);
+                    box(qx,ty,tw,46,qo?qCols[qi]:0xff243e52,qo?UiIcons.mix(CARD,qCols[qi],0.16f):CARD);
+                    fill(qx+1,ty+1,qx+tw-1,ty+3,qCols[qi]);
+                    UiIcons.draw(g,quick[qi][0],qx+(tw-12)/2,ty+9,12,qCols[qi]);
+                    text(quick[qi][1],qx+(tw-width(quick[qi][1]))/2,ty+24,WHITE);
+                    text(cut(quick[qi][2],tw-8),qx+(tw-width(cut(quick[qi][2],tw-8)))/2,ty+35,MUTED);
+                }
+            }
         }
         g.m_280618_();
     }
@@ -1166,19 +1488,29 @@ public final class BoardScreen extends Screen {
         String help=title+(note?"\n"+s(d,"body"):"")+machineTip+"\n右键设置 / 配仓 / 已建台数  ·  拖动卡片";
         Hit card=hit(x,y,a,height,help,null,()->configure(b),null,b.id,false);
         if(zoom<.35){
-            fill(5,5,b.width-5,13,accent);
+            int dispT=machine?(expCard?(int)num(expNode,"voltageTier"):(int)num(d,"voltageTier")):0;
+            int topCol=machine&&!valid||bottleneck?RED:machine?UiIcons.tierColor(dispT):accent;
+            fill(3,3,b.width-3,13,topCol);
             if(machine){
                 poseMini(s(d,"machineId"),b.height);
-                for(boolean out:new boolean[]{true,false}){int yi=22;for(var key:arr(info,out?"output":"input")){
-                    int xx=out?143:6;fill(xx,yi,xx+20,yi+6,color(key.getAsString()));yi+=12;
+                for(boolean out:new boolean[]{true,false}){int yi=20;for(var key:arr(info,out?"output":"input")){
+                    int xx=out?145:6;fill(xx,yi,xx+20,yi+6,color(key.getAsString()));yi+=12;
                 }}
+                // Mini utilization progress bar on overview card
+                if(valid&&b.height>=54){
+                    int mbY=b.height-30;
+                    fill(10,mbY,b.width-10,mbY+5,0xff071018);
+                    int mw=(int)Math.round((b.width-20)*Math.max(0,Math.min(1,util)));
+                    int mCol=bottleneck?RED:util>=0.90?GOLD:TEAL;
+                    if(mw>0)fill(10,mbY,10+mw,mbY+5,mCol);
+                }
                 double cnt=capMode&&hasBuilt?num(d,"builtCount"):num(z,"ceilMachineCount");
                 int bc=!valid||bottleneck?RED:pinned?GOLD:isPreview?BLUE:cnt>0?TEAL:MUTED;
                 var p=g.m_280168_();p.m_85836_();
                 float s2=1.85f;
                 int bw=width(badge);
                 p.m_85837_((b.width-bw*s2)*.5,b.height-22,0);p.m_85841_(s2,s2,1);
-                box(-3,-2,bw+6,12,bc,0xff0b141f);
+                box(-3,-2,bw+6,12,bc,0xff091018);
                 text(badge,0,0,bc);
                 p.m_85849_();
             }return;
@@ -1197,76 +1529,99 @@ public final class BoardScreen extends Screen {
             int badgeBorder=!valid||bottleneck?RED:expUnknown?GOLD:expAdded?AMBER:pinned?GOLD:capMode&&hasBuilt?AMBER:isPreview?BLUE:cnt>0?TEAL:BORDER;
             int badgeBg=!valid||bottleneck?0xff4d161d:expUnknown?0xff3d2c10:expAdded?0xff3f2810:pinned?0xff422d10:capMode&&hasBuilt?0xff382210:isPreview?0xff102c44:cnt>0?0xff0d3c3a:0xff14232e;
             int badgeFg=!valid||bottleneck?WHITE:expUnknown?GOLD:expAdded?GOLD:pinned?GOLD:capMode&&hasBuilt?AMBER:isPreview?BLUE:cnt>0?WHITE:MUTED;
-            int bw=Math.max(34,width(badge)+8);
+            int bw=Math.max(32,width(badge)+8);
             int bx=b.width-bw-2;
             box(bx,2,bw,14,badgeBorder,badgeBg);
             text(badge,bx+4,5,badgeFg);
             text(cut(title,Math.max(30,bx-22)),20,5,WHITE);
             int dispTier=expCard?(int)num(expNode,"voltageTier"):(int)num(d,"voltageTier");
+            int tierCol=UiIcons.tierColor(dispTier);
             double dispAmps=expCard?num(expNode,"amps"):num(d,"amps");
             if(yes(d,"collapsed")){
                 String utilPart=expCard?(yes(expUtil,"hasPercent")?formatPercent(util):s(expUtil,"statusText"))
                     :capMode?capacityUtilizationText(d,z):("负载 "+formatPercent(util));
-                String spec=expCard
-                    ?(utilPart+" · "+tier(dispTier)+" "+fmt(dispAmps)+"A · "+parallelLabel(ph))
-                    :capMode
-                    ?(utilPart+" · "+tier(dispTier)+" "+fmt(dispAmps)+"A · "+parallelLabel(ph))
-                    :(tier(dispTier)+" "+fmt(dispAmps)+"A · "+parallelLabel(ph)+" · "+utilPart);
+                String spec=tier(dispTier)+" "+fmt(dispAmps)+"A · ∥"+fmt(num(ph,"totalParallel"))+" · "+utilPart;
                 text(cut(valid?spec:s(ph,"error"),159),6,22,!valid||bottleneck?RED:MUTED);
                 return;
             }
-            // Expanded machine card: 36x36 singleblock / multiblock controller block icon
-            box(5,20,36,36,BORDER,0xff0d1b28);
-            MultiblockThumb.renderThumbnail(g,s(d,"machineId"),6,21,34);
-            String line1=tier(dispTier)+" "+fmt(dispAmps)+"A  "+parallelLabel(ph);
-            String line2=valid?fmt(num(ph,"actualDuration"))+"t   "+fmt(num(ph,"actualEUt"))+" EU/t":s(ph,"error");
-            text(cut(line1,121),45,21,yes(expNode,"upgraded")?GOLD:WHITE);
-            text(cut(line2,121),45,32,valid?MUTED:RED);
+            // Expanded machine card: borderless soft dark 34x34 icon inset + 2px GregTech voltage tier underline
+            fill(5,20,39,54,0xff10161f);
+            MultiblockThumb.renderThumbnail(g,s(d,"machineId"),6,21,32);
+            fill(5,52,39,54,tierCol);
+            // Row 1: Borderless Voltage Tier tint pill + Amps + clean Parallel text
+            String tStr=tier(dispTier);
+            int tPillW=width(tStr)+6;
+            fill(43,20,43+tPillW,31,UiIcons.tierBg(dispTier));
+            text(tStr,46,22,tierCol);
+            int ax=43+tPillW+4;
+            String ampStr=fmt(dispAmps)+"A";
+            text(ampStr,ax,22,yes(expNode,"upgraded")?GOLD:WHITE);
+            int pxChip=ax+width(ampStr)+5;
+            String parStr="并"+fmt(num(ph,"totalParallel"));
+            if(pxChip+16<=167){
+                text(cut(parStr,167-pxChip),pxChip,22,MUTED);
+            }
+            // Row 2: Clean duration + formatted compact EU/t
+            if(valid){
+                String durStr=fmt(num(ph,"actualDuration"))+"t";
+                text(durStr,43,33,MUTED);
+                int ex=43+width(durStr)+5;
+                if(ex<154){
+                    UiIcons.draw(g,"bolt",ex,32,9,GOLD);
+                    text(cut(formatEuRate(num(ph,"actualEUt")),Math.max(18,167-ex-10)),ex+10,33,GOLD);
+                }
+            }else{
+                UiIcons.draw(g,"warning",43,32,9,RED);
+                text(cut(s(ph,"error"),112),54,33,RED);
+            }
+            // Row 3: Borderless airy hatch / coil icons
             if(yes(info,"multi")){
-                int hx=45;
+                int hx=43;
                 List<HatchSlot> eSlots=readHatchSlots(info,"energy"),lSlots=readHatchSlots(info,"laser");
                 int ec=(int)num(info,"energyTotalCount"),lc=(int)num(info,"laserTotalCount"),mc=(int)num(d,"maintenanceHatchCount"),cc=(int)num(d,"coilCount");
                 double mMul=hasNum(info,"maintenanceDurationMultiplier")?num(info,"maintenanceDurationMultiplier"):1.0;
                 boolean anyHatch=false;
                 if(!eSlots.isEmpty()){
-                    icon(eSlots.get(0).id,hx,43);
                     String et="×"+ec+(eSlots.size()>1?"混":"");
-                    text(et,hx+11,44,GOLD);hx+=13+width(et)+3;anyHatch=true;
+                    icon(eSlots.get(0).id,hx,44);
+                    text(et,hx+11,45,GOLD);hx+=11+width(et)+5;anyHatch=true;
                 }
-                if(!lSlots.isEmpty()){
-                    icon(lSlots.get(0).id,hx,43);
+                if(!lSlots.isEmpty()&&hx<150){
                     String lt="×"+lc+(lSlots.size()>1?"混":"");
-                    text(lt,hx+11,44,BLUE);hx+=13+width(lt)+3;anyHatch=true;
+                    icon(lSlots.get(0).id,hx,44);
+                    text(lt,hx+11,45,BLUE);hx+=11+width(lt)+5;anyHatch=true;
                 }
-                if(mc>0&&!s(d,"maintenanceHatchId").isEmpty()){
-                    icon(s(d,"maintenanceHatchId"),hx,43);
+                if(mc>0&&!s(d,"maintenanceHatchId").isEmpty()&&hx<152){
                     String mt2=Math.abs(mMul-1.0)>1e-6?(fmtMul(mMul)+"×"):("×"+mc);
-                    text(mt2,hx+11,44,Math.abs(mMul-1.0)>1e-6?GOLD:TEAL);hx+=13+width(mt2)+3;anyHatch=true;
-                }else if(Math.abs(mMul-1.0)>1e-6){
-                    String mt2="耗"+fmtMul(mMul)+"×";
-                    text(mt2,hx,44,GOLD);hx+=width(mt2)+4;anyHatch=true;
+                    icon(s(d,"maintenanceHatchId"),hx,44);
+                    text(mt2,hx+11,45,Math.abs(mMul-1.0)>1e-6?GOLD:TEAL);hx+=11+width(mt2)+5;anyHatch=true;
+                }else if(Math.abs(mMul-1.0)>1e-6&&hx<152){
+                    String mt2=fmtMul(mMul)+"×";
+                    text(mt2,hx,45,GOLD);hx+=width(mt2)+5;anyHatch=true;
                 }
                 if(yes(info,"supportsCoil")&&!s(info,"coilItemId").isEmpty()&&hx<142){
-                    icon(s(info,"coilItemId"),hx,43);
                     String ctag=cc>0?"×"+cc:((int)num(info,"coilTemp")+"K");
-                    text(cut(ctag,166-hx-11),hx+11,44,AMBER);
+                    icon(s(info,"coilItemId"),hx,44);
+                    text(cut(ctag,167-hx-11),hx+11,45,AMBER);
                     anyHatch=true;
                 }
                 if(!anyHatch){
                     String dims=MultiblockThumb.sizeSummary(s(d,"machineId"));
-                    text(cut("多方块"+(dims.isEmpty()?"":" "+dims)+" · 右键配仓",121),45,44,MUTED);
+                    text(cut("多方块"+(dims.isEmpty()?"":" "+dims)+" · 右键配仓",124),43,45,MUTED);
                 }
             }else{
-                text("单方块机器",45,44,MUTED);
+                text("单方块机器",43,45,MUTED);
             }
-            // Utilization / load strip clearly separating machine count & load from per-machine parallel
-            int barX=5,barY=57,barW=b.width-10,barH=11;
-            int barBorder=bottleneck?RED:expAdded?AMBER:pinned?GOLD:BORDER;
-            box(barX,barY,barW,barH,barBorder,0xff0b1722);
+            // Borderless sleek load strip with 3px progress bar flush at bottom
+            int barX=5,barY=56,barW=b.width-10,barH=12;
+            fill(barX,barY,barX+barW,barY+barH,bottleneck?0xff26141a:0xff111822);
             boolean showBarFill=valid&&(!expCard||yes(expUtil,"hasPercent"))&&!(capMode&&!expCard&&(!hasBuilt||num(d,"builtCount")<=0));
-            int fillW=showBarFill?(int)Math.round((barW-2)*Math.max(0,Math.min(1,util))):0;
-            int barFill=bottleneck?0xff7a2229:util>=0.90?0xff5c4316:0xff164948;
-            if(fillW>0)fill(barX+1,barY+1,barX+1+fillW,barY+barH-1,barFill);
+            int fillW=showBarFill?(int)Math.round(barW*Math.max(0,Math.min(1,util))):0;
+            int barAccent=bottleneck?RED:util>=0.90?GOLD:TEAL;
+            fill(barX,barY+barH-2,barX+barW,barY+barH,0xff0a0e14);
+            if(fillW>0){
+                fill(barX,barY+barH-2,barX+fillW,barY+barH,barAccent);
+            }
             String barText;
             int barTextCol=WHITE;
             if(!valid){
@@ -1279,7 +1634,7 @@ public final class BoardScreen extends Screen {
                     String condTag="current_cap".equals(s(expUtil,"condition"))?"现上限 ":"post_cap".equals(s(expUtil,"condition"))?"扩后 ":"目标 ";
                     double idleM=num(expUtil,"idleMachines");
                     barText=condTag+formatPercent(util)+(bottleneck?" [瓶颈]":(" · 余"+fmt(idleM)+"台"))+" · "+s(expNode,"deltaText");
-                    barTextCol=bottleneck?WHITE:(expAdded?GOLD:WHITE);
+                    barTextCol=bottleneck?RED:(expAdded?GOLD:WHITE);
                 }
             }else if(capMode){
                 if(hasBuilt){
@@ -1287,7 +1642,7 @@ public final class BoardScreen extends Screen {
                     if(built<=0){
                         barText=bottleneck?"未建（0 台 · 限制整线产出）":"未建（0 台 · 当前无需运行）";
                         barTextCol=bottleneck?RED:MUTED;
-                    }else if(bottleneck){barText="瓶颈 100% · "+fmt(num(z,"machineCount"))+"/"+fmt(built)+"台";barTextCol=WHITE;}
+                    }else if(bottleneck){barText="瓶颈 100% · "+fmt(num(z,"machineCount"))+"/"+fmt(built)+"台";barTextCol=RED;}
                     else{barText="利用 "+formatPercent(util)+" · "+fmt(num(z,"machineCount"))+"/"+fmt(built)+"台";barTextCol=util>0?WHITE:MUTED;}
                 }else{
                     barText="未填已建台数（未知） · 估算需 "+fmt(num(z,"ceilMachineCount"))+" 台";barTextCol=GOLD;
@@ -1297,29 +1652,40 @@ public final class BoardScreen extends Screen {
                 barText="理论 "+fmt(num(z,"machineCount"))+"台 · 负载 "+formatPercent(util)+tag;
                 barTextCol=pinned?GOLD:isPreview?BLUE:num(z,"ceilMachineCount")>0?WHITE:MUTED;
             }
-            text(cut(barText,barW-6),barX+3,barY+2,barTextCol);
+            text(cut(barText,barW-6),barX+3,barY+1,barTextCol);
         }else{
             text(cut(title,151),7,5,WHITE);
             text(cut(rate(s(d,"resourceKind"),num(d,"ratePerSec")),156),7,22,TEAL);
         }
         if(yes(d,"collapsed"))return;
         int pTop=b.portTop();
-        fill(85,pTop,86,b.height-4,BORDER);
+        fill(85,pTop,86,b.height-4,0xff203647);
         for(boolean out:new boolean[]{false,true}){
             int row=0;
             for(var item:arr(info,out?"output":"input")){
-                String k=item.getAsString();int yy=pTop+14*row++,xx=out?89:4;
+                String k=item.getAsString();int yy=pTop+14*row++,xx=out?88:4;
                 double value=machine?(k.equals("power")?num(z,out?"totalGeneratedEUt":"totalEUt"):num(o(z,out?"outputRates":"inputRates"),k)):num(d,"ratePerSec");
                 double displayed=value*(k.equals("power")?1:multipliers[unit]);
                 String valueText=fmt(displayed);
-                if(width(valueText)>29&&displayed>1)valueText=compact(displayed);
+                if(width(valueText)>31&&displayed>1)valueText=compact(displayed);
                 String label=name(k);
                 int col=color(k);
+                JsonObject altObj=(machine&&!out)?findAltForKey(b,k):null;
                 boolean portHot=!activeMat.isEmpty()&&activeMat.equals(k);
-                if(portHot)fill(xx,yy,xx+80,yy+13,0xff224659);
-                fill(out?168:0,yy+3,out?171:3,yy+10,col);
-                icon(k,xx+1,yy+1);text(cut(label,36),xx+13,yy+2,WHITE);text(cut(valueText,29),xx+50,yy+2,col);
-                String detail=label+"  "+rate(k,value)+"\n"+k+"\n左键展开工艺   右键设定目标   R / U 查 JEI"+(out?"\n拖至同物料输入端口建立连线":"");
+                if(portHot)fill(xx,yy,xx+80,yy+13,0xff21465a);
+                else if(row%2==0)fill(xx,yy,xx+80,yy+13,0xff122230);
+                // Crisp outer port connector pin
+                fill(out?168:0,yy+3,out?171:3,yy+10,altObj!=null?TEAL:col);
+                icon(k,xx+1,yy+1);
+                String vCut=cut(valueText,31);
+                int vw=width(vCut);
+                int nameOff=altObj!=null?21:13;
+                if(altObj!=null)UiIcons.draw(g,"swap",xx+12,yy+3,7,TEAL);
+                int nameRoom=Math.max(14,77-nameOff-vw-2);
+                text(cut(label,nameRoom),xx+nameOff,yy+2,WHITE);
+                text(vCut,xx+78-vw,yy+2,col);
+                String altHint=altObj!=null?("\n⇄ 可替代原料（共 "+arr(altObj,"options").size()+" 种） · 右键替换此槽位原料"):"";
+                String detail=label+"  "+rate(k,value)+"\n"+k+altHint+"\n左键展开工艺   右键"+(altObj!=null?"替换原料/设目标":"设定目标")+"   R / U 查 JEI"+(out?"\n拖至同物料输入端口建立连线":"");
                 hit(x+(int)(xx*zoom)-3,y+(int)(yy*zoom),Math.max(6,(int)(85*zoom)),Math.max(3,(int)(14*zoom)),detail,
                     ()->{if(k.equals("power"))configure(b);else recipes(k,out,b);},()->resource(k,b,out),k,b.id,out);
             }
@@ -1340,7 +1706,7 @@ public final class BoardScreen extends Screen {
         lastHoverKey=hoverKey;
         boolean delay=title!=null&&(panelMode==PanelMode.LIST||activeDropdown!=null);
         if(!delay||!tip.equals(lastMenuTip)){lastMenuTip=delay?tip:"";menuTipSince=System.nanoTime();}
-        if((!delay||System.nanoTime()-menuTipSince>320_000_000L)&&!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH||panelMode==PanelMode.LIST)){
+        if((!delay||System.nanoTime()-menuTipSince>320_000_000L)&&!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH||panelMode==PanelMode.LIST||altPicker!=null)){
             List<String> lines=new ArrayList<>();int max=Math.min(340,w-22);
             for(String line:tip.split("\n")){
                 while(width(line)>max&&lines.size()<7){String part=f_96547_.m_92834_(line,max);lines.add(part);line=line.substring(part.length());}
@@ -1366,50 +1732,79 @@ public final class BoardScreen extends Screen {
     void card(MenuGrid.Kind kind,String label,String sub,String tag,int c,String tip,Runnable fn,String icon,String key,double load){
         rows.add(new Row(kind,label,sub,tag,c,tip,fn,icon,key,load));
     }
+    static String resolveIconKey(String icon){
+        if(icon==null||icon.isEmpty())return null;
+        return icon.contains(":")?icon:"minecraft:"+icon;
+    }
     void command(String icon,String label,String sub,int c,String tip,Runnable fn){
-        card(ACTION,label,sub,"",c,tip,fn,"minecraft:"+icon,null,-1);
+        card(ACTION,label,sub,"",c,tip,fn,resolveIconKey(icon),null,-1);
     }
     void stat(String icon,String label,String value,int c,double load){
-        card(STAT,label,value,"",c,"",null,"minecraft:"+icon,null,load);
+        card(STAT,label,value,"",c,"",null,resolveIconKey(icon),null,load);
     }
     void tile(String key,String label,String sub,int c,String tip,Runnable fn){
         card(TILE,label,sub,"",c,tip,fn,key,key,-1);
     }
     void section(String name){card(SECTION,name,"","",BLUE,"",null,null,null,-1);}
     void note(String icon,String line,int c,String tip,Runnable fn){
-        card(NOTE,line,"","",c,tip,fn,"minecraft:"+icon,null,-1);
+        card(NOTE,line,"","",c,tip,fn,resolveIconKey(icon),null,-1);
     }
     void row(String name,int c,String help,Runnable fn,String k){
         String[] parts=name.strip().split("   +",2);
-        String icon=k!=null?k:c==RED?"minecraft:barrier":"minecraft:arrow";
+        String icon=k!=null?k:c==RED?"ui:trash":"ui:arrow_right";
         card(WIDE,parts[0],parts.length>1?parts[1]:"","",c,help,fn,icon,k,-1);
     }
-    void info(String line){note("paper",line,MUTED,"",null);}
+    void info(String line){note("ui:info",line,MUTED,"",null);}
+    static String stepIconForLabel(String label){
+        if(label==null)return "ui:wrench";
+        if(label.contains("维护")||label.contains("耗时"))return "ui:clock";
+        if(label.contains("供电")||label.contains("电")||label.contains("能"))return "ui:bolt";
+        if(label.contains("并行"))return "ui:parallel";
+        if(label.contains("超频"))return "ui:rocket";
+        if(label.contains("线圈")||label.contains("炉温"))return "ui:coil";
+        if(label.contains("产率")||label.contains("产能"))return "ui:gauge";
+        if(label.contains("算力"))return "ui:cpu";
+        return "ui:wrench";
+    }
+    int activeListChartH(){
+        if(panelMode!=PanelMode.LIST||listChartDraw==null||listChartH<=0)return 0;
+        return h<380?Math.min(listChartH,58):listChartH;
+    }
     void geometry(){
         boolean wide=panelMode!=PanelMode.LIST;
-        modalWidth=wide?568:Math.min(w-28,Math.max(608,Math.min(704,w-100)));
-        modalHeight=wide?0:Math.min(h-28,Math.max(92,grid.height()+51+(input!=null?25:0)));
+        int extraChart=activeListChartH();
+        modalWidth=wide?568:Math.min(w-28,Math.max(608,Math.min(720,w-88)));
+        modalHeight=wide?0:Math.min(h-28,Math.max(92,grid.height()+51+(input!=null?25:0)+(extraChart>0?extraChart+6:0)));
         if(panelMode==PanelMode.SEARCH)modalWidth=Math.min(844,Math.max(568,w-116));
         if(panelMode==PanelMode.EXPANSION)modalWidth=Math.min(760,w-24);
+        if(panelMode==PanelMode.DASHBOARD)modalWidth=Math.min(820,w-24);
         if(wide)modalHeight=Math.min(h-38,Math.max(320,Math.min(556,h-104)));
         if(panelMode==PanelMode.EXPANSION)modalHeight=Math.min(516,h-24);
+        if(panelMode==PanelMode.DASHBOARD)modalHeight=Math.min(508,h-24);
         if(detailView!=null){
             modalWidth=Math.min(880,w-24);modalHeight=Math.min(552,h-24);
+        }
+        if(altPicker!=null){
+            modalWidth=Math.min(760,Math.max(520,w-48));modalHeight=Math.min(484,Math.max(280,h-48));
         }
         modalX=(w-modalWidth)/2;modalY=(h-modalHeight)/2;
     }
     void panel(float frame){
         geometry();int x=modalX,y=modalY,a=modalWidth,b=modalHeight;
         var pose=g.m_280168_();pose.m_85836_();pose.m_85837_(0,0,200);
-        fill(0,0,w,h,0xbc050a10);
-        box(x,y,a,b,BORDER,SURFACE);fill(x+1,y+1,x+a-1,y+24,CARD);
+        fill(0,0,w,h,0xb805080d);
+        box(x,y,a,b,BORDER,SURFACE);
+        fill(x+1,y+1,x+a-1,y+24,0xff171f2a);
+        fill(x+1,y+24,x+a-1,y+25,BORDER);
+        if(altPicker!=null){drawAltPicker(frame,x,y,a,b);pose.m_85849_();return;}
         if(detailView!=null){detailView.draw(this,x,y,a,b);pose.m_85849_();return;}
         if(width(title)>a-50)hit(x+6,y+2,a-36,20,title,null,null,null,null,false);
-        text(cut(title,a-50),x+10,y+8,TEAL);button("×",x+a-23,y+4,18,"关闭",this::closePanel);
+        text(cut(title,a-50),x+10,y+8,WHITE);ghostButton("","×",x+a-23,y+4,18,16,"关闭",this::closePanel,0,MUTED);
         if(panelMode==PanelMode.SEARCH){drawSearchGrid(frame,x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.RECIPES){drawRecipeCards(x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.CONFIG){drawConfigCards(x,y,a,b);pose.m_85849_();return;}
         if(panelMode==PanelMode.EXPANSION){drawExpansionPanel(x,y,a,b);pose.m_85849_();return;}
+        if(panelMode==PanelMode.DASHBOARD){drawDashboardPanel(x,y,a,b);pose.m_85849_();return;}
         int top=y+29;
         if(input!=null){
             input.m_252865_(x+10);input.m_253211_(y+30);input.m_93674_(a-72);
@@ -1417,16 +1812,27 @@ public final class BoardScreen extends Screen {
             button("确定",x+a-55,top+1,45,"Enter",()->submit.accept(input.m_94155_()));
             top+=25;
         }
+        int ch=activeListChartH();
+        if(ch>0&&listChartDraw!=null){
+            listChartDraw.accept(new int[]{x+10,top,a-22,ch});
+            top+=ch+6;
+        }
         grid.draw(this,x+10,top,a-22,y+b-19);
         pose.m_85849_();
     }
     void drawSlot(JsonObject slot,int sx,int sy,boolean isOutput){
-        String k=s(slot,"key");
+        drawSlot(null,null,slot,sx,sy,isOutput);
+    }
+    void drawSlot(String recipeId,String recipeName,JsonObject slot,int sx,int sy,boolean isOutput){
+        int altCount=!isOutput?(int)num(slot,"altCount"):0;
+        int slotIdx=slot.has("slotIndex")?(int)num(slot,"slotIndex"):-1;
+        AltOption picked=(!isOutput&&altCount>1)?pickedRecipeAlt(recipeId,slotIdx):null;
+        String k=picked!=null?("item:"+picked.id):s(slot,"key");
         double amt=num(slot,"amount");
         boolean fluid=yes(slot,"fluid"),cat=yes(slot,"catalyst");
         int ch=(int)num(slot,"chance");
-        int border=cat?GOLD:fluid?0xff2e6b92:BORDER;
-        box(sx,sy,20,20,border,0xff0b1723);
+        int border=picked!=null?TEAL:(altCount>1?BLUE:(cat?GOLD:(fluid?0xff2e6b92:BORDER)));
+        box(sx,sy,20,20,border,picked!=null?0xff0d292a:0xff0b1723);
         iconScaled(k,sx+2,sy+2,16);
         String badge=formatSlotAmount(amt,fluid);
         var p=g.m_280168_();p.m_85836_();
@@ -1443,8 +1849,21 @@ public final class BoardScreen extends Screen {
             fill(-1,-1,width(pct)+1,9,0xd0060f18);
             text(pct,0,0,cat?GOLD:AMBER);
             p.m_85849_();
+        }else if(altCount>1){
+            p.m_85836_();p.m_85837_(0,0,240);
+            fill(sx+1,sy+1,sx+10,sy+10,picked!=null?0xe0103a38:0xe0102638);
+            UiIcons.draw(g,"swap",sx+2,sy+2,7,picked!=null?TEAL:BLUE);
+            p.m_85849_();
         }
-        if(detailView==null)hit(sx,sy,20,20,RecipeDetailView.slotTip(slot),null,null,k,null,isOutput);
+        if(detailView==null){
+            String slotTip=picked!=null
+                ?(picked.name+"  "+RecipeDetailView.amount(slot)+"  [已自选原料]\n"+k+"\n原槽位支持 "+altCount+" 种可替代原料 · 点击重新选择\nR 制造  /  U 用途 · JEI")
+                :(RecipeDetailView.slotTip(slot)+(altCount>1?"\n⇄ 可替代原料（共 "+altCount+" 种） · 点击自选原料":""));
+            Runnable click=(altCount>1&&recipeId!=null&&slotIdx>=0)
+                ?()->openAltPickerForRecipe(recipeId,recipeName,slotIdx,rid(k),null)
+                :null;
+            hit(sx,sy,20,20,slotTip,click,null,k,null,isOutput);
+        }
     }
     static int pageCount(int total,int size){return Math.max(1,(total+size-1)/size);}
     void pageBar(int x,int y,int a,int total,int page,int size,String hint,java.util.function.IntConsumer jump){
@@ -1553,6 +1972,16 @@ public final class BoardScreen extends Screen {
     void addRecipe(String id){
         Map<String,Object> opts=new HashMap<>();
         if(recipeSourceBox!=null)opts.put("connectTo",Map.of("nodeId",recipeSourceBox.id,"side",recipeUseMode?"output":"input","kind",kind(recipeResourceKey),"resourceId",rid(recipeResourceKey)));
+        Map<Integer,AltOption> picked=recipePickedInputs.get(id);
+        if(picked!=null&&!picked.isEmpty()){
+            Map<String,String> choices=new HashMap<>();
+            picked.forEach((slotIdx,opt)->choices.put(Integer.toString(slotIdx),opt.id));
+            opts.put("inputChoices",choices);
+        }
+        if(recipeUseMode&&recipeResourceKey.startsWith("item:")){
+            opts.put("preferInputId",rid(recipeResourceKey));
+        }
+        message="";
         action("add",id,opts);
     }
     void drawRecipeCards(int x,int y,int a,int b){
@@ -1604,14 +2033,49 @@ public final class BoardScreen extends Screen {
             int cy=top+(i-scroll)*(cardH+gap),cx=x+8;
             boolean cardOver=hit(cx,cy,cardW,cardH,mtype+"\n"+rid+"\n点击查看完整配方",()->showRecipeDetail(r),null,null,null,false).contains(mx,my);
             box(cx,cy,cardW,cardH,cardOver?TEAL:BORDER,CARD);
-            fill(cx+1,cy+1,cx+cardW-1,cy+18,0xff1c3648);
-            if(!mid.isEmpty())iconScaled(mid,cx+4,cy+3,12);
-            String meta=tname+" · "+(eu<0?"发电 "+formatEuRate(-eu):formatEuRate(eu))+" · "+fmt(ticks)+"t"+(r.has("cir")?" · 电路"+s(r,"cir"):"");
-            text(cut(mtype,110),cx+(mid.isEmpty()?6:19),cy+5,WHITE);
-            text(cut(meta,cardW-240),cx+132,cy+5,MUTED);
-            // Right header buttons: 选机型 + [+ 加入产线]
-            int addW=62,pickW=44;
+            fill(cx+1,cy+1,cx+cardW-1,cy+18,0xff1a3345);
+            int rTier=(int)num(r,"tier");
+            int rTierCol=UiIcons.tierColor(rTier);
+            fill(cx+1,cy+1,cx+3,cy+18,rTierCol);
+            if(!mid.isEmpty())iconScaled(mid,cx+5,cy+3,12);
+            text(cut(mtype,108),cx+(mid.isEmpty()?7:20),cy+5,WHITE);
+            int mxChip=cx+130;
+            int tpW=width(tname)+6;
+            box(mxChip,cy+3,tpW,12,rTierCol,UiIcons.tierBg(rTier));
+            text(tname,mxChip+3,cy+5,rTierCol);
+            mxChip+=tpW+5;
+            JsonArray ins=arr(r,"inputs"),outs=arr(r,"outputs");
+            int firstAltSlot=-1,firstAltCount=0;
+            String firstAltCurId="";
+            for(int sIdx=0;sIdx<ins.size();sIdx++){
+                JsonObject sl=ins.get(sIdx).getAsJsonObject();
+                int ac=(int)num(sl,"altCount");
+                if(ac>1&&sl.has("slotIndex")){
+                    firstAltSlot=(int)num(sl,"slotIndex");
+                    firstAltCount=ac;
+                    AltOption pk=pickedRecipeAlt(rid,firstAltSlot);
+                    firstAltCurId=pk!=null?pk.id:rid(s(sl,"key"));
+                    break;
+                }
+            }
+            boolean hasPickedAlt=recipePickedInputs.containsKey(rid)&&!recipePickedInputs.get(rid).isEmpty();
+            // Right header buttons: [选原料] + 选机型 + [+ 加入产线]
+            int addW=62,pickW=44,altW=firstAltSlot>=0?46:0;
+            int rightBtnsW=addW+pickW+12+(altW>0?altW+4:0);
+            String euTxt=eu<0?"发电 "+formatEuRate(-eu):formatEuRate(eu);
+            String meta=euTxt+" · "+fmt(ticks)+"t"+(r.has("cir")?" · 电路"+s(r,"cir"):"");
+            text(cut(meta,Math.max(20,cardW-rightBtnsW-(mxChip-cx))),mxChip,cy+5,MUTED);
             int addX=cx+cardW-addW-3,pickX=addX-pickW-4;
+            if(firstAltSlot>=0){
+                final int altSlotFinal=firstAltSlot;
+                final String altCurFinal=firstAltCurId;
+                int altX=pickX-altW-4;
+                String altLbl=hasPickedAlt?"已选原料":"选原料";
+                String altTip=hasPickedAlt?"已自选此配方的替代原料，点击重新选择（共 "+firstAltCount+" 种）":"此配方包含多原料槽位（共 "+firstAltCount+" 种可选），点击自主指定原料";
+                boolean alo=hit(altX,cy+2,altW,14,altTip,()->openAltPickerForRecipe(rid,mtype,altSlotFinal,altCurFinal,null),null,null,null,false).contains(mx,my);
+                box(altX,cy+2,altW,14,alo?WHITE:(hasPickedAlt?TEAL:BLUE),alo?0xff1d505c:(hasPickedAlt?0xff123c3a:0xff122a3e));
+                text(altLbl,altX+(altW-width(altLbl))/2,cy+5,alo||hasPickedAlt?TEAL:BLUE);
+            }
             boolean po=hit(pickX,cy+2,pickW,14,"手动选择执行此配方的机型",()->machines(rid,recipeSourceBox,recipeResourceKey,recipeUseMode),null,null,null,false).contains(mx,my);
             box(pickX,cy+2,pickW,14,po?GOLD:BORDER,po?0xff3c2e14:0xff132736);
             text("选机型",pickX+(pickW-width("选机型"))/2,cy+5,po?GOLD:MUTED);
@@ -1621,12 +2085,11 @@ public final class BoardScreen extends Screen {
 
             // JEI-style Input slots -> Arrow -> Output slots
             int slotY=cy+23;
-            JsonArray ins=arr(r,"inputs"),outs=arr(r,"outputs");
             int inCols=Math.min(6,Math.max(3,(cardW-195)/22));
             int outCols=Math.min(4,Math.max(2,(cardW-inCols*22-86)/22));
             int inX=cx+8;
             for(int sIdx=0;sIdx<Math.min(ins.size(),inCols*2);sIdx++){
-                drawSlot(ins.get(sIdx).getAsJsonObject(),inX+(sIdx%inCols)*22,slotY+(sIdx/inCols)*22,false);
+                drawSlot(rid,mtype,ins.get(sIdx).getAsJsonObject(),inX+(sIdx%inCols)*22,slotY+(sIdx/inCols)*22,false);
             }
 
 
@@ -1744,12 +2207,12 @@ public final class BoardScreen extends Screen {
         // 9. Alternative ingredients cards
         for(var alt:arr(info,"alternatives")){
             var aObj=alt.getAsJsonObject();
-            String ak=s(aObj,"key");
-            cards.add(new ConfigCard("alt_"+s(aObj,"index"),"可替代原料",ak,GOLD,
+            String ak=s(aObj,"key"),tagStr=s(aObj,"tag");
+            cards.add(new ConfigCard("alt_"+s(aObj,"index"),"可替代原料  ·  槽位 #"+((int)num(aObj,"index")+1),ak,TEAL,
                 name(ak),
-                "共 "+arr(aObj,"options").size()+" 种可选原料",
-                "点击切换此配方槽位使用的原料",
-                "替换 ▾","点击展开下拉栏替换输入原料",()->openAltDropdown(b,aObj)));
+                "共 "+arr(aObj,"options").size()+" 种可选"+(tagStr.isEmpty()?"":"  ·  #"+tagStr),
+                "支持搜索筛选与「方案已有」优先排序",
+                "自选 ▾","打开可搜索原料选择器替换此槽位原料",()->openAltPickerForNode(b,aObj,true)));
         }
 
         // 10. Label & collapse card
@@ -2050,9 +2513,10 @@ public final class BoardScreen extends Screen {
             for(int i=0;i<ddTiers.size();i++){
                 int t=ddTiers.get(i);
                 boolean act=ddTier==t;
+                int tc=UiIcons.tierColor(t);
                 button(tier(t),ddX+8+(i%cols)*cell,top+(i/cols)*18,cell-2,
                     "显示 "+tier(t)+" 的所有可用仓室",()->openPowerHatchDropdown(boxNode,cat,ddSlotIdx,t),
-                    act?TEAL:0,act?0xff144448:0,act?TEAL:0);
+                    act?WHITE:UiIcons.mix(BORDER,tc,0.55f),act?UiIcons.mix(0xff0b1520,tc,0.34f):UiIcons.tierBg(t),act?WHITE:tc);
             }
             top+=18*((ddTiers.size()+cols-1)/cols)+2;
 
@@ -2108,7 +2572,7 @@ public final class BoardScreen extends Screen {
             if(curCnt>0)button("不计清单(0)",tx,top,68,"保留线圈计算效率，但不计入建造清单",()->actionKeepConfig("setCoil",boxNode.id,curIdx,0),MUTED,0xff1b2b38,MUTED);
             top+=21;
         }else if("power".equals(activeDropdown)){
-            // Quick voltage tier pills (2 rows of 8)
+            // Quick voltage tier pills (2 rows of 8) colored with authentic GregTech tier palette
             JsonArray tiers=arr(state,"tiers");
             int curT=(int)num(boxNode.d,"voltageTier");
             int px0=ddX+8;
@@ -2116,7 +2580,9 @@ public final class BoardScreen extends Screen {
                 final int ti=i;
                 int rx=px0+(i%8)*54,ry=top+(i/8)*18;
                 boolean act=ti==curT;
-                button(tiers.get(i).getAsString(),rx,ry,51,"切换电压等级为 "+tiers.get(i).getAsString(),()->{reopenConfigNodeId=boxNode.id;savedConfigScroll=scroll;patch(boxNode,"voltageTier",ti);},act?GOLD:0,act?0xff422e12:0,act?GOLD:0);
+                int tc=UiIcons.tierColor(ti);
+                button(tiers.get(i).getAsString(),rx,ry,51,"切换电压等级为 "+tiers.get(i).getAsString(),()->{reopenConfigNodeId=boxNode.id;savedConfigScroll=scroll;patch(boxNode,"voltageTier",ti);},
+                    act?WHITE:UiIcons.mix(BORDER,tc,0.55f),act?UiIcons.mix(0xff0b1520,tc,0.35f):UiIcons.tierBg(ti),act?WHITE:tc);
             }
             top+=40;
             text("选择总输入安培 (A):",ddX+10,top,MUTED);
@@ -2136,8 +2602,9 @@ public final class BoardScreen extends Screen {
             if(width(it.title)>cw-38-Math.min(74,width(it.rightTag))||width(it.rightTag)>74||width(it.sub)>cw-31)
                 tip=full+(it.tip.isEmpty()?"":"\n"+it.tip);
             boolean over=hit(rx,ry,cw,29,tip,it.click,null,it.iconKey,null,false).contains(mx,my);
-            box(rx,ry,cw,29,over?TEAL:BORDER,over?0xff204754:CARD);
-            iconScaled(icon?it.iconKey:"minecraft:writable_book",rx+5,ry+6,16);
+            box(rx,ry,cw,29,over?TEAL:BORDER,over?0xff1e4352:CARD);
+            box(rx+4,ry+5,18,18,0xff1e3547,0xff0a1520);
+            iconColored(icon?it.iconKey:"ui:wrench",rx+5,ry+6,16,it.color);
             String tag=cut(it.rightTag,74);
             text(cut(it.title,cw-33-(tag.isEmpty()?0:width(tag)+5)),rx+26,ry+4,it.color);
             if(!tag.isEmpty())text(tag,rx+cw-5-width(tag),ry+4,TEAL);
@@ -2354,18 +2821,162 @@ public final class BoardScreen extends Screen {
         dropdownItems.add(new DropdownItem(s(b.d,"machineId"),"以此工序进入「智能扩产 / 升级对比」","对比加机器、升压、提高单机并行与换线圈方案","扩产",TEAL,"",()->{pendingOpenExpansion=true;expansionTab=2;action("setExpansionFocusNode",b.id);}));
     }
     void openAltDropdown(Box b,JsonObject altObj){
-        String idxStr=s(altObj,"index"),curKey=s(altObj,"key");
-        activeDropdown="alt_"+idxStr;dropdownTitle="替换原料  /  "+name(curKey);dropdownItems.clear();dropdownScroll=0;
-        for(var opt:arr(altObj,"options")){
-            JsonObject r=opt.getAsJsonObject();
-            String oid=s(r,"id"),oname=s(r,"name");
-            String ok="item:"+oid;
-            boolean isCur=ok.equals(curKey);
-            dropdownItems.add(new DropdownItem(ok,(isCur?"● ":"")+oname,oid,isCur?"当前":"",isCur?GOLD:WHITE,oname+"\n"+oid,()->{
-                var list=o(b.d,"inputChoices").deepCopy();list.addProperty(idxStr,oid);
-                reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"inputChoices",list);
-            }));
+        openAltPickerForNode(b,altObj,true);
+    }
+    void openAltPicker(String heading,String tag,String currentId,JsonArray optionsArr,Consumer<AltOption> onPick){
+        List<AltOption> list=new ArrayList<>();
+        Set<String> seen=new HashSet<>();
+        for(var el:optionsArr){
+            JsonObject r=el.getAsJsonObject();
+            String oid=s(r,"id");
+            if(oid.isEmpty()||!seen.add(oid))continue;
+            list.add(new AltOption(oid,s(r,"name"),yes(r,"inPlan"),yes(r,"hasRecipe")));
         }
+        if(list.isEmpty()){notice("该槽位暂无可替代原料");return;}
+        closeDropdown();
+        altPicker=new AltPicker(heading,tag,currentId,list,onPick);
+        if(title==null)title=heading;
+        geometry();
+        input=new EditBox(f_96547_,modalX+10,modalY+29,Math.max(120,modalWidth-212),16,Component.m_237113_("筛选可替代原料"));
+        input.m_94199_(128);input.m_94144_("");input.m_93692_(true);
+        input.m_94151_(q->{if(altPicker!=null){altPicker.query=q;altPicker.refilter();}});
+        submit=q->{if(altPicker!=null&&!altPicker.filtered.isEmpty())pickAltOption(altPicker.filtered.get(0));};
+        m_7522_(input);
+        hits.clear();
+    }
+    void closeAltPicker(){
+        altPicker=null;
+        if(input!=null)m_7522_(null);
+        input=null;submit=null;hits.clear();geometry();
+    }
+    void pickAltOption(AltOption opt){
+        AltPicker ap=altPicker;
+        if(ap==null||opt==null)return;
+        closeAltPicker();
+        ap.onPick.accept(opt);
+    }
+    void openAltPickerForNode(Box b,JsonObject altObj,boolean reopenConfig){
+        String idxStr=s(altObj,"index"),curKey=s(altObj,"key"),tagStr=s(altObj,"tag");
+        String heading="替换输入原料  /  "+s(b.info,"name")+" · 槽位 #"+((int)num(altObj,"index")+1);
+        openAltPicker(heading,tagStr,rid(curKey),arr(altObj,"options"),opt->{
+            var list=o(b.d,"inputChoices").deepCopy();
+            list.addProperty(idxStr,opt.id);
+            if(reopenConfig){reopenConfigNodeId=b.id;savedConfigScroll=scroll;}
+            patch(b,"inputChoices",list);
+        });
+    }
+    void openAltPickerForRecipe(String recipeId,String recipeName,int slotIndex,String curId,Runnable afterPick){
+        query(v->{
+            JsonArray opts=arr(v,"options");
+            if(opts.isEmpty()){notice("该槽位暂无可替代原料");return;}
+            String cur=curId!=null&&!curId.isEmpty()?curId:s(v,"currentId");
+            String heading="自选配方原料  /  "+(recipeName!=null&&!recipeName.isEmpty()?recipeName:recipeId)+" · 槽位 #"+(slotIndex+1);
+            openAltPicker(heading,s(v,"tag"),cur,opts,opt->{
+                recipePickedInputs.computeIfAbsent(recipeId,unused->new HashMap<>()).put(slotIndex,opt);
+                notice("已选原料："+opt.name+"（点击「+ 加入产线」后生效）");
+                if(afterPick!=null)afterPick.run();
+            });
+        },"recipeAlts",recipeId,slotIndex);
+    }
+    void drawAltPicker(float frame,int x,int y,int a,int b){
+        AltPicker ap=altPicker;
+        if(ap==null)return;
+        button("< 返回",x+6,y+4,46,"返回上级窗口 · Esc",this::closeAltPicker);
+        UiIcons.draw(g,"swap",x+58,y+7,10,TEAL);
+        text(cut(ap.heading,a-106),x+72,y+8,WHITE);
+        ghostButton("","×",x+a-23,y+4,18,16,"关闭面板",this::closePanel,0,MUTED);
+        int top=y+29;
+        int nAll=ap.all.size(),nPlan=ap.inPlanCount(),nRec=ap.hasRecipeCount();
+        String[] fl={"全部 "+nAll,"方案已有 "+nPlan,"可生产 "+nRec};
+        int f0w=Math.max(46,width(fl[0])+12),f1w=Math.max(58,width(fl[1])+12),f2w=Math.max(54,width(fl[2])+12);
+        int filtersW=f0w+f1w+f2w+8;
+        int searchW=Math.max(120,a-24-filtersW);
+        if(input!=null){
+            input.m_252865_(x+10);input.m_253211_(top);input.m_93674_(searchW);
+            input.m_88315_(g,mx,my,frame);
+            if(input.m_94155_().isEmpty()){
+                text(cut("输入中文名、ID 或 @模组 筛选（如 油砂、电路）",searchW-12),x+15,top+4,MUTED);
+            }
+        }
+        int fx=x+14+searchW;
+        int[] fws={f0w,f1w,f2w};
+        int[] fcols={TEAL,TEAL,BLUE};
+        int[] fbgs={0xff164446,0xff123c3a,0xff142e42};
+        String[] ftips={"显示该槽位全部可选原料","仅显示当前产线方案中已存在的物料","仅显示有制造配方可继续展开上游的物料"};
+        for(int i=0;i<3;i++){
+            final int fi=i;
+            boolean act=ap.filterMode==i;
+            button(fl[i],fx,top,fws[i],ftips[i],()->{ap.filterMode=fi;ap.refilter();},act?fcols[i]:0,act?fbgs[i]:0,act?fcols[i]:0);
+            fx+=fws[i]+4;
+        }
+        top+=21;
+        // Tag & current selection metadata strip
+        int mx0=x+10;
+        if(!ap.tag.isEmpty()){
+            String tagLbl="#"+ap.tag;
+            int tw=Math.min(220,width(tagLbl)+10);
+            box(mx0,top,tw,13,0xff244557,0xff0f202d);
+            text(cut(tagLbl,tw-6),mx0+4,top+3,BLUE);
+            mx0+=tw+6;
+        }
+        String curName=ap.currentName(name("item:"+ap.currentId));
+        String matchTxt="匹配 "+ap.filtered.size()+" / "+nAll+" 种";
+        int mw=width(matchTxt);
+        text(cut("当前: "+curName,Math.max(40,x+a-12-mw-mx0)),mx0,top+3,GOLD);
+        text(matchTxt,x+a-10-mw,top+3,MUTED);
+        top+=18;
+        int pad=10,gap=6;
+        int cols=Math.max(2,Math.min(3,(a-pad*2+gap)/190));
+        int cardW=(a-pad*2-gap*(cols-1)-8)/cols;
+        int cardH=38;
+        int areaH=Math.max(cardH,y+b-top-20);
+        int visRows=Math.max(1,areaH/(cardH+gap));
+        ap.visRows=visRows;
+        int totalRows=(ap.filtered.size()+cols-1)/cols;
+        ap.scroll=Math.max(0,Math.min(ap.scroll,Math.max(0,totalRows-visRows)));
+        if(ap.filtered.isEmpty()){
+            String msg="没有匹配的可替代原料，请清空搜索词或切换为「全部」";
+            text(cut(msg,a-24),x+(a-Math.min(a-24,width(msg)))/2,top+36,MUTED);
+        }
+        for(int r=ap.scroll;r<Math.min(totalRows,ap.scroll+visRows);r++){
+            for(int c=0;c<cols;c++){
+                int idx=r*cols+c;
+                if(idx>=ap.filtered.size())break;
+                AltOption opt=ap.filtered.get(idx);
+                int cx=x+pad+c*(cardW+gap),cy=top+(r-ap.scroll)*(cardH+gap);
+                String ok="item:"+opt.id;
+                boolean isCur=opt.id.equals(ap.currentId);
+                String ctip=opt.name+"\n"+opt.id
+                    +(isCur?"\n[当前正在使用]":"")
+                    +(opt.inPlan?"\n[本方案已有此物料]":"")
+                    +(opt.hasRecipe?"\n[有制造配方，可展开上游]":"")
+                    +"\n左键选用此原料  ·  Alt+R/U 查 JEI";
+                boolean over=hit(cx,cy,cardW,cardH,ctip,()->pickAltOption(opt),null,ok,null,false).contains(mx,my);
+                int cBorder=over?TEAL:(isCur?GOLD:(opt.inPlan?0xff245a54:BORDER));
+                int cBg=over?0xff1d3d4a:(isCur?0xff2b2414:(opt.inPlan?0xff112529:CARD));
+                box(cx,cy,cardW,cardH,cBorder,cBg);
+                box(cx+5,cy+7,24,24,isCur?GOLD:BORDER,0xff0b1722);
+                iconScaled(ok,cx+9,cy+11,16);
+                int tx=cx+34,tw=cardW-40;
+                String tagBadge=isCur?"当前":(opt.inPlan?"方案已有":(opt.hasRecipe?"可制":""));
+                int bCol=isCur?GOLD:(opt.inPlan?TEAL:BLUE);
+                int bBg=isCur?0xff3c2e14:(opt.inPlan?0xff113836:0xff132a3d);
+                int bw=tagBadge.isEmpty()?0:(width(tagBadge)+8);
+                if(bw>0){
+                    fill(cx+cardW-5-bw,cy+5,cx+cardW-5,cy+16,bBg);
+                    text(tagBadge,cx+cardW-5-bw+4,cy+7,bCol);
+                }
+                text(cut(opt.name,Math.max(24,tw-(bw>0?bw+4:0))),tx,cy+7,isCur?GOLD:WHITE);
+                text(cut(opt.id,tw),tx,cy+22,MUTED);
+            }
+        }
+        if(totalRows>visRows){
+            int barH=visRows*(cardH+gap)-gap;
+            int sy=top+barH*ap.scroll/totalRows;
+            fill(x+a-6,sy,x+a-4,sy+Math.max(10,barH*visRows/totalRows),TEAL);
+        }
+        String foot="左键选用  ·  Enter 选首项  ·  滚轮 / PgUp / PgDn 翻页  ·  Alt+R/U 查 JEI  ·  Esc 返回";
+        text(cut(foot,a-20),x+10,y+b-15,MUTED);
     }
     void openMetaDropdown(Box b){
         activeDropdown="meta";dropdownTitle="卡片标签与显示  /  "+s(b.info,"name");dropdownItems.clear();dropdownScroll=0;
@@ -2376,11 +2987,37 @@ public final class BoardScreen extends Screen {
     void formulaDetail(Box b){
         var z=b.z;var ph=o(z,"physics");
         menu("计算详情   /   "+s(b.info,"name"));
-        if(b.info.has("circuit"))info("电路编号  "+s(b.info,"circuit"));
-        for(var tool:arr(b.info,"tools"))info("不消耗  "+tool.getAsString());
-        for(var step:arr(ph,"steps")){var r=step.getAsJsonObject();card(GUIDE,s(r,"label"),s(r,"expr")+"  "+s(r,"detail"),"",BLUE,"",null,"minecraft:comparator",null,-1);}
+        double actEu=num(ph,"actualEUt"),supEu=Math.max(1,num(ph,"supplyEUt"));
+        double euFrac=Math.max(0,Math.min(1,actEu/supEu));
+        double totPar=num(ph,"totalParallel"),limPar=Math.max(totPar,Math.max(1,num(b.d,"parallelLimit")));
+        double parFrac=Math.max(0,Math.min(1,totPar/limPar));
+        double actDur=num(ph,"actualDuration"),mMul=hasNum(b.info,"maintenanceDurationMultiplier")?num(b.info,"maintenanceDurationMultiplier"):1.0;
+        double util=num(z,"utilization");
+        listChartH=46;
+        listChartDraw=rect->{
+            int x=rect[0],y=rect[1],w=rect[2],h=rect[3];
+            int gap=6,tw=(w-gap*2)/3;
+            UiCharts.drawGaugeTile(this,x,y,tw,h,"bolt","供电负载",formatPercent(euFrac),
+                formatEuRate(actEu)+" / "+formatEuRate(supEu),euFrac,euFrac>0.95?AMBER:GOLD);
+            UiCharts.drawGaugeTile(this,x+tw+gap,y,tw,h,"parallel","单机并行",fmt(totPar)+" / "+fmt(limPar),
+                "满载上限 "+formatPercent(parFrac),parFrac,BLUE);
+            UiCharts.drawGaugeTile(this,x+(tw+gap)*2,y,w-(tw+gap)*2,h,"clock","单次耗时",fmt(actDur)+"t ("+fmt(actDur/20.0)+"s)",
+                "负载 "+formatPercent(util)+(Math.abs(mMul-1.0)>1e-6?" · 维护"+fmtMul(mMul)+"×":""),util,util>=0.99?RED:TEAL);
+        };
+        if(b.info.has("circuit"))note("ui:cpu","编程电路编号  #"+s(b.info,"circuit"),BLUE,"",null);
+        for(var tool:arr(b.info,"tools"))note("ui:star","不消耗催化剂  "+tool.getAsString(),GOLD,"",null);
+        section("物理与公式推导");
+        for(var step:arr(ph,"steps")){
+            var r=step.getAsJsonObject();
+            String lbl=s(r,"label");
+            String ic=stepIconForLabel(lbl);
+            int col=ic.equals("ui:bolt")?GOLD:ic.equals("ui:clock")?TEAL:ic.equals("ui:rocket")||ic.equals("ui:coil")?AMBER:BLUE;
+            card(GUIDE,lbl,s(r,"expr")+"  "+s(r,"detail"),"",col,"",null,ic,null,-1);
+        }
+        section("输入与产出速率");
         for(String side:new String[]{"input","output"})for(var item:arr(b.info,side)){
-            String key=item.getAsString();if(!key.equals("power"))tile(key,name(key),(side.equals("input")?"输入  ":"产出  ")+rate(key,num(o(z,side+"Rates"),key)),color(key),key,()->resource(key,b,side.equals("output")));
+            String key=item.getAsString();
+            if(!key.equals("power"))card(TILE,name(key),rate(key,num(o(z,side+"Rates"),key)),side.equals("input")?"入":"出",color(key),key,()->resource(key,b,side.equals("output")),key,key,-1);
         }
         row("返回节点设置",()->configure(b));
     }
@@ -2511,6 +3148,13 @@ public final class BoardScreen extends Screen {
                 if(change){patch(b,"machineId",m);return;}
                 Map<String,Object> opts=new HashMap<>();if(m!=null)opts.put("machineId",m);
                 if(b!=null)opts.put("connectTo",Map.of("nodeId",b.id,"side",use?"output":"input","kind",kind(k),"resourceId",rid(k)));
+                Map<Integer,AltOption> picked=recipePickedInputs.get(rid);
+                if(picked!=null&&!picked.isEmpty()){
+                    Map<String,String> choices=new HashMap<>();
+                    picked.forEach((slotIdx,opt)->choices.put(Integer.toString(slotIdx),opt.id));
+                    opts.put("inputChoices",choices);
+                }
+                if(use&&k!=null&&k.startsWith("item:"))opts.put("preferInputId",rid(k));
                 action("add",rid,opts);
             };
             if(!change&&!arr(v,"rows").isEmpty())row("自动选择并加入规划",TEAL,"",()->add.accept(null),null);
@@ -2523,6 +3167,14 @@ public final class BoardScreen extends Screen {
     void resource(String k,Box b,boolean output){
         if(k.equals("power")){if(b!=null)configure(b);return;}
         menu(name(k)+"   /   "+k);
+        JsonObject altObj=(b!=null&&!output)?findAltForKey(b,k):null;
+        if(altObj!=null){
+            int nOpt=arr(altObj,"options").size();
+            String tagStr=s(altObj,"tag");
+            card(WIDE,"替换此槽位原料","当前: "+name(k)+" · 共 "+nOpt+" 种可选"+(tagStr.isEmpty()?"":" (#"+tagStr+")"),
+                "自选",TEAL,"打开可搜索的原料选择器，自主指定该槽位使用的具体原料",
+                ()->openAltPickerForNode(b,altObj,false),"ui:swap",k,-1);
+        }
         card(WIDE,"制造配方",!output&&b!=null?"连接上游":"查找生产工序","R",TEAL,"",()->recipes(k,false,output?null:b),k,k,-1);
         card(WIDE,"查询用途",output&&b!=null?"连接下游":"查找消耗工序","U",GOLD,"",()->recipes(k,true,output?b:null),k,k,-1);
         for(String mode:new String[]{"output","input"}){
@@ -2530,18 +3182,18 @@ public final class BoardScreen extends Screen {
             double old=0;
             for(var v:arr(plan,"targets")){var t=v.getAsJsonObject();if(s(t,"key").equals(k)&&mode.equals(s(t,"mode")))old=num(t,"ratePerSec")*multipliers[unit];}
             double current=old;
-            command(mode.equals("output")?"target":"hopper",label,rate(k,old/multipliers[unit]),BLUE,"输入 0 取消设置",()->number(label+"  /"+units[unit]+"  (0 取消)",current,n->action("setTargetRate",kind(k),rid(k),n/multipliers[unit],mode)));
+            command(mode.equals("output")?"ui:target":"ui:filter",label,rate(k,old/multipliers[unit]),BLUE,"输入 0 取消设置",()->number(label+"  /"+units[unit]+"  (0 取消)",current,n->action("setTargetRate",kind(k),rid(k),n/multipliers[unit],mode)));
         }
-        command("chest","供料策略",switch(s(o(plan,"supply"),k)){case "internal"->"自产";case "external"->"允许外供";default->"自动";},TEAL,"",()->choose("供料策略",new String[]{"自动","自产","允许外供"},v->action("supply",k,Map.of("自动","auto","自产","internal","允许外供","external").get(v))));
-        command("lava_bucket","溢出销毁",arr(plan,"voidedResources").contains(new JsonPrimitive(k))?"已开启":"已关闭",AMBER,"点击切换",()->action("toggleVoidResource",k));
+        command("ui:flow","供料策略",switch(s(o(plan,"supply"),k)){case "internal"->"自产";case "external"->"允许外供";default->"自动";},TEAL,"",()->choose("供料策略",new String[]{"自动","自产","允许外供"},v->action("supply",k,Map.of("自动","auto","自产","internal","允许外供","external").get(v))));
+        command("ui:trash","溢出销毁",arr(plan,"voidedResources").contains(new JsonPrimitive(k))?"已开启":"已关闭",AMBER,"点击切换",()->action("toggleVoidResource",k));
         section("添加独立节点");
         for(String val:List.of("source","target","sink")){
             String label=Map.of("source","供应源","target","产出目标","sink","溢出销毁").get(val);
-            command(Map.of("source","chest","target","target","sink","cauldron").get(val),label,"",WHITE,"",()->number(label+"  /"+units[unit],1,n->action("addUtilityNode",Map.of("utilityKind",val,"resourceKind",kind(k),"resourceId",rid(k),"ratePerSec",n/multipliers[unit]),center())));
+            command(Map.of("source","ui:import","target","ui:target","sink","ui:trash").get(val),label,"",WHITE,"",()->number(label+"  /"+units[unit],1,n->action("addUtilityNode",Map.of("utilityKind",val,"resourceKind",kind(k),"resourceId",rid(k),"ratePerSec",n/multipliers[unit]),center())));
         }
         section("导航");
-        command("compass","定位相关机器","",WHITE,"",()->{menu(name(k)+"  /  使用此物料的节点");for(Box n:boxes.values())if(arr(n.info,"input").contains(new JsonPrimitive(k))||arr(n.info,"output").contains(new JsonPrimitive(k)))tile(s(n.d,"machineId"),s(n.info,"name"),s(n.d,"recipeId"),WHITE,"",()->focus(n.id));});
-        command("spyglass","返回物料搜索","",WHITE,"",this::resumeSearch);
+        command("ui:focus","定位相关机器","",WHITE,"",()->{menu(name(k)+"  /  使用此物料的节点");for(Box n:boxes.values())if(arr(n.info,"input").contains(new JsonPrimitive(k))||arr(n.info,"output").contains(new JsonPrimitive(k)))tile(s(n.d,"machineId"),s(n.info,"name"),s(n.d,"recipeId"),WHITE,"",()->focus(n.id));});
+        command("ui:search","返回物料搜索","",WHITE,"",this::resumeSearch);
     }
     void patch(Box b,String key,Object value){
         Map<String,Object> map=new HashMap<>();map.put(key,value);
@@ -2635,25 +3287,25 @@ public final class BoardScreen extends Screen {
                 continue;
             }
             if(k.equals("fusionHatches")&&(!yes(b.info,"fixed")||!yes(b.info,"multi")))continue;
-            command("comparator",p[1],b.d.has(k)?fmt(old):"默认  "+fmt(old),BLUE,"",()->number(p[1],old,n->patch(b,k,n)));
+            command("ui:wrench",p[1],b.d.has(k)?fmt(old):"默认  "+fmt(old),BLUE,"",()->number(p[1],old,n->patch(b,k,n)));
         }
         for(String pair:new String[]{"oxygenBoost:供氧增压","heatCapacitor:热容","allowEstimate:允许基础估算"}){
-            var p=pair.split(":");command("lever",p[1],yes(b.d,p[0])?"已开启":"已关闭",yes(b.d,p[0])?TEAL:MUTED,"",()->patch(b,p[0],!yes(b.d,p[0])));
+            var p=pair.split(":");command(yes(b.d,p[0])?"ui:check":"ui:wrench",p[1],yes(b.d,p[0])?"已开启":"已关闭",yes(b.d,p[0])?TEAL:MUTED,"",()->patch(b,p[0],!yes(b.d,p[0])));
         }
         row("蒸汽超频恢复自动",()->patch(b,"steamOC",-1));
         row("PCB 蜂群    "+s(b.d,"pcbSwarm"),()->choose("蜂群",new String[]{"gold","vibranium"},v->patch(b,"pcbSwarm",v)));
     }
     void utilities(){
         menu("添加非配方节点");
-        command("writable_book","工艺便签","记录工艺说明",GOLD,"",()->ask("输入便签内容","",v->action("addStickyNote",center(),Map.of("body",v))));
-        command("redstone_block","发电机 / 无线电网","设置发电功率",TEAL,"",()->number("发电功率 EU/t",8192,n->action("addUtilityNode",Map.of("utilityKind","generator","resourceKind","power","resourceId","gtceu:eu","ratePerSec",n),center())));
-        command("hopper","物料节点","供应源、目标或销毁",BLUE,"先选择物料",()->search(""));
+        command("ui:tag","工艺便签","记录工艺说明",GOLD,"",()->ask("输入便签内容","",v->action("addStickyNote",center(),Map.of("body",v))));
+        command("ui:bolt","发电机 / 无线电网","设置发电功率",TEAL,"",()->number("发电功率 EU/t",8192,n->action("addUtilityNode",Map.of("utilityKind","generator","resourceKind","power","resourceId","gtceu:eu","ratePerSec",n),center())));
+        command("ui:nodes","物料节点","供应源、目标或销毁",BLUE,"先选择物料",()->search(""));
     }
     void library(){
         menu("规划库   /   自动保存在游戏目录 gtl-planner");
-        command("crafting_table","新建产线","空白画布",TEAL,"",()->ask("新建产线","",v->action("createPlan",v)));
-        command("chest","导入 / 导出","JSON 与剪贴板",BLUE,"",this::files);
-        command("bookshelf","载入示例","PTFE、铂系、拉多 X",GOLD,"",()->{
+        command("ui:plus","新建产线","空白画布",TEAL,"",()->ask("新建产线","",v->action("createPlan",v)));
+        command("ui:swap","导入 / 导出","JSON 与剪贴板",BLUE,"",this::files);
+        command("ui:book","载入示例","PTFE、铂系、拉多 X",GOLD,"",()->{
             menu("新建示例方案");row("聚四氟乙烯 · PTFE 闭环",()->action("loadPresetPlan","ptfe"));
             row("铂系金属处理核心线",()->action("loadPresetPlan","platinum"));
             row("拉多 X · 七步并行回流",TEAL,"1440 L/s，使用大型机器。开机先备拉多 X 气，稳态补原油。",()->action("loadPresetPlan","radox"),null);
@@ -2662,30 +3314,30 @@ public final class BoardScreen extends Screen {
             row("完整铂系产线 · 65 个机器节点",()->action("example"));
         });
         section("当前方案  /  "+s(plan,"name"));
-        command("name_tag","重命名","",WHITE,"",()->ask("重命名",s(plan,"name"),v->{if(!v.isBlank())action("renamePlan",s(plan,"id"),v);}));
-        command("paper","复制方案","",WHITE,"",()->action("duplicatePlan",s(plan,"id")));
-        if(arr(state,"plans").size()>1)command("barrier","删除方案","",RED,"",()->{menu("确定删除 "+s(plan,"name")+"？");row("取消",this::library);row("确认删除",RED,"",()->action("deletePlan",s(plan,"id")),null);});
+        command("ui:tag","重命名","",WHITE,"",()->ask("重命名",s(plan,"name"),v->{if(!v.isBlank())action("renamePlan",s(plan,"id"),v);}));
+        command("ui:copy","复制方案","",WHITE,"",()->action("duplicatePlan",s(plan,"id")));
+        if(arr(state,"plans").size()>1)command("ui:trash","删除方案","",RED,"",()->{menu("确定删除 "+s(plan,"name")+"？");row("取消",this::library);row("确认删除",RED,"",()->action("deletePlan",s(plan,"id")),null);});
         section("我的方案  /  "+arr(state,"plans").size());
         for(var item:arr(state,"plans")){
             var p=item.getAsJsonObject();boolean here=s(p,"id").equals(s(plan,"id"));
-            card(TILE,s(p,"name"),s(p,"size")+" 节点",here?"当前":"",here?TEAL:WHITE,"",()->action("switchPlan",s(p,"id")),here?"minecraft:filled_map":"minecraft:map",null,-1);
+            card(TILE,s(p,"name"),s(p,"size")+" 节点",here?"当前":"",here?TEAL:WHITE,"",()->action("switchPlan",s(p,"id")),here?"ui:check":"ui:folder",null,-1);
         }
     }
     void files(){
         menu("交换方案   /   可与网页版 v3 JSON 互通");
-        command("chest","导出文件","gtl-planner/exports",BLUE,"",()->query(v->{
+        command("ui:export","导出文件","gtl-planner/exports",BLUE,"",()->query(v->{
             try{String file="GTL-"+DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").format(LocalDateTime.now())+".json";
                 RuntimeEngine.atomic(Session.DIR.resolve("exports").resolve(file),s(v,"text").getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 closePanel();notice("已保存至 gtl-planner/exports/"+file);
             }catch(Exception e){closePanel();notice(e.toString());}
         },"export"));
-        command("paper","复制 JSON","写入剪贴板",TEAL,"",()->query(v->{f_96541_.f_91068_.m_90911_(s(v,"text"));closePanel();notice("已复制当前方案");},"export"));
-        command("hopper","导入 JSON","读取剪贴板",GOLD,"",()->{String v=f_96541_.f_91068_.m_90876_();if(v.length()>8000000){notice("文件过大");return;}action("import",v);});
+        command("ui:copy","复制 JSON","写入剪贴板",TEAL,"",()->query(v->{f_96541_.f_91068_.m_90911_(s(v,"text"));closePanel();notice("已复制当前方案");},"export"));
+        command("ui:import","导入 JSON","读取剪贴板",GOLD,"",()->{String v=f_96541_.f_91068_.m_90876_();if(v.length()>8000000){notice("文件过大");return;}action("import",v);});
         info("将 JSON 放在游戏目录 gtl-planner/imports 后重新打开此页，或直接拖入窗口");
         for(String dir:new String[]{"imports","exports"}){
             try{Path folder=Files.createDirectories(Session.DIR.resolve(dir));try(var paths=Files.list(folder)){
                 paths.filter(p->p.toString().toLowerCase(Locale.ROOT).endsWith(".json")).sorted(Comparator.reverseOrder()).limit(100)
-                    .forEach(p->command("book",p.getFileName().toString(),dir,WHITE,p.toString(),()->action("file",p.toString())));
+                    .forEach(p->command("ui:book",p.getFileName().toString(),dir,WHITE,p.toString(),()->action("file",p.toString())));
             }}catch(Exception e){info(e.toString());}
         }
     }
@@ -2728,29 +3380,28 @@ public final class BoardScreen extends Screen {
             :("整线 "+fmt(expActive?num(expansion,"totalExpanded"):num(solve,"totalMachineCount"))+" 台");
         menu("建造与仓室清单   /   "+viewTag+"    "+machineSummary);
         StringBuilder list=new StringBuilder("# "+s(plan,"name")+" ["+viewTag+"]\n");
-        grid.tabs.add(new MenuGrid.Tab("本次新增","minecraft:golden_pickaxe",incremental,"切换到本次扩产新增清单，仅含增量与升级补造",()->{bomIncrementalOverride=true;bom(page);}));
-        grid.tabs.add(new MenuGrid.Tab("整线总量","minecraft:beacon",!incremental,"切换到整条产线全量建造清单",()->{bomIncrementalOverride=false;bom(page);}));
+        grid.tabs.add(new MenuGrid.Tab("本次新增","ui:rocket",incremental,"切换到本次扩产新增清单，仅含增量与升级补造",()->{bomIncrementalOverride=true;bom(page);}));
+        grid.tabs.add(new MenuGrid.Tab("整线总量","ui:box",!incremental,"切换到整条产线全量建造清单",()->{bomIncrementalOverride=false;bom(page);}));
         String[] pages={"部件与订单","净流量","配仓说明"};
-        String[] icons={"chest","hopper","book"};
+        String[] icons={"ui:bom","ui:flow","ui:book"};
         for(int i=0;i<pages.length;i++){
             int chosen=i;
-            grid.tabs.add(new MenuGrid.Tab(pages[i],"minecraft:"+icons[i],page==i,"查看"+pages[i],()->bom(chosen)));
+            grid.tabs.add(new MenuGrid.Tab(pages[i],icons[i],page==i,"查看"+pages[i],()->bom(chosen)));
         }
-        stat("chest","物品种类",preview.itemTypes()+" 种",BLUE,-1);
-        stat("bundle","订单合计",preview.totalPieces()+" 件",TEAL,-1);
-        stat("written_book","AE2 样板",preview.totalPages()+" 页   每页最多 "+preview.slotsPerPage()+" 种",GOLD,-1);
+        stat("ui:bom","物品种类",preview.itemTypes()+" 种",BLUE,-1);
+        stat("ui:box","订单合计",preview.totalPieces()+" 件",TEAL,-1);
+        stat("ui:book","AE2 样板",preview.totalPages()+" 页   每页最多 "+preview.slotsPerPage()+" 种",GOLD,-1);
         if(expActive){
-            command("golden_pickaxe","智能扩产","查看缺口与顺序",BLUE,"返回扩产预览工作台",this::expansionPanel);
+            command("ui:rocket","智能扩产","查看缺口与顺序",BLUE,"返回扩产预览工作台",this::expansionPanel);
             if(!incomplete&&!yes(expansion,"isPreview")&&(yes(expansion,"pendingBuild")||num(expansion,"totalAdded")>0))
-                command("anvil","确认建成","更新已建台数",GOLD,"仅在游戏内已建成时使用，将各工序更新为扩建后台数并清除待建标记",()->actionKeepBom("confirmExpansionBuilt"));
+                command("ui:check","确认建成","更新已建台数",GOLD,"仅在游戏内已建成时使用，将各工序更新为扩建后台数并清除待建标记",()->actionKeepBom("confirmExpansionBuilt"));
         }
         if(!yes(expansion,"isPreview"))
-            command("piston","补齐默认配仓","未配仓机器与线圈",BLUE,"按各多方块电压和结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->actionKeepBom("autoFillHatches",null,MultiblockThumb.knownCoilCounts()));
-        command("writable_book","复制清单","含工序来源",TEAL,"复制 Markdown 格式清单与工序溯源",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");});
+            command("ui:wrench","补齐默认配仓","未配仓机器与线圈",BLUE,"按各多方块电压和结构补齐能源仓或激光仓、自动维护仓与线圈块数",()->actionKeepBom("autoFillHatches",null,MultiblockThumb.knownCoilCounts()));
+        command("ui:copy","复制清单","含工序来源",TEAL,"复制 Markdown 格式清单与工序溯源",()->{f_96541_.f_91068_.m_90911_(list.toString());closePanel();notice("清单已复制");});
         String pageSummary=preview.itemTypes()==0?"0 种物品 · 0 件（零新增不生成空订单）"
             :(preview.itemTypes()+" 种物品 · 合计 "+preview.totalPieces()+" 件 · 共 "+preview.totalPages()+" 页（每页最多 "+preview.slotsPerPage()+" 种）");
         String scope=incremental?"已安装设备按工序扣除，未扣除 AE 仓库库存。":"包含全部已建设备，未扣除 AE 仓库库存。只补造缺口请切到「本次新增」。";
-        note("hopper",scope,MUTED,"",null);
         list.append("- 订单预览: ").append(pageSummary).append("\n");
         list.append("- 库存口径: ").append(scope).append("\n");
 
@@ -2758,7 +3409,7 @@ public final class BoardScreen extends Screen {
         if(!canConfirm){
             list.append("- 暂不可下单 ").append(blockReason).append("\n");
             boolean unknown=expActive&&yes(expansion,"hasUnknownBuilt");
-            note(unknown?"writable_book":"barrier",(unknown?"填写已建台数  ·  ":"")+blockReason,unknown?GOLD:MUTED,blockReason,unknown?this::promptFillBuiltMenu:null);
+            note(unknown?"ui:warning":"ui:lock",(unknown?"填写已建台数  ·  ":"")+blockReason,unknown?GOLD:MUTED,blockReason,unknown?this::promptFillBuiltMenu:null);
         }else if(termOpen&&!orderEntries.isEmpty()){
             for(int p=0;p<totalPages;p++){
                 final int pageIdx=p;
@@ -2780,8 +3431,6 @@ public final class BoardScreen extends Screen {
                         if(res.ok()&&returnScreen!=null)m_7379_();
                     },"minecraft:written_book","minecraft:written_book",-1);
             }
-        }else if(!orderEntries.isEmpty()){
-            info("AE2 一键下单：打开 ME 样板编码终端后点击左上角「GTL订单」即可写入假合成书样板");
         }
 
         if(incremental&&expActive){
@@ -2791,7 +3440,7 @@ public final class BoardScreen extends Screen {
             if(!removed.isEmpty()||confirmReuse){
                 String reuseToggle=(confirmReuse?"✓ 已确认":"○ 未确认")+"将升级换下部件抵扣跨工序同型号补造需求"
                     +(potReuse>0&&!confirmReuse?"（可抵扣 "+potReuse+" 件，默认不自动抵扣）":"");
-                command("lever","跨工序复用",confirmReuse?"已开启":"关闭 · 可抵扣 "+potReuse+" 件",confirmReuse?TEAL:GOLD,reuseToggle,
+                command("ui:swap","跨工序复用",confirmReuse?"已开启":"关闭 · 可抵扣 "+potReuse+" 件",confirmReuse?TEAL:GOLD,reuseToggle,
                     ()->actionKeepBom("setExpansionConfirmReuse",!confirmReuse));
             }
         }
@@ -2815,7 +3464,7 @@ public final class BoardScreen extends Screen {
                 String firstNode=!srcs.isEmpty()?s(srcs.get(0).getAsJsonObject(),"nodeId"):"";
                 Runnable locate=(!firstNode.isEmpty()&&boxes.containsKey(firstNode))?()->focus(firstNode):null;
                 String rTip=s(it,"name")+" ("+iid+")"+(trace.isEmpty()?"":"\n来源工序: "+trace)+(locate!=null?"\n点击定位对应工序卡片":"");
-                tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),col,rTip,locate);
+                card(TILE,s(it,"name"),trace.isEmpty()?iid:trace,"×"+it.get("count").getAsLong(),col,rTip,locate,iid,iid,-1);
                 list.append("- ").append(it.get("count").getAsLong()).append(" × ").append(s(it,"name")).append(" (`").append(iid).append("`)")
                     .append(trace.isEmpty()?"":" — 来源: "+trace).append("\n");
             }
@@ -2830,7 +3479,7 @@ public final class BoardScreen extends Screen {
                     JsonObject it=el.getAsJsonObject();
                     String iid=s(it,"id"),trace=s(it,"traceText");
                     String t=it.get("count").getAsLong()+" × "+s(it,"name")+(trace.isEmpty()?"":"   ← "+trace);
-                    tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),TEAL,iid+"\n"+trace,null);
+                    card(TILE,s(it,"name"),trace.isEmpty()?iid:trace,"×"+it.get("count").getAsLong(),TEAL,iid+"\n"+trace,null,iid,iid,-1);
                     list.append("- ").append(t).append(" (`").append(iid).append("`)\n");
                 }
             }
@@ -2842,20 +3491,22 @@ public final class BoardScreen extends Screen {
                     JsonObject it=el.getAsJsonObject();
                     String iid=s(it,"id"),trace=s(it,"traceText");
                     String t=it.get("count").getAsLong()+" × "+s(it,"name")+(trace.isEmpty()?"":"   ← "+trace);
-                    tile(iid,s(it,"name"),"× "+it.get("count").getAsLong(),MUTED,iid+"\n"+trace,null);
+                    card(TILE,s(it,"name"),trace.isEmpty()?iid:trace,"×"+it.get("count").getAsLong(),MUTED,iid+"\n"+trace,null,iid,iid,-1);
                     list.append("- ").append(t).append(" (`").append(iid).append("`)\n");
                 }
             }
         }
 
         int notesStart=rows.size();
+        note("ui:info",scope,MUTED,"",null);
+        if(!termOpen&&!orderEntries.isEmpty())info("AE2 一键下单：打开 ME 样板编码终端后点击左上角「GTL订单」即可写入假合成书样板");
         JsonArray uncov=expActive?arr(incremental?incObj:fullObj,"uncoveredNotes"):new JsonArray();
         if(!uncov.isEmpty()){
             section("另行准备的结构件与配仓提醒");
             list.append("\n## 未覆盖结构件说明\n");
             for(var uEl:uncov){
                 String noteLine=uEl.getAsString();
-                note("iron_bars",noteLine,GOLD,"",null);
+                note("ui:warning",noteLine,GOLD,"",null);
                 list.append("- ").append(noteLine).append("\n");
             }
         }else{
@@ -2865,11 +3516,46 @@ public final class BoardScreen extends Screen {
         int flowsStart=rows.size();
         for(String side:List.of("netInputs","netOutputs")){
             String label=side.equals("netInputs")?"净输入":"净输出";section(label+"  /  "+arr(solve,side).size()+" 种");list.append("\n## ").append(label).append("\n");
-            for(var line:arr(solve,side)){var e=line.getAsJsonObject();String k=s(e,"key"),t=name(k)+"   "+rate(k,Math.abs(num(e,"netPerSec")));tile(k,name(k),rate(k,Math.abs(num(e,"netPerSec"))),side.equals("netInputs")?BLUE:TEAL,k,()->resource(k,null,false));list.append("- ").append(t).append("\n");}
+            for(var line:arr(solve,side)){
+                var e=line.getAsJsonObject();String k=s(e,"key");double absRate=Math.abs(num(e,"netPerSec"));
+                String exact=rate(k,absRate),shortVal=formatWireLabel(k,absRate,unit),t=name(k)+"   "+exact;
+                card(TILE,name(k),shortVal,side.equals("netInputs")?"入":"出",side.equals("netInputs")?BLUE:TEAL,name(k)+"  "+exact+"\n"+k+"\n点击设定目标或供料策略",()->resource(k,null,false),k,k,-1);
+                list.append("- ").append(t).append("\n");
+            }
         }
         // Filter only the visible cards. Export and terminal payloads stay complete.
-        if(page==0)rows.subList(notesStart,rows.size()).clear();
-        if(page==1)rows.subList(0,flowsStart).clear();
+        if(page==0){
+            rows.subList(notesStart,rows.size()).clear();
+            if(!activeItems.isEmpty()){
+                final JsonArray chartItems=activeItems;
+                final long totalPcs=preview.totalPieces();
+                listChartH=68;
+                listChartDraw=rect->{
+                    int x=rect[0],y=rect[1],w=rect[2],h=rect[3];
+                    int gap=6,lw=(w-gap)/2,rw=w-gap-lw;
+                    box(x,y,lw,h,0xff222e3c,0xff10161f);
+                    UiCharts.drawDonutBlock(this,inlineDonut,x+4,y+2,lw-8,h-4,
+                        buildBomCategorySlices(chartItems),totalPcs+"件","构成","暂无部件");
+                    box(x+lw+gap,y,rw,h,0xff222e3c,0xff10161f);
+                    UiCharts.drawHorizontalBars(this,x+lw+gap+4,y+3,rw-8,h-6,
+                        buildBomTopBars(chartItems),"暂无部件");
+                };
+            }
+        }
+        if(page==1){
+            rows.subList(0,flowsStart).clear();
+            listChartH=74;
+            listChartDraw=rect->{
+                int x=rect[0],y=rect[1],w=rect[2],h=rect[3];
+                int gap=6,lw=(w-gap)/2,rw=w-gap-lw;
+                box(x,y,lw,h,0xff222e3c,0xff10161f);
+                text("净产出 Top (/"+units[unit]+")",x+7,y+4,TEAL);
+                UiCharts.drawHorizontalBars(this,x+4,y+15,lw-8,h-17,buildFlowBars("netOutputs",0,true),"无净产出");
+                box(x+lw+gap,y,rw,h,0xff222e3c,0xff10161f);
+                text("净输入 Top (/"+units[unit]+")",x+lw+gap+7,y+4,GOLD);
+                UiCharts.drawHorizontalBars(this,x+lw+gap+4,y+15,rw-8,h-17,buildFlowBars("netInputs",0,false),"无净输入");
+            };
+        }
         if(page==2){
             rows.subList(flowsStart,rows.size()).clear();
             rows.subList(0,notesStart).clear();
@@ -2895,17 +3581,17 @@ public final class BoardScreen extends Screen {
         menu("配平依据与产能分析   /   "+basisShortLabel(solve));
 
         boolean anyBuilt=boxes.values().stream().anyMatch(b->s(b.d,"nodeType").equals("machine")&&hasNum(b.d,"builtCount"));
-        command("golden_pickaxe","智能扩产","查看增产方案",GOLD,"预览缺口、扩建顺序、升级对比与增量清单，保留原方案",this::startOrOpenExpansion);
-        if(capMode)command("comparator","切回配平","按目标或锁定",TEAL,"保留已建记录，按目标产量或满载锁定反推台数",()->action("setSolveMode","balance",false));
-        else command("comparator","测最大产能",anyBuilt?"按已建台数":"自动填入建议台数",AMBER,
+        command("ui:rocket","智能扩产","查看增产方案",GOLD,"预览缺口、扩建顺序、升级对比与增量清单，保留原方案",this::startOrOpenExpansion);
+        if(capMode)command("ui:wrench","切回配平","按目标或锁定",TEAL,"保留已建记录，按目标产量或满载锁定反推台数",()->action("setSolveMode","balance",false));
+        else command("ui:gauge","测最大产能",anyBuilt?"按已建台数":"自动填入建议台数",AMBER,
             anyBuilt?"按已建台数上限求解最大产出、利用率和瓶颈":"首次进入将自动按建议填入全部已建台数，可右键逐机修改",()->action("setSolveMode","capacity",true));
-        command("writable_book","填入已建","采用全部建议值",BLUE,"按当前建议台数覆盖所有已建上限，可 Ctrl + Z 撤销",()->action("fillBuiltFromSolved"));
-        if(anyBuilt)command("barrier","清空上限","全部工序",RED,"清除全部已建台数，可 Ctrl + Z 撤销",()->action("clearBuiltCounts"));
-        if(!capMode&&!s(basis,"detail").isBlank())note("compass",s(basis,"detail"),MUTED,"",null);
+        command("ui:check","填入已建","采用全部建议值",BLUE,"按当前建议台数覆盖所有已建上限，可 Ctrl + Z 撤销",()->action("fillBuiltFromSolved"));
+        if(anyBuilt)command("ui:trash","清空上限","全部工序",RED,"清除全部已建台数，可 Ctrl + Z 撤销",()->action("clearBuiltCounts"));
+        if(!capMode&&!s(basis,"detail").isBlank())note("ui:target",s(basis,"detail"),MUTED,"",null);
         if(capMode){
-            stat("anvil","已建设备",fmt(num(cap,"totalBuiltMachines"))+" 台",BLUE,-1);
-            stat("piston","有效运行",fmt(num(cap,"totalEffectiveMachines"))+" 台",TEAL,-1);
-            stat("clock","平均利用率",formatPercent(num(cap,"avgUtilization")),GOLD,num(cap,"avgUtilization"));
+            stat("ui:box","已建设备",fmt(num(cap,"totalBuiltMachines"))+" 台",BLUE,-1);
+            stat("ui:bolt","有效运行",fmt(num(cap,"totalEffectiveMachines"))+" 台",TEAL,-1);
+            stat("ui:gauge","平均利用率",formatPercent(num(cap,"avgUtilization")),GOLD,num(cap,"avgUtilization"));
             if(yes(cap,"unbounded")){
                 row("产能未受上限约束：请先为关键工序填入已建台数",RED,"点击上方「填入已建」可立即初始化",null,null);
             }
@@ -2920,8 +3606,8 @@ public final class BoardScreen extends Screen {
                     if(def)line+="   （目标 "+rate(k,tr)+" · 缺口 "+rate(k,num(oRow,"deficit"))+"）";
                     else line+="   （目标 "+rate(k,tr)+" · 达标 +"+rate(k,Math.max(0,net-tr))+"）";
                 }
-                String status=hasNum(oRow,"targetRate")?(def?"缺 "+rate(k,num(oRow,"deficit")):"达标"):"";
-                card(hasNum(oRow,"targetRate")?WIDE:arr(cap,"primaryOutputs").size()==4?ACTION:TILE,name(k),rate(k,num(oRow,"ratePerSec")),status,
+                String status=hasNum(oRow,"targetRate")?(def?"缺 "+formatWireLabel(k,num(oRow,"deficit"),unit):"达标"):"";
+                card(hasNum(oRow,"targetRate")?WIDE:arr(cap,"primaryOutputs").size()==4?ACTION:TILE,name(k),formatWireLabel(k,num(oRow,"ratePerSec"),unit),status,
                     def?RED:TEAL,line+"\n"+k,()->resource(k,null,false),k,k,-1);
             }
             JsonArray bns=arr(cap,"bottlenecks");
@@ -2950,6 +3636,19 @@ public final class BoardScreen extends Screen {
             return Double.compare(num(b.z,"utilization"),num(a.z,"utilization"));
         });
         if(!mList.isEmpty()){
+            listChartH=82;
+            listChartDraw=rect->{
+                int x=rect[0],y=rect[1],w=rect[2],h=rect[3];
+                int gap=6,lw=(w-gap)*54/100,rw=w-gap-lw;
+                box(x,y,lw,h,0xff222e3c,0xff10161f);
+                text("工序负载对比",x+7,y+4,BLUE);
+                UiCharts.drawVerticalColumns(this,x+4,y+15,lw-8,h-17,buildLoadColumns(),"暂无机器");
+                box(x+lw+gap,y,rw,h,0xff222e3c,0xff10161f);
+                text("耗电占比",x+lw+gap+7,y+4,GOLD);
+                String[] center={"0","EU/t"};
+                List<UiCharts.Slice> pSlices=buildPowerDonutSlices(center);
+                UiCharts.drawDonutBlock(this,inlineDonut,x+lw+gap+4,y+14,rw-8,h-16,pSlices,center[0],center[1],"无耗电");
+            };
             section((capMode?"设备利用率":"工序负载")+"  /  "+mList.size()+" 道工序    点击定位");
             for(Box b:mList){
                 JsonObject ph=o(b.z,"physics");
@@ -2960,12 +3659,12 @@ public final class BoardScreen extends Screen {
                 String line=tag+s(b.info,"name")+"   "+formatPercent(u)+"  ("+cntPart+")  ·  "+parallelLabel(ph);
                 int col=!yes(ph,"valid")||bn?RED:u>=0.90?GOLD:u>0?TEAL:MUTED;
                 String machine=s(b.d,"machineId");
-                String product="";
+                String product="",productKey="";
                 for(var out:arr(b.info,"output"))if(!"power".equals(out.getAsString())){
-                    product="  ·  "+name(out.getAsString());break;
+                    productKey=out.getAsString();product="  ·  "+name(productKey);break;
                 }
                 card(METER,tag+s(b.info,"name")+product,(capMode&&hb?"运行 / 已建  ":"理论 / 建议  ")+cntPart+"    "+parallelLabel(ph),
-                    formatPercent(u),col,line+product+"\n"+s(b.d,"recipeId")+"\n点击定位机器卡片",()->focus(b.id),machine,machine,u);
+                    formatPercent(u),col,line+product+"\n"+s(b.d,"recipeId")+"\n点击定位机器卡片",()->focus(b.id),machine,productKey.isEmpty()?machine:productKey,u);
             }
         }else info("暂无机器工序，请先添加配方。");
     }
@@ -3026,11 +3725,11 @@ public final class BoardScreen extends Screen {
     void promptFillBuiltMenu(){
         boolean prev=yes(expansion,"isPreview");
         menu("填写或批量初始化已建台数   /   "+(prev?"扩产预览（不改原方案）":"当前扩建方案"));
-        command("writable_book","填入建议台数","按原方案配平",TEAL,"例如原方案按 1000 L/s 配平建好 9 台，一键填入后再调高扩产目标",
+        command("ui:check","填入建议台数","按原方案配平",TEAL,"例如原方案按 1000 L/s 配平建好 9 台，一键填入后再调高扩产目标",
             ()->actionKeepExpansion("fillPreviewBuiltCounts","from_current_balance"));
-        command("piston","未填设为 0","标记为未建",AMBER,"0 表示确实未建，补齐后即可消除未知状态并生成确定订单",
+        command("ui:box","未填设为 0","标记为未建",AMBER,"0 表示确实未建，补齐后即可消除未知状态并生成确定订单",
             ()->actionKeepExpansion("fillPreviewBuiltCounts","zero_unknown"));
-        command("barrier","全部清空","标记为未知",RED,"空值表示未知，系统将提示补填并给出估算台数范围",
+        command("ui:trash","全部清空","标记为未知",RED,"空值表示未知，系统将提示补填并给出估算台数范围",
             ()->actionKeepExpansion("fillPreviewBuiltCounts","clear"));
         section("逐工序修改已建台数    输入 0 表示未建");
         JsonObject eNodes=o(expansion,"nodes");
@@ -3091,7 +3790,7 @@ public final class BoardScreen extends Screen {
             expRows.add(new ExpRow(allMet&&ver?TEAL:(hasUnk?GOLD:RED),0xff13283a,
                 "当前预览方案："+candTitle,totSub,
                 !ver?"复算未通过":allMet?"整线复算达标":"未完全达标",!ver?RED:allMet?TEAL:AMBER,
-                candTitle+"\n"+totSub,"minecraft:comparator",()->{expansionTab=2;rebuildExpansionRows();},"换方案",()->{expansionTab=2;rebuildExpansionRows();}));
+                candTitle+"\n"+totSub,"ui:rocket",()->{expansionTab=2;rebuildExpansionRows();},"换方案",()->{expansionTab=2;rebuildExpansionRows();}));
 
             if(hasUnk){
                 expRows.add(new ExpRow(GOLD,0xff2c2110,
@@ -3270,9 +3969,11 @@ public final class BoardScreen extends Screen {
     void drawAlternatives(int x,int y,int w,int height){
         ExpRow header=expRows.get(0);
         box(x,y,w,30,BORDER,header.bg);
-        iconScaled("minecraft:compass",x+6,y+7,16);
-        text(cut(header.title,w-98),x+28,y+5,GOLD);
-        text(cut(header.sub,w-98),x+28,y+17,MUTED);
+        fill(x+1,y+1,x+3,y+29,GOLD);
+        box(x+6,y+6,18,18,0xff243d50,0xff0a1520);
+        UiIcons.draw(g,"focus",x+7,y+7,16,GOLD);
+        text(cut(header.title,w-102),x+30,y+5,GOLD);
+        text(cut(header.sub,w-102),x+30,y+17,MUTED);
         hit(x,y,w-62,30,header.tip,header.click,null,null,null,false);
         button("换工序",x+w-56,y+7,50,header.tip,header.btnClick);
         int top=y+35,cw=(w-5)/2,stride=61;
@@ -3285,33 +3986,80 @@ public final class BoardScreen extends Screen {
             int left=x+(i%2)*(cw+5),ty=top+(i/2-scroll)*stride;
             boolean selected=s(c,"id").equals(s(expansion,"selectedCandidateId"));
             boolean over=hit(left,ty,cw,56,r.tip,r.click,null,null,null,false).contains(mx,my)&&r.click!=null;
-            box(left,ty,cw,56,selected||over?TEAL:BORDER,over?0xff214557:r.bg);
+            int cardEdge=selected?TEAL:over?WHITE:BORDER;
+            box(left,ty,cw,56,cardEdge,over?0xff1e4050:r.bg);
+            fill(left+1,ty+1,left+3,ty+55,r.click==null?MUTED:selected?TEAL:r.accent);
             String icon=switch(s(c,"kind")){
-                case "upgrade_voltage" -> "redstone_block";
-                case "upgrade_parallel" -> "repeater";
-                case "upgrade_coil" -> "copper_block";
-                case "add_machine" -> "piston";
-                default -> "comparator";
+                case "upgrade_voltage" -> "bolt";
+                case "upgrade_parallel" -> "parallel";
+                case "upgrade_coil" -> "coil";
+                case "add_machine" -> "plus";
+                default -> "rocket";
             };
-            iconScaled("minecraft:"+icon,left+6,ty+5,16);
+            int icCol=r.click==null?MUTED:selected?TEAL:r.accent;
+            box(left+7,ty+5,18,18,0xff1f3648,UiIcons.mix(0xff0a1520,icCol,0.16f));
+            UiIcons.draw(g,icon,left+8,ty+6,16,icCol);
             String tag=selected?"预览中":r.click==null?"不可用":yes(c,"recommended")?"推荐":"预览";
-            int tx=left+28;
-            text(cut(s(c,"kindLabel")+"  "+s(c,"title"),cw-78),tx,ty+5,r.accent);
-            text(tag,left+cw-width(tag)-6,ty+5,selected?TEAL:r.rightCol);
+            int tagW=width(tag)+8;
+            int tagCol=selected?TEAL:r.rightCol;
+            box(left+cw-tagW-5,ty+4,tagW,12,UiIcons.mix(BORDER,tagCol,0.55f),UiIcons.mix(0xff0a1520,tagCol,0.2f));
+            text(tag,left+cw-tagW-1,ty+6,tagCol);
+            int tx=left+30;
+            text(cut(s(c,"kindLabel")+"  "+s(c,"title"),cw-tagW-38),tx,ty+6,r.accent);
             if(r.click==null){
-                String line=fitted(r.sub,cw-36);
-                text(line,tx,ty+21,MUTED);text(cut(r.sub.substring(line.length()),cw-36),tx,ty+34,MUTED);
+                String line=fitted(r.sub,cw-38);
+                text(line,tx,ty+22,MUTED);text(cut(r.sub.substring(line.length()),cw-38),tx,ty+35,MUTED);
                 continue;
             }
             JsonArray targets=arr(expansion,"targets");
             String key=targets.isEmpty()?"fluid:gtceu:radox":s(targets.get(0).getAsJsonObject(),"key");
-            String gain="净增 +"+rate(key,num(c,"netGainPerSec"))+"   上限 "+rate(key,num(c,"afterMaxRate"));
-            text(cut(gain,cw-36),tx,ty+18,WHITE);
-            text(cut("新增 "+fmt(num(c,"addedMachinesCount"))+" 台    补造 "+arr(c,"partsToCraft").size()+" 种    运行 "+formatEuRate(num(c,"operatingEUt")),cw-36),tx,ty+31,MUTED);
-            String status=yes(c,"meetsAllTargets")?"整线达标":"尚有缺口";
-            text(status,tx,ty+43,r.rightCol);
+            // Visual KPI chips row: Gain + Added Machines + Parts + Power
+            int chipY=ty+21,cx=tx;
+            String gainChip="+"+formatWireLabel(key,num(c,"netGainPerSec"),unit);
+            int gw=Math.min(92,width(gainChip)+8);
+            box(cx,chipY,gw,13,0xff245c58,0xff0d2d2f);
+            text(cut(gainChip,gw-4),cx+4,chipY+3,TEAL);
+            cx+=gw+4;
+            String addChip="+"+fmt(num(c,"addedMachinesCount"))+"台";
+            int aw=width(addChip)+8;
+            if(cx+aw<left+cw-6){
+                box(cx,chipY,aw,13,0xff264359,0xff102332);
+                text(addChip,cx+4,chipY+3,BLUE);cx+=aw+4;
+            }
+            String partChip="补"+arr(c,"partsToCraft").size()+"种";
+            int pw=width(partChip)+8;
+            if(cx+pw<left+cw-6){
+                box(cx,chipY,pw,13,0xff4a3a1e,0xff211b10);
+                text(partChip,cx+4,chipY+3,GOLD);cx+=pw+4;
+            }
+            String euChip=formatEuRate(num(c,"operatingEUt"));
+            int remW=left+cw-cx-6;
+            if(remW>=36){
+                box(cx,chipY,remW,13,0xff3a2f1d,0xff1a1814);
+                text(cut(euChip,remW-6),cx+3,chipY+3,AMBER);
+            }
+            // Bottom row: Target satisfaction + visual achievement bar + next bottleneck
+            boolean met=yes(c,"meetsAllTargets");
+            UiIcons.draw(g,met?"check":"warning",tx,ty+37,9,r.rightCol);
+            String status=met?"整线达标":"尚有缺口";
+            text(status,tx+12,ty+38,r.rightCol);
             String next=arr(c,"nextBottlenecks").isEmpty()?"无":s(arr(c,"nextBottlenecks").get(0).getAsJsonObject(),"label");
-            text(cut("下一瓶颈  "+next,cw-88),tx+50,ty+43,MUTED);
+            text(cut("下一瓶颈: "+next,cw-tx+left-66),tx+58,ty+38,MUTED);
+            // Compact 3px visual progress bar comparing current vs candidate afterMaxRate against target
+            double curMaxR=targets.isEmpty()?0:num(targets.get(0).getAsJsonObject(),"currentMaxRate");
+            double tarR=targets.isEmpty()?0:num(targets.get(0).getAsJsonObject(),"targetRate");
+            double aftR=num(c,"afterMaxRate");
+            double scaleM=Math.max(Math.max(tarR,aftR),Math.max(curMaxR,1e-9));
+            int pbX=tx,pbW=cw-(tx-left)-6,pbY=ty+49;
+            fill(pbX,pbY,pbX+pbW,pbY+3,0xff0b1017);
+            int aftW=(int)Math.round(pbW*Math.max(0,Math.min(1,aftR/scaleM)));
+            int curW=(int)Math.round(pbW*Math.max(0,Math.min(1,curMaxR/scaleM)));
+            if(aftW>0)fill(pbX,pbY,pbX+aftW,pbY+3,met?TEAL:AMBER);
+            if(curW>0)fill(pbX,pbY,pbX+curW,pbY+3,BLUE);
+            if(tarR>0){
+                int mkX=pbX+(int)Math.round((pbW-2)*Math.max(0,Math.min(1,tarR/scaleM)));
+                fill(mkX,pbY-1,mkX+2,pbY+4,GOLD);
+            }
         }
         if(total>vis){
             int track=vis*stride,thumb=Math.max(8,track*vis/total),sy=top+(track-thumb)*scroll/(total-vis);
@@ -3382,6 +4130,18 @@ public final class BoardScreen extends Screen {
             text("点击候选卡切换预览    悬停查看条件与用电详情    滚轮翻阅",x+10,y+b-13,MUTED);
             return;
         }
+        // Tab 1: Live visual vertical column chart for active operating condition
+        if(expansionTab==1&&h>=340&&expRows.size()>1){
+            int chH=h>=400?72:56;
+            box(x+8,top,a-18,chH,0xff222e3c,0xff10161f);
+            List<UiCharts.BarItem> expCols=new ArrayList<>();
+            for(int ei=1;ei<expRows.size();ei++){
+                ExpRow er=expRows.get(ei);
+                if(er.load>=0)expCols.add(new UiCharts.BarItem(er.title,er.iconKey,formatPercent(er.load),er.load,er.accent,er.tip,er.click));
+            }
+            UiCharts.drawVerticalColumns(this,x+12,top+4,a-26,chH-6,expCols,"暂无工序");
+            top+=chH+5;
+        }
         int rowH=34,gap=3;
         int areaH=y+b-top-18;
         int vis=Math.max(1,areaH/(rowH+gap));
@@ -3399,29 +4159,37 @@ public final class BoardScreen extends Screen {
             fill(x+9,ry+1,x+11,ry+rowH-1,r.accent);
             int textX=x+15;
             if(r.iconKey!=null&&!r.iconKey.isEmpty()){
-                iconScaled(r.iconKey,x+14,ry+6,16);
-                textX=x+34;
+                box(x+13,ry+7,18,18,0xff1e3547,0xff0a1520);
+                iconColored(r.iconKey,x+14,ry+8,16,r.accent);
+                textX=x+36;
             }
             int rightReserve=(r.rightTag.isEmpty()?0:width(r.rightTag)+10)+(hasBtn?btnW+8:0);
             int maxTextW=Math.max(40,x+8+rw-textX-rightReserve-6);
             if(r.target!=null){
                 JsonObject target=r.target;
-                int colW=(maxTextW-115)/3;
-                text(cut(r.title,108),textX,ry+11,WHITE);
-                String[] fields={"currentMaxRate","targetRate","postMaxRate"};
-                String[] labels={"现有上限","目标","扩产后上限"};
-                double targetRate=num(target,"targetRate");
+                int colW=(maxTextW-108)/3;
+                text(cut(r.title,102),textX,ry+6,WHITE);
+                double curV=num(target,"currentMaxRate"),tarV=num(target,"targetRate"),postV=num(target,"postMaxRate");
+                String[] labels={"现上限","目标","扩后"};
+                double[] vals={curV,tarV,postV};
                 for(int j=0;j<3;j++){
-                    int cx=textX+115+j*colW;
-                    double value=num(target,fields[j]);
+                    int cx=textX+108+j*colW;
                     int ink=j==0?BLUE:j==1?GOLD:r.accent;
                     text(labels[j],cx,ry+4,MUTED);
-                    text(cut(rate(r.iconKey,value),colW-4),cx,ry+16,ink);
-                    if(targetRate>0){
-                        fill(cx,ry+28,cx+colW-6,ry+30,BG);
-                        int used=(int)Math.round((colW-6)*Math.max(0,Math.min(1,value/targetRate)));
-                        if(used>0)fill(cx,ry+28,cx+used,ry+30,ink);
-                    }
+                    text(cut(formatWireLabel(r.iconKey,vals[j],unit),colW-4),cx,ry+15,ink);
+                }
+                // Unified 3-stage comparison bar (Current blue + Expanded teal + Target gold marker)
+                int barLeft=textX,barRight=textX+maxTextW-4,barW=Math.max(30,barRight-barLeft);
+                int barY=ry+26;
+                box(barLeft,barY,barW,5,0xff1d3446,0xff071018);
+                double scaleMax=Math.max(Math.max(tarV,postV),Math.max(curV,1e-9));
+                int postW=(int)Math.round((barW-2)*Math.max(0,Math.min(1,postV/scaleMax)));
+                int curW=(int)Math.round((barW-2)*Math.max(0,Math.min(1,curV/scaleMax)));
+                if(postW>0)fill(barLeft+1,barY+1,barLeft+1+postW,barY+4,r.accent);
+                if(curW>0)fill(barLeft+1,barY+1,barLeft+1+curW,barY+4,BLUE);
+                if(tarV>0){
+                    int tarX=barLeft+1+(int)Math.round((barW-3)*Math.max(0,Math.min(1,tarV/scaleMax)));
+                    fill(tarX,barY-1,tarX+2,barY+6,GOLD);
                 }
             }else if(r.sub==null||r.sub.isEmpty()){
                 text(cut(r.title,maxTextW),textX,ry+10,r.accent==MUTED?MUTED:WHITE);
@@ -3430,10 +4198,13 @@ public final class BoardScreen extends Screen {
                 text(cut(r.sub,x+8+rw-textX-6-(hasBtn?btnW+8:0)),textX,ry+16,MUTED);
             }
             if(r.load>=0){
-                int len=rw-36-(hasBtn?btnW+6:0);
-                fill(textX,ry+28,textX+len,ry+30,BG);
-                int used=(int)Math.round(len*Math.max(0,Math.min(1,r.load)));
-                if(used>0)fill(textX,ry+28,textX+used,ry+30,r.accent);
+                int len=rw-38-(hasBtn?btnW+6:0);
+                box(textX,ry+27,len,4,0xff1a3040,0xff071018);
+                int used=(int)Math.round((len-2)*Math.max(0,Math.min(1,r.load)));
+                if(used>0){
+                    fill(textX+1,ry+28,textX+1+used,ry+30,r.accent);
+                    fill(textX+used,ry+28,textX+1+used,ry+30,WHITE);
+                }
             }
             int rightEdge=x+8+rw-5;
             if(hasBtn){
@@ -3471,34 +4242,525 @@ public final class BoardScreen extends Screen {
             }
         }
         for(Box b:boxes.values())if(b.d.has("recipeId")&&absent(s(b.d,"recipeId")))row("未加载，仅按离线数据计算   "+s(b.d,"recipeId"),RED,"点击定位",()->focus(b.id),null);
-        for(var t:arr(solve,"warnings"))card(GUIDE,"求解提醒",t.getAsString(),"",GOLD,"",null,"minecraft:redstone_torch",null,-1);
+        for(var t:arr(solve,"warnings"))card(GUIDE,"求解提醒",t.getAsString(),"",GOLD,"",null,"ui:warning",null,-1);
         for(var v:arr(solve,"resources")){var r=v.getAsJsonObject();if(hasDeficit(r)){String key=s(r,"key");tile(key,name(key),"缺口 "+rate(key,num(r,"deficit")),RED,"查看物料",()->resource(key,null,false));}}
-        for(Box b:boxes.values())if(b.z.has("statusMessage")||o(b.z,"physics").has("error"))row(s(b.info,"name")+"  "+s(b.z,"statusMessage")+" "+s(o(b.z,"physics"),"error"),()->focus(b.id));
-        if(rows.size()==baseline)note("emerald","没有额外警告。",TEAL,"",null);
+        for(Box b:boxes.values())if(b.z.has("statusMessage")||o(b.z,"physics").has("error"))card(WIDE,s(b.info,"name"),s(b.z,"statusMessage")+" "+s(o(b.z,"physics"),"error"),"",WHITE,"点击定位",()->focus(b.id),s(b.d,"machineId"),null,-1);
+        if(rows.size()==baseline)note("ui:check","没有额外警告，当前产线运行正常。",TEAL,"",null);
+    }
+    void dashboardPanel(){
+        menu("产线数据看板   /   "+s(plan,"name")+"  ·  "+basisShortLabel(solve));
+        panelMode=PanelMode.DASHBOARD;
+    }
+    List<UiCharts.BarItem> buildFlowBars(String listKey,int kindFilter,boolean isOutput){
+        List<JsonObject> raw=new ArrayList<>();
+        for(var el:arr(solve,listKey)){
+            JsonObject r=el.getAsJsonObject();
+            String k=s(r,"key");
+            boolean isFluid=k.startsWith("fluid:");
+            if(kindFilter==1&&!isFluid)continue;
+            if(kindFilter==2&&isFluid)continue;
+            double rateVal=Math.abs(num(r,"netPerSec"));
+            if(rateVal<=1e-9)continue;
+            raw.add(r);
+        }
+        raw.sort((a,b)->Double.compare(Math.abs(num(b,"netPerSec")),Math.abs(num(a,"netPerSec"))));
+        List<UiCharts.BarItem> out=new ArrayList<>();
+        for(JsonObject r:raw){
+            String k=s(r,"key");
+            double v=Math.abs(num(r,"netPerSec"));
+            boolean isFluid=k.startsWith("fluid:");
+            int col=hasDeficit(r)?RED:isOutput?(isFluid?BLUE:TEAL):(isFluid?0xff6dbdff:GOLD);
+            String shortVal=(isOutput?"+":"-")+formatWireLabel(k,v,unit);
+            String fullTip=name(k)+"  "+rate(k,num(r,"netPerSec"))+"\n生产 "+rate(k,num(r,"producedPerSec"))+"  ·  消耗 "+rate(k,num(r,"consumedPerSec"))+"\n点击设定目标或供料策略";
+            out.add(new UiCharts.BarItem(name(k),k,shortVal,v*multipliers[unit],col,fullTip,()->resource(k,null,false)));
+        }
+        return out;
+    }
+    List<UiCharts.BarItem> buildLoadColumns(){
+        boolean capMode=isCapacityMode(solve);
+        List<Box> mList=new ArrayList<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mList.add(b);
+        mList.sort((a,b)->{
+            int bnCmp=Boolean.compare(yes(b.z,"isBottleneck"),yes(a.z,"isBottleneck"));
+            if(bnCmp!=0)return bnCmp;
+            return Double.compare(num(b.z,"utilization"),num(a.z,"utilization"));
+        });
+        List<UiCharts.BarItem> cols=new ArrayList<>();
+        for(Box b:mList){
+            JsonObject ph=o(b.z,"physics");
+            boolean bn=yes(b.z,"isBottleneck"),hb=hasNum(b.d,"builtCount");
+            double u=num(b.z,"utilization");
+            int col=!yes(ph,"valid")||bn?RED:u>=0.85?GOLD:u>0?TEAL:MUTED;
+            String prod="";
+            for(var outEl:arr(b.info,"output"))if(!"power".equals(outEl.getAsString())){prod=name(outEl.getAsString());break;}
+            String cntPart=capMode&&hb?(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.d,"builtCount"))+"台"):(fmt(num(b.z,"machineCount"))+"/"+fmt(num(b.z,"ceilMachineCount"))+"台");
+            String tip=s(b.info,"name")+(prod.isEmpty()?"":" · "+prod)+"\n利用率 "+formatPercent(u)+(bn?" [瓶颈]":"")+" · "+cntPart+"\n"+parallelLabel(ph)+" · 耗电 "+formatEuRate(num(b.z,"totalEUt"))+"\n点击定位到画布节点";
+            cols.add(new UiCharts.BarItem(s(b.info,"name"),s(b.d,"machineId"),formatPercent(u),u,col,tip,()->focus(b.id)));
+        }
+        return cols;
+    }
+    List<UiCharts.Slice> buildPowerDonutSlices(String[] centerOut){
+        List<RawDonut> raw=new ArrayList<>();
+        Map<String,Integer> mNameCount=new HashMap<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mNameCount.merge(s(b.info,"name"),1,Integer::sum);
+        for(Box b:boxes.values()){
+            if(!s(b.d,"nodeType").equals("machine"))continue;
+            double eu=num(b.z,"totalEUt");
+            if(eu<=1e-6)continue;
+            String mName=s(b.info,"name"),prod="";
+            for(var outEl:arr(b.info,"output"))if(!"power".equals(outEl.getAsString())){prod=name(outEl.getAsString());break;}
+            String lbl=(mNameCount.getOrDefault(mName,0)>1&&!prod.isEmpty())?prod:mName;
+            raw.add(new RawDonut(lbl,s(b.d,"machineId"),eu,
+                mName+(prod.isEmpty()?"":" · "+prod)+"\n总耗电 "+formatEuRate(eu)+"\n点击定位到画布节点",()->focus(b.id)));
+        }
+        centerOut[0]=formatEuRate(num(solve,"totalEUtConsumed")).replace(" EU/t","");
+        centerOut[1]="EU/t";
+        return packDonut(raw,5);
+    }
+    record RawDonut(String label,String icon,double val,String tip,Runnable click){}
+    List<UiCharts.Slice> packDonut(List<RawDonut> raw,int maxDirect){
+        raw.sort((a,b)->Double.compare(b.val(),a.val()));
+        double sum=0;for(var r:raw)sum+=r.val();
+        if(sum<=1e-9)return List.of();
+        List<UiCharts.Slice> slices=new ArrayList<>();
+        double otherVal=0;
+        for(int i=0;i<raw.size();i++){
+            RawDonut r=raw.get(i);
+            if(i<maxDirect||raw.size()==maxDirect+1){
+                double f=r.val()/sum;
+                int col=UiCharts.PALETTE[slices.size()%UiCharts.PALETTE.length];
+                slices.add(new UiCharts.Slice(r.label(),r.icon(),r.val(),f,col,r.tip()+"\n占比 "+formatPercent(f),r.click()));
+            }else{
+                otherVal+=r.val();
+            }
+        }
+        if(otherVal>1e-9){
+            double f=otherVal/sum;
+            slices.add(new UiCharts.Slice("其余 "+(raw.size()-maxDirect)+" 项","ui:layers",otherVal,f,0xff647589,
+                "其余 "+(raw.size()-maxDirect)+" 项合计\n占比 "+formatPercent(f),null));
+        }
+        return slices;
+    }
+    List<UiCharts.Slice> buildDonutSlices(String[] centerOut){
+        if(dashPieMode==0){
+            List<RawDonut> raw=new ArrayList<>();
+            Map<String,Integer> mNameCount=new HashMap<>();
+            for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mNameCount.merge(s(b.info,"name"),1,Integer::sum);
+            for(Box b:boxes.values()){
+                if(!s(b.d,"nodeType").equals("machine"))continue;
+                double eu=num(b.z,"totalEUt");
+                if(eu<=1e-6)continue;
+                String mName=s(b.info,"name"),prod="";
+                for(var outEl:arr(b.info,"output"))if(!"power".equals(outEl.getAsString())){prod=name(outEl.getAsString());break;}
+                String lbl=(mNameCount.getOrDefault(mName,0)>1&&!prod.isEmpty())?prod:mName;
+                raw.add(new RawDonut(lbl,s(b.d,"machineId"),eu,
+                    mName+(prod.isEmpty()?"":" · "+prod)+"\n总耗电 "+formatEuRate(eu)+"\n点击定位到画布节点",()->focus(b.id)));
+            }
+            centerOut[0]=formatEuRate(num(solve,"totalEUtConsumed")).replace(" EU/t","");
+            centerOut[1]="EU/t";
+            return packDonut(raw,5);
+        }
+        if(dashPieMode==1){
+            boolean capMode=isCapacityMode(solve);
+            Map<String,Double> counts=new LinkedHashMap<>();
+            Map<String,String> namesMap=new HashMap<>(),firstNode=new HashMap<>();
+            double totalM=0;
+            for(Box b:boxes.values()){
+                if(!s(b.d,"nodeType").equals("machine"))continue;
+                String mid=s(b.d,"machineId");
+                double cnt=capMode&&hasNum(b.d,"builtCount")?num(b.d,"builtCount"):num(b.z,"ceilMachineCount");
+                if(cnt<=0)continue;
+                counts.merge(mid,cnt,Double::sum);
+                namesMap.putIfAbsent(mid,s(b.info,"name"));
+                firstNode.putIfAbsent(mid,b.id);
+                totalM+=cnt;
+            }
+            List<RawDonut> raw=new ArrayList<>();
+            for(var e:counts.entrySet()){
+                String mid=e.getKey(),nid=firstNode.get(mid);
+                raw.add(new RawDonut(namesMap.get(mid),mid,e.getValue(),
+                    namesMap.get(mid)+"\n合计 "+fmt(e.getValue())+" 台\n点击定位代表节点",()->focus(nid)));
+            }
+            centerOut[0]=fmt(totalM)+"台";
+            centerOut[1]=capMode?"已建":"建议";
+            return packDonut(raw,5);
+        }
+        boolean wantFluid=dashPieMode==2;
+        double totalR=0;
+        List<RawDonut> raw=new ArrayList<>();
+        for(var el:arr(solve,"netOutputs")){
+            JsonObject r=el.getAsJsonObject();
+            String k=s(r,"key");
+            if(wantFluid!=k.startsWith("fluid:"))continue;
+            double v=Math.abs(num(r,"netPerSec"));
+            if(v<=1e-6)continue;
+            totalR+=v;
+            raw.add(new RawDonut(name(k),k,v,
+                name(k)+"  "+rate(k,v)+"\n点击设定目标或供料策略",()->resource(k,null,false)));
+        }
+        centerOut[0]=compact(totalR*multipliers[unit])+(wantFluid?"L":"");
+        centerOut[1]="/"+units[unit];
+        return packDonut(raw,5);
+    }
+    List<UiCharts.BarItem> buildTierColumns(){
+        boolean capMode=isCapacityMode(solve);
+        Map<Integer,Double> byTier=new TreeMap<>();
+        Map<Integer,String> sampleNode=new HashMap<>();
+        for(Box b:boxes.values()){
+            if(!s(b.d,"nodeType").equals("machine"))continue;
+            int t=(int)num(b.d,"voltageTier");
+            double cnt=capMode&&hasNum(b.d,"builtCount")?num(b.d,"builtCount"):num(b.z,"ceilMachineCount");
+            if(cnt<=0)cnt=1;
+            byTier.merge(t,cnt,Double::sum);
+            sampleNode.putIfAbsent(t,b.id);
+        }
+        List<UiCharts.BarItem> out=new ArrayList<>();
+        for(var e:byTier.entrySet()){
+            int t=e.getKey();String tn=tier(t),nid=sampleNode.get(t);
+            out.add(new UiCharts.BarItem(tn,"",fmt(e.getValue())+"台",e.getValue(),UiIcons.tierColor(t),
+                tn+" 电压等级\n合计 "+fmt(e.getValue())+" 台机器\n点击定位代表机器",()->focus(nid)));
+        }
+        return out;
+    }
+    List<UiCharts.DualBarItem> buildPowerDualBars(){
+        Map<String,Integer> mNameCount=new HashMap<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mNameCount.merge(s(b.info,"name"),1,Integer::sum);
+        List<Box> mList=new ArrayList<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mList.add(b);
+        mList.sort((a,b)->Double.compare(Math.max(num(b.z,"totalEUt"),num(o(b.z,"physics"),"actualEUt")*num(b.z,"ceilMachineCount")),
+            Math.max(num(a.z,"totalEUt"),num(o(a.z,"physics"),"actualEUt")*num(a.z,"ceilMachineCount"))));
+        List<UiCharts.DualBarItem> out=new ArrayList<>();
+        for(Box b:mList){
+            double runEu=num(b.z,"totalEUt");
+            double ceilC=Math.max(num(b.z,"ceilMachineCount"),hasNum(b.d,"builtCount")?num(b.d,"builtCount"):0);
+            double peakEu=Math.max(runEu,num(o(b.z,"physics"),"actualEUt")*ceilC);
+            if(peakEu<=1e-6)continue;
+            String mName=s(b.info,"name"),prod="";
+            for(var outEl:arr(b.info,"output"))if(!"power".equals(outEl.getAsString())){prod=name(outEl.getAsString());break;}
+            String lbl=(mNameCount.getOrDefault(mName,0)>1&&!prod.isEmpty())?(mName+" · "+prod):mName;
+            String valTxt=formatEuRate(runEu);
+            String tip=lbl+"\n运行耗电 "+formatEuRate(runEu)+"\n满载峰值 "+formatEuRate(peakEu)+"\n点击定位节点";
+            out.add(new UiCharts.DualBarItem(lbl,s(b.d,"machineId"),valTxt,runEu,peakEu,GOLD,AMBER,tip,()->focus(b.id)));
+        }
+        return out;
+    }
+    List<UiCharts.Slice> buildLoadHealthSlices(String[] centerOut){
+        int cBot=0,cHigh=0,cMid=0,cLow=0,total=0;
+        for(Box b:boxes.values()){
+            if(!s(b.d,"nodeType").equals("machine"))continue;
+            total++;
+            double u=num(b.z,"utilization");
+            if(yes(b.z,"isBottleneck")||u>=0.95)cBot++;
+            else if(u>=0.70)cHigh++;
+            else if(u>=0.30)cMid++;
+            else cLow++;
+        }
+        centerOut[0]=total+"道";centerOut[1]="工序";
+        if(total==0)return List.of();
+        List<UiCharts.Slice> res=new ArrayList<>();
+        if(cBot>0)res.add(new UiCharts.Slice("满载/瓶颈 ≥95%","ui:warning",cBot,(double)cBot/total,RED,"满载或瓶颈工序: "+cBot+" 道",this::capacityPanel));
+        if(cHigh>0)res.add(new UiCharts.Slice("高效运行 70-95%","ui:check",cHigh,(double)cHigh/total,TEAL,"高效运行工序: "+cHigh+" 道",this::capacityPanel));
+        if(cMid>0)res.add(new UiCharts.Slice("中等负载 30-70%","ui:gauge",cMid,(double)cMid/total,BLUE,"中等负载工序: "+cMid+" 道",this::capacityPanel));
+        if(cLow>0)res.add(new UiCharts.Slice("低载/空闲 <30%","ui:clock",cLow,(double)cLow/total,0xff647589,"低载或空闲工序: "+cLow+" 道",this::capacityPanel));
+        return res;
+    }
+    List<UiCharts.BarItem> buildSpeedBars(){
+        Map<String,Integer> mNameCount=new HashMap<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mNameCount.merge(s(b.info,"name"),1,Integer::sum);
+        List<Box> mList=new ArrayList<>();
+        for(Box b:boxes.values())if(s(b.d,"nodeType").equals("machine"))mList.add(b);
+        boolean byPar=dashSpeedMode==0;
+        mList.sort((a,b)->Double.compare(num(o(b.z,"physics"),byPar?"totalParallel":"actualDuration"),
+            num(o(a.z,"physics"),byPar?"totalParallel":"actualDuration")));
+        List<UiCharts.BarItem> out=new ArrayList<>();
+        for(Box b:mList){
+            JsonObject ph=o(b.z,"physics");
+            double v=num(ph,byPar?"totalParallel":"actualDuration");
+            String mName=s(b.info,"name"),prod="";
+            for(var outEl:arr(b.info,"output"))if(!"power".equals(outEl.getAsString())){prod=name(outEl.getAsString());break;}
+            String lbl=(mNameCount.getOrDefault(mName,0)>1&&!prod.isEmpty())?(mName+" · "+prod):mName;
+            String valTxt=byPar?("并 "+fmt(v)):(fmt(v)+"t ("+fmt(v/20.0)+"s)");
+            String tip=lbl+"\n单机并行 "+fmt(num(ph,"totalParallel"))+" · 单次耗时 "+fmt(num(ph,"actualDuration"))+"t\n点击定位节点";
+            out.add(new UiCharts.BarItem(lbl,s(b.d,"machineId"),valTxt,v,byPar?BLUE:AMBER,tip,()->focus(b.id)));
+        }
+        return out;
+    }
+    JsonArray activeBomItems(){
+        if(yes(expansion,"active"))return arr(o(expansion,"fullBom"),"items");
+        return arr(state,"bomItems");
+    }
+    List<UiCharts.Slice> buildBomCategorySlices(JsonArray items){
+        String[][] cats={{"machine","机器本体","ui:box"},{"energy","能源仓","ui:bolt"},{"laser","激光仓","ui:bolt"},{"maintenance","维护仓","ui:wrench"},{"coil","线圈","ui:coil"},{"parallel","并行仓","ui:parallel"}};
+        int[] cols={TEAL,GOLD,BLUE,0xff6ee07f,AMBER,0xffb985ff};
+        double total=0;
+        double[] sums=new double[cats.length];
+        for(var el:items){
+            JsonObject it=el.getAsJsonObject();
+            String cat=s(it,"category");
+            long cnt=it.has("count")?it.get("count").getAsLong():0;
+            if(cnt<=0)continue;
+            for(int i=0;i<cats.length;i++)if(cats[i][0].equals(cat)){sums[i]+=cnt;total+=cnt;break;}
+        }
+        if(total<=0)return List.of();
+        List<UiCharts.Slice> slices=new ArrayList<>();
+        for(int i=0;i<cats.length;i++){
+            if(sums[i]<=0)continue;
+            double f=sums[i]/total;
+            slices.add(new UiCharts.Slice(cats[i][1],cats[i][2],sums[i],f,cols[i],
+                cats[i][1]+": "+(long)sums[i]+" 件 ("+formatPercent(f)+")",this::bom));
+        }
+        slices.sort((a,b)->Double.compare(b.value(),a.value()));
+        return slices;
+    }
+    List<UiCharts.BarItem> buildBomTopBars(JsonArray items){
+        List<JsonObject> list=new ArrayList<>();
+        for(var el:items){JsonObject it=el.getAsJsonObject();if(it.has("count")&&it.get("count").getAsLong()>0)list.add(it);}
+        list.sort((a,b)->Long.compare(b.get("count").getAsLong(),a.get("count").getAsLong()));
+        List<UiCharts.BarItem> out=new ArrayList<>();
+        for(JsonObject it:list){
+            String iid=s(it,"id"),cat=s(it,"category"),trace=s(it,"traceText");
+            long cnt=it.get("count").getAsLong();
+            int col="energy".equals(cat)?GOLD:"laser".equals(cat)?BLUE:"maintenance".equals(cat)?TEAL:"coil".equals(cat)?AMBER:WHITE;
+            JsonArray srcs=arr(it,"sources");
+            String firstNode=!srcs.isEmpty()?s(srcs.get(0).getAsJsonObject(),"nodeId"):"";
+            Runnable click=(!firstNode.isEmpty()&&boxes.containsKey(firstNode))?()->focus(firstNode):this::bom;
+            out.add(new UiCharts.BarItem(s(it,"name"),iid,"×"+cnt,cnt,col,
+                s(it,"name")+" ×"+cnt+(trace.isEmpty()?"":"\n来源: "+trace),click));
+        }
+        return out;
+    }
+    List<UiCharts.BarItem> buildIntermediateBars(){
+        List<JsonObject> raw=new ArrayList<>();
+        for(var el:arr(solve,"resources")){
+            JsonObject r=el.getAsJsonObject();
+            double p=num(r,"producedPerSec"),c=num(r,"consumedPerSec");
+            if(p>1e-6&&c>1e-6)raw.add(r);
+        }
+        raw.sort((a,b)->Double.compare(Math.min(num(b,"producedPerSec"),num(b,"consumedPerSec")),
+            Math.min(num(a,"producedPerSec"),num(a,"consumedPerSec"))));
+        List<UiCharts.BarItem> out=new ArrayList<>();
+        for(JsonObject r:raw){
+            String k=s(r,"key");
+            double mid=Math.min(num(r,"producedPerSec"),num(r,"consumedPerSec"));
+            boolean isFluid=k.startsWith("fluid:");
+            out.add(new UiCharts.BarItem(name(k),k,formatWireLabel(k,mid,unit),mid*multipliers[unit],isFluid?BLUE:0xffb985ff,
+                name(k)+" 内部流转 "+rate(k,mid)+"\n总产 "+rate(k,num(r,"producedPerSec"))+" · 总耗 "+rate(k,num(r,"consumedPerSec"))+"\n点击查看供料与配方",
+                ()->resource(k,null,false)));
+        }
+        return out;
+    }
+    List<UiCharts.Slice> buildSupplyStructureSlices(String[] centerOut){
+        int nOut=0,nIn=0,nSelf=0,nDef=0;
+        for(var el:arr(solve,"resources")){
+            JsonObject r=el.getAsJsonObject();
+            if(hasDeficit(r))nDef++;
+            else if(num(r,"netPerSec")>1e-7)nOut++;
+            else if(num(r,"netPerSec")<-1e-7)nIn++;
+            else nSelf++;
+        }
+        int tot=nOut+nIn+nSelf+nDef;
+        centerOut[0]=tot+"种";centerOut[1]="物料";
+        if(tot==0)return List.of();
+        List<UiCharts.Slice> out=new ArrayList<>();
+        if(nOut>0)out.add(new UiCharts.Slice("净产出成品","ui:export",nOut,(double)nOut/tot,TEAL,"净产出物料: "+nOut+" 种",()->bom(1)));
+        if(nIn>0)out.add(new UiCharts.Slice("外部净输入","ui:import",nIn,(double)nIn/tot,GOLD,"需外部供料: "+nIn+" 种",()->bom(1)));
+        if(nSelf>0)out.add(new UiCharts.Slice("完全自产闭环","ui:swap",nSelf,(double)nSelf/tot,BLUE,"内部平衡闭环: "+nSelf+" 种",()->bom(1)));
+        if(nDef>0)out.add(new UiCharts.Slice("存在缺口","ui:warning",nDef,(double)nDef/tot,RED,"存在产能缺口: "+nDef+" 种",this::diagnostics));
+        return out;
+    }
+    void drawDashboardPanel(int x,int y,int a,int b){
+        boolean capMode=isCapacityMode(solve);
+        JsonObject capObj=o(solve,"capacity");
+        int pad=8,top=y+27;
+        int innerW=a-pad*2;
+
+        // 0. 3-Tab Analytics Bar + Right quick links
+        String[] tabNames={"产出与负荷","能源与效率","建造与物流"};
+        String[] tabIcons={"flow","bolt","box"};
+        int tx=x+pad;
+        fill(x+pad,top+17,x+a-pad,top+18,0xff222e3c);
+        for(int ti=0;ti<3;ti++){
+            final int idx=ti;
+            int tw=width(tabNames[ti])+24;
+            boolean act=dashTab==ti;
+            ghostButton(tabIcons[ti],tabNames[ti],tx,top,tw,17,"切换至「"+tabNames[ti]+"」图表页",()->dashTab=idx,act?0xff1a2634:0,act?WHITE:MUTED);
+            if(act)fill(tx+2,top+16,tx+tw-2,top+18,TEAL);
+            tx+=tw+4;
+        }
+        ghostButton("bom","清单",x+a-pad-44,top,44,17,"打开建造与仓室清单 · B",this::bom,0,MUTED);
+        ghostButton("rocket","扩产",x+a-pad-90,top,44,17,"打开智能扩产规划 · E",this::startOrOpenExpansion,0,MUTED);
+        top+=22;
+
+        // 1. Compact Top KPI Summary Strip (4 calm metric blocks)
+        int kpiH=30,kpiGap=6;
+        int kpiW=(innerW-kpiGap*3)/4;
+        int kx=x+pad;
+        fill(kx,top,kx+kpiW,top+kpiH,0xff10161f);
+        UiIcons.draw(g,"box",kx+7,top+5,9,BLUE);
+        text(capMode?"已建 / 有效":"建议机器",kx+19,top+5,MUTED);
+        String mVal=capMode?(fmt(num(capObj,"totalBuiltMachines"))+" / "+fmt(num(capObj,"totalEffectiveMachines"))+" 台"):(fmt(num(solve,"totalMachineCount"))+" 台");
+        text(cut(mVal,kpiW-14),kx+7,top+17,WHITE);
+
+        kx+=kpiW+kpiGap;
+        fill(kx,top,kx+kpiW,top+kpiH,0xff10161f);
+        UiIcons.draw(g,"bolt",kx+7,top+5,9,GOLD);
+        text("运行耗电",kx+19,top+5,MUTED);
+        text(cut(formatEuRate(num(solve,"totalEUtConsumed")),kpiW-14),kx+7,top+17,GOLD);
+
+        kx+=kpiW+kpiGap;
+        int outN=arr(solve,"netOutputs").size(),inN=arr(solve,"netInputs").size();
+        fill(kx,top,kx+kpiW,top+kpiH,0xff10161f);
+        UiIcons.draw(g,"flow",kx+7,top+5,9,TEAL);
+        text("净产 "+outN+" · 净入 "+inN,kx+19,top+5,WHITE);
+        UiCharts.drawStackedBar(g,kx+7,top+20,kpiW-14,4,new double[]{outN,inN},new int[]{TEAL,GOLD});
+
+        kx+=kpiW+kpiGap;
+        JsonArray bns=arr(capObj,"bottlenecks");
+        boolean hasBn=capMode&&!bns.isEmpty();
+        String bnName=hasBn?s(bns.get(0).getAsJsonObject(),"label"):"";
+        String bnId=hasBn&&"machine".equals(s(bns.get(0).getAsJsonObject(),"kind"))?s(bns.get(0).getAsJsonObject(),"id"):"";
+        Runnable bnAct=!bnId.isEmpty()?()->focus(bnId):this::capacityPanel;
+        boolean bnOver=hit(kx,top,kpiW,kpiH,hasBn?"瓶颈工序: "+bnName+"\n点击定位":"点击打开配平依据与产能分析",bnAct,null,null,null,false).contains(mx,my);
+        fill(kx,top,kx+kpiW,top+kpiH,bnOver?0xff1e2a38:(hasBn?0xff26141a:0xff10161f));
+        if(hasBn)fill(kx,top,kx+2,top+kpiH,RED);
+        UiIcons.draw(g,hasBn?"warning":"check",kx+7,top+5,9,hasBn?RED:TEAL);
+        text(hasBn?"当前瓶颈":"整线状态",kx+19,top+5,hasBn?RED:MUTED);
+        text(cut(hasBn?bnName:(capMode?("利用 "+formatPercent(num(capObj,"avgUtilization"))):"配平正常"),kpiW-14),kx+7,top+17,hasBn?WHITE:TEAL);
+
+        // 2. Responsive 2x2 Chart Grid per active tab
+        int gridTop=top+kpiH+6;
+        int gridH=y+b-16-gridTop;
+        int gap=6;
+        int cw=(innerW-gap)/2;
+        int chTop=(gridH-gap)/2;
+        int chBot=gridH-gap-chTop;
+        int c0x=x+pad,c0y=gridTop,c1x=x+pad+cw+gap,c1y=gridTop;
+        int c2x=x+pad,c2y=gridTop+chTop+gap,c3x=x+pad+cw+gap,c3y=gridTop+chTop+gap;
+
+        if(dashTab==0){
+            String[] fLbls={"全","液","物"};
+            // (0,0) Net Outputs Bar Chart
+            box(c0x,c0y,cw,chTop,0xff222e3c,CARD);
+            fill(c0x+8,c0y+8,c0x+11,c0y+15,TEAL);
+            text("净产出排行 (/"+units[unit]+")",c0x+16,c0y+7,WHITE);
+            for(int i=0;i<3;i++){
+                final int fi=i;
+                ghostButton("",fLbls[i],c0x+cw-54+i*17,c0y+4,16,14,"筛选净产出类型",()->dashOutFilter=fi,dashOutFilter==fi?0xff153835:0,dashOutFilter==fi?TEAL:MUTED);
+            }
+            UiCharts.drawHorizontalBars(this,c0x+6,c0y+22,cw-12,chTop-26,buildFlowBars("netOutputs",dashOutFilter,true),"当前筛选下无净产出");
+
+            // (1,0) Net Inputs Bar Chart
+            box(c1x,c1y,cw,chTop,0xff222e3c,CARD);
+            fill(c1x+8,c1y+8,c1x+11,c1y+15,GOLD);
+            text("净输入消耗 (/"+units[unit]+")",c1x+16,c1y+7,WHITE);
+            for(int i=0;i<3;i++){
+                final int fi=i;
+                ghostButton("",fLbls[i],c1x+cw-54+i*17,c1y+4,16,14,"筛选净输入类型",()->dashInFilter=fi,dashInFilter==fi?0xff362a14:0,dashInFilter==fi?GOLD:MUTED);
+            }
+            UiCharts.drawHorizontalBars(this,c1x+6,c1y+22,cw-12,chTop-26,buildFlowBars("netInputs",dashInFilter,false),"当前筛选下无净输入");
+
+            // (0,1) Process Load Vertical Column Chart
+            box(c2x,c2y,cw,chBot,0xff222e3c,CARD);
+            fill(c2x+8,c2y+8,c2x+11,c2y+15,BLUE);
+            text("工序负载柱状图",c2x+16,c2y+7,WHITE);
+            text("点击定位",c2x+cw-width("点击定位")-8,c2y+7,MUTED);
+            UiCharts.drawVerticalColumns(this,c2x+6,c2y+22,cw-12,chBot-26,buildLoadColumns(),"暂无机器工序");
+
+            // (1,1) Multi-Mode Breakdown Donut Chart
+            box(c3x,c3y,cw,chBot,0xff222e3c,CARD);
+            fill(c3x+8,c3y+8,c3x+11,c3y+15,0xffb985ff);
+            text("占比环形图",c3x+16,c3y+7,WHITE);
+            String[] pieLbls={"耗电","台数","液产","物产"};
+            for(int i=0;i<4;i++){
+                final int pi=i;
+                ghostButton("",pieLbls[i],c3x+cw-104+i*25,c3y+4,24,14,"切换环形图维度",()->dashPieMode=pi,dashPieMode==pi?0xff2a2140:0,dashPieMode==pi?0xffd2b3ff:MUTED);
+            }
+            String[] centerTxt={"0",""};
+            UiCharts.drawDonutBlock(this,dashDonut,c3x+6,c3y+22,cw-12,chBot-26,buildDonutSlices(centerTxt),centerTxt[0],centerTxt[1],"当前维度暂无数据");
+        }else if(dashTab==1){
+            // Tab 1: Power, Voltage Tiers & Efficiency
+            // (0,0) GregTech Voltage Tier Distribution Column Chart
+            box(c0x,c0y,cw,chTop,0xff222e3c,CARD);
+            fill(c0x+8,c0y+8,c0x+11,c0y+15,0xffb985ff);
+            text("电压等级分布 (GT 等级)",c0x+16,c0y+7,WHITE);
+            UiCharts.drawLabeledColumns(this,c0x+6,c0y+22,cw-12,chTop-26,buildTierColumns(),"暂无机器节点");
+
+            // (1,0) Operating vs Peak Power Dual-Layer Bar Chart
+            box(c1x,c1y,cw,chTop,0xff222e3c,CARD);
+            fill(c1x+8,c1y+8,c1x+11,c1y+15,GOLD);
+            text("各工序耗电排行",c1x+16,c1y+7,WHITE);
+            text("亮=运行  暗=峰值",c1x+cw-width("亮=运行  暗=峰值")-8,c1y+7,MUTED);
+            UiCharts.drawDualHorizontalBars(this,c1x+6,c1y+22,cw-12,chTop-26,buildPowerDualBars(),"当前无耗电工序");
+
+            // (0,1) Load-Tier Health Distribution Donut
+            box(c2x,c2y,cw,chBot,0xff222e3c,CARD);
+            fill(c2x+8,c2y+8,c2x+11,c2y+15,TEAL);
+            text("整线负载健康分布",c2x+16,c2y+7,WHITE);
+            String[] hCenter={"0","工序"};
+            UiCharts.drawDonutBlock(this,dashDonut,c2x+6,c2y+22,cw-12,chBot-26,buildLoadHealthSlices(hCenter),hCenter[0],hCenter[1],"暂无机器工序");
+
+            // (1,1) Parallel / Recipe Duration Ranking Bar Chart
+            box(c3x,c3y,cw,chBot,0xff222e3c,CARD);
+            fill(c3x+8,c3y+8,c3x+11,c3y+15,BLUE);
+            text(dashSpeedMode==0?"单机并行排行":"单次耗时排行",c3x+16,c3y+7,WHITE);
+            ghostButton("","并行",c3x+cw-58,c3y+4,26,14,"按单机并行数排序",()->dashSpeedMode=0,dashSpeedMode==0?0xff162e42:0,dashSpeedMode==0?BLUE:MUTED);
+            ghostButton("","耗时",c3x+cw-30,c3y+4,26,14,"按配方耗时排序",()->dashSpeedMode=1,dashSpeedMode==1?0xff362614:0,dashSpeedMode==1?AMBER:MUTED);
+            UiCharts.drawHorizontalBars(this,c3x+6,c3y+22,cw-12,chBot-26,buildSpeedBars(),"暂无机器工序");
+        }else{
+            // Tab 2: BOM Composition & Internal Logistics
+            JsonArray bomItems=activeBomItems();
+            long totalPcs=0;for(var el:bomItems)if(el.getAsJsonObject().has("count"))totalPcs+=el.getAsJsonObject().get("count").getAsLong();
+
+            // (0,0) BOM Parts Category Donut
+            box(c0x,c0y,cw,chTop,0xff222e3c,CARD);
+            fill(c0x+8,c0y+8,c0x+11,c0y+15,TEAL);
+            text("建造部件构成环形图",c0x+16,c0y+7,WHITE);
+            UiCharts.drawDonutBlock(this,dashDonut,c0x+6,c0y+22,cw-12,chTop-26,buildBomCategorySlices(bomItems),totalPcs+"件","整线","暂无建造部件");
+
+            // (1,0) Top BOM Components Bar Chart
+            box(c1x,c1y,cw,chTop,0xff222e3c,CARD);
+            fill(c1x+8,c1y+8,c1x+11,c1y+15,GOLD);
+            text("建造成本 Top 部件",c1x+16,c1y+7,WHITE);
+            UiCharts.drawHorizontalBars(this,c1x+6,c1y+22,cw-12,chTop-26,buildBomTopBars(bomItems),"暂无建造部件");
+
+            // (0,1) Internal Intermediate Throughput Bar Chart
+            box(c2x,c2y,cw,chBot,0xff222e3c,CARD);
+            fill(c2x+8,c2y+8,c2x+11,c2y+15,BLUE);
+            text("内部中间料流量排行 (/"+units[unit]+")",c2x+16,c2y+7,WHITE);
+            UiCharts.drawHorizontalBars(this,c2x+6,c2y+22,cw-12,chBot-26,buildIntermediateBars(),"当前无内部流转中间料");
+
+            // (1,1) Supply Structure Donut
+            box(c3x,c3y,cw,chBot,0xff222e3c,CARD);
+            fill(c3x+8,c3y+8,c3x+11,c3y+15,0xffb985ff);
+            text("物料供料结构环形图",c3x+16,c3y+7,WHITE);
+            String[] sCenter={"0","物料"};
+            UiCharts.drawDonutBlock(this,dashDonut2,c3x+6,c3y+22,cw-12,chBot-26,buildSupplyStructureSlices(sCenter),sCenter[0],sCenter[1],"暂无物料数据");
+        }
+        text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.6.0   /   快捷操作");
-        command("redstone","G   走线","主干 / 逐条切换",TEAL,"右键主干可选择分支",()->{closePanel();toggleBus();});
-        command("spyglass","L   局部聚焦","一层 / 两层",BLUE,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);});
-        command("golden_pickaxe","E   智能扩产","查看产能缺口",GOLD,"",this::startOrOpenExpansion);
-        command("chest","B   建造清单","部件与订单",TEAL,"",this::bom);
+        menu("GTL Planner  0.7.0   /   快捷操作");
+        card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
+        card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
+        card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);
+        card(ACTION,"建造清单","部件与订单","B",TEAL,"",this::bom,"ui:bom",null,-1);
         section("画布与配方");
-        guide("map","打开与保存","Ctrl + P 打开。每次修改自动保存视角与方案。Ctrl + S 保存，Ctrl + Z / Y 撤销与重做。");
-        guide("compass","移动与定位","中键平移，滚轮缩放画布。Home 查看全图，Ctrl + F 定位节点。右键主干线可选择分支。");
-        guide("spyglass","界面缩放","Ctrl + 加减号调整整个规划器，Ctrl + 0 自动适配。列表按 PgUp / PgDn 翻页。");
-        guide("crafting_table","F   搜索配方","按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组，点卡片右侧查看全部槽位。");
-        guide("book","R / U   原生 JEI","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
-        guide("hopper","配方明细","滚轮分区翻页，Tab 切换输入输出，Esc 返回配方列表。");
+        guide("ui:folder","打开与保存","Ctrl+P","每次修改自动保存视角与方案，Ctrl+S 保存，Ctrl+Z/Y 撤销与重做。");
+        guide("ui:focus","移动与定位","Home","中键平移，滚轮缩放画布。Home 查看全图，Ctrl+F 定位节点，右键主干选分支。");
+        guide("ui:fit","界面缩放","Ctrl±","Ctrl+加减号调整规划器缩放，Ctrl+0 自动适配，列表按 PgUp/PgDn 翻页。");
+        guide("ui:search","搜索配方","F","按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组，点卡片右侧查看全部槽位。");
+        guide("ui:book","原生 JEI","R / U","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
+        guide("ui:list","配方明细","Tab","滚轮分区翻页，Tab 切换输入输出，Esc 返回配方列表。");
         section("机器与建设");
-        guide("piston","右键配置机器","点击属性卡更换参数。双仓可独立混装型号和安培，维护仓可自定义耗时倍率。");
-        guide("clock","配平与产能","点击总览的配平依据或工具栏模式切换，按已有设备测算最高净产、负载和瓶颈。");
-        guide("comparator","扩产预览","预览中可改目标、对比加机与升级。另存后建造，完工再点「确认建成」更新已建台数。");
-        guide("anvil","台数与并行","已建 → 所需（+新增）指整道工序的机器数。单机并行是每台机器一次可处理的配方份数。");
-        guide("chest","清单范围","整线总量包含已建。扩产时默认本次新增，未知台数先补填。零新增不生成空订单。");
-        guide("written_book","AE2 订单","在 ME 样板编码终端点「GTL订单」写入订单书样板。每页最多 81 种，超出后分多页。");
+        guide("ui:wrench","右键配置机器","右键","点击属性卡更换参数。双仓可独立混装型号和安培，维护仓可自定义耗时倍率。");
+        guide("ui:gauge","配平与产能","产能","点击总览的配平依据或工具栏模式切换，按已有设备测算最高净产、负载和瓶颈。");
+        guide("ui:rocket","扩产预览","E","预览中可改目标、对比加机与升级。另存后建造，完工再点「确认建成」更新已建台数。");
+        guide("ui:parallel","台数与并行","×N","已建 → 所需（+新增）指整道工序的机器数。单机并行是每台机器一次可处理的配方份数。");
+        guide("ui:box","清单范围","B","整线总量包含已建。扩产时默认本次新增，未知台数先补填。零新增不生成空订单。");
+        guide("ui:copy","AE2 订单","终端","在 ME 样板编码终端点「GTL订单」写入订单书样板。每页最多 81 种，超出后分多页。");
     }
-    void guide(String icon,String label,String description){
-        card(GUIDE,label,description,"",TEAL,"",null,"minecraft:"+icon,null,-1);
+    void guide(String icon,String label,String keycap,String description){
+        card(GUIDE,label,description,keycap,TEAL,"",null,resolveIconKey(icon),null,-1);
     }
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
@@ -3574,6 +4836,7 @@ public final class BoardScreen extends Screen {
     }
     public boolean m_6050_(double x,double y,double delta){
         int dir=delta>0?-1:1;
+        if(altPicker!=null){altPicker.scroll+=dir;return true;}
         if(detailView!=null){detailView.wheel(viewport.toVirtualX(x),dir);return true;}
         if(activeDropdown!=null){dropdownScroll+=dir;return true;}
         if(title!=null){scroll+=dir;return true;}
@@ -3586,6 +4849,22 @@ public final class BoardScreen extends Screen {
             if(key==GLFW_KEY_EQUAL||key==GLFW_KEY_KP_ADD){changeUiScale(1);return true;}
             if(key==GLFW_KEY_MINUS||key==GLFW_KEY_KP_SUBTRACT){changeUiScale(-1);return true;}
             if(key==GLFW_KEY_0||key==GLFW_KEY_KP_0){changeUiScale(0);return true;}
+        }
+        if(altPicker!=null){
+            if(key==GLFW_KEY_ESCAPE){closeAltPicker();return true;}
+            if(key==GLFW_KEY_PAGE_UP||key==GLFW_KEY_PAGE_DOWN){
+                altPicker.scroll+=(key==GLFW_KEY_PAGE_UP?-1:1)*Math.max(1,altPicker.visRows);return true;
+            }
+            if(key==GLFW_KEY_ENTER||key==GLFW_KEY_KP_ENTER){
+                if(!altPicker.filtered.isEmpty())pickAltOption(altPicker.filtered.get(0));
+                return true;
+            }
+            if(m_96639_()&&(key==GLFW_KEY_R||key==GLFW_KEY_U)&&!hoverKey.isEmpty()&&!hoverKey.equals("power")){
+                if(!JeiLink.lookup(hoverKey,key==GLFW_KEY_U))notice("当前无法打开 JEI");
+                return true;
+            }
+            if(input!=null)return input.m_7933_(key,scan,mods);
+            return true;
         }
         if(detailView!=null&&detailView.key(this,key))return true;
         if(key==GLFW_KEY_ESCAPE){
@@ -3613,6 +4892,7 @@ public final class BoardScreen extends Screen {
             case GLFW_KEY_HOME->{resetFocus();fit();}
             case GLFW_KEY_G->toggleBus();
             case GLFW_KEY_L->localFocus((focusDepth+1)%3);
+            case GLFW_KEY_D->dashboardPanel();
             case GLFW_KEY_B->bom();
             case GLFW_KEY_E->startOrOpenExpansion();
             case GLFW_KEY_F->{if(m_96637_())find();else search("");}

@@ -1,21 +1,49 @@
 package gtl.planner;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraftforge.registries.ForgeRegistries;
 
-/** One immutable ID snapshot per client recipe sync. Never read the world on the solver thread. */
+/** One immutable ID + item-tag snapshot per client recipe sync. Never read the world on the solver thread. */
 final class WorldRecipes {
     private static final WorldRecipes OFFLINE=new WorldRecipes(null);
     private static WeakReference<RecipeManager> owner=new WeakReference<>(null);
     private static WorldRecipes snapshot=OFFLINE;
     private final ResourceLocation[] ids;
+    private final Map<String,List<String>> itemTags;
 
     private WorldRecipes(RecipeManager manager){
-        ids=manager==null ? null : manager.m_44073_().toArray(ResourceLocation[]::new);
+        if(manager==null){
+            ids=null;
+            itemTags=Map.of();
+        }else{
+            ids=manager.m_44073_().toArray(ResourceLocation[]::new);
+            itemTags=captureItemTags();
+        }
+    }
+
+    private static Map<String,List<String>> captureItemTags(){
+        var tagMgr=ForgeRegistries.ITEMS.tags();
+        if(tagMgr==null)return Map.of();
+        var out=new HashMap<String,List<String>>();
+        tagMgr.stream().forEach(tag->{
+            if(tag.size()<2)return;
+            var tagId=tag.getKey().f_203868_().toString();
+            var members=new ArrayList<String>(tag.size());
+            tag.stream().forEach(item->{
+                var key=ForgeRegistries.ITEMS.getKey(item);
+                if(key!=null)members.add(key.toString());
+            });
+            if(members.size()>=2)out.put(tagId,List.copyOf(members));
+        });
+        return out;
     }
 
     // Client thread. Manager identity covers world switches, the Forge event
@@ -42,5 +70,9 @@ final class WorldRecipes {
         var loaded=new HashSet<String>(ids.length*4/3+1);
         for(var id:ids)loaded.add(id.toString());
         return RuntimeEngine.resource("data/recipe-ids.txt").lines().filter(id->!loaded.contains(id)).toList();
+    }
+
+    Map<String,List<String>> tags(){
+        return itemTags;
     }
 }

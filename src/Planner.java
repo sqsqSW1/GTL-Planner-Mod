@@ -30,6 +30,10 @@ public class Planner {
                     if(mc.f_91080_ instanceof BoardScreen board)board.recipesUpdated();
                 });
             });
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent e)->{
+                if(e.getUpdateCause()==net.minecraftforge.event.TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED)
+                    Minecraft.m_91087_().execute(WorldRecipes::invalidate);
+            });
             MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e)->WorldRecipes.invalidate());
             MinecraftForge.EVENT_BUS.addListener(Ae2OrderBridge::onScreenInit);
         }

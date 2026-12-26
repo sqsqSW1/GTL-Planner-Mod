@@ -50,9 +50,37 @@ export function snapshot(){
  lastSnapPlans=s.plans;lastSnapActive=s.activePlanId;
  return lastSnapStr;
 }
+function planItemIds(p,ds){
+ const set=new Set<string>();
+ if(!p)return set;
+ for(const n of p.nodes){
+  const d=n.data;
+  if(d.nodeType==='machine'){
+   const r=resolveInputs(ds.recipesById.get(d.recipeId),d);
+   if(!r)continue;
+   for(const x of r.ii||[])set.add(x.id);
+   for(const x of r.io||[])set.add(x.id);
+  }else if(d.nodeType==='utility'&&d.resourceKind==='item'&&d.resourceId){
+   set.add(d.resourceId);
+  }
+ }
+ for(const t of p.targets||[]){
+  if(t.kind==='item'&&t.resourceId)set.add(t.resourceId);
+ }
+ return set;
+}
+function buildAltOptions(alts:string[],ds,planItems:Set<string>){
+ return alts.map(id=>({
+  id,
+  name:ds.getResourceName('item',id),
+  inPlan:planItems.has(id),
+  hasRecipe:(ds.recipesByOutput.get('item:'+id)?.length??0)>0,
+ }));
+}
 function view(){
  const s=store.getState(),p=active(),ds=s.dataset,sol=s.solveResult;
  if(!p)throw Error(s.loadError||'数据仍在加载');
+ const planItems=planItemIds(p,ds);
  const name=k=>ds.getResourceName(...split(k));
  const names={},detail={},bom={};
  const bomItemMap=new Map<string,{id:string,name:string,count:number,category:string}>();
@@ -153,7 +181,7 @@ function view(){
      (ings||[]).forEach((i,index)=>{
        const k=kind+':'+i.id;
        if(i.ch===0){info.tools.push(name(k))}else port(a,k);
-       if(i.alts?.length&&ings===r.ii)info.alternatives.push({index,key:k,options:i.alts.map(id=>({id,name:ds.getResourceName(kind,id)}))})
+       if(i.alts?.length&&ings===r.ii)info.alternatives.push({index,key:k,tag:i.tag||'',options:buildAltOptions(i.alts,ds,planItems)})
      });
    }
    for(const k in z?.inputRates)port(input,k);
@@ -192,7 +220,17 @@ function dispatch(op,a){
  if(op==='view')return view();
  if(op==='worldRecipes'){
    resetWorldRecipes(a[0].filter(id=>ds.recipesById.has(id)));
-   return {missing:missingIds.size};
+   const addedTags=a[1]&&typeof a[1]==='object'?ds.applyLiveTags(a[1]):0;
+   if(addedTags>0)worldCounts.clear();
+   return {missing:missingIds.size,addedTags};
+ }
+ if(op==='recipeAlts'){
+   const r=ds.recipesById.get(a[0]);
+   const idx=Number(a[1]);
+   const ing=r?.ii?.[idx];
+   if(!r||!ing||!ing.alts?.length)return {recipeId:a[0],index:idx,tag:'',currentId:ing?.id||'',options:[]};
+   const planItems=planItemIds(p,ds);
+   return {recipeId:r.id,index:idx,tag:ing.tag||'',currentId:ing.id,options:buildAltOptions(ing.alts,ds,planItems)};
  }
  if(op==='search'){
    const kind=a[1]==='item'||a[1]==='fluid'?a[1]:'all';
@@ -233,8 +271,11 @@ function dispatch(op,a){
      return {resourceName:ds.getResourceName(kind,id),types:Object.fromEntries(types),rows};
    }
    const extra=x=>full ? {boost:x.b,tag:x.tag,alternatives:x.alts?.map(id=>ds.getResourceName('item',id))} : {};
-   const mapSlots=(items,fluids)=>[
-     ...(items||[]).map(x=>({key:'item:'+x.id,name:ds.getResourceName('item',x.id),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0,...(full?extra(x):undefined)})),
+   const mapSlots=(items,fluids,isInput)=>[
+     ...(items||[]).map((x,idx)=>{
+       const effId=(isInput&&kind==='item'&&x.alts?.includes(id))?id:x.id;
+       return {key:'item:'+effId,name:ds.getResourceName('item',effId),amount:x.n,fluid:false,chance:x.ch??10000,catalyst:x.ch===0,...(isInput&&x.alts&&x.alts.length>1?{slotIndex:idx,altCount:x.alts.length,tag:x.tag||''}:undefined),...(full?extra(x):undefined)};
+     }),
      ...(fluids||[]).map(x=>({key:'fluid:'+x.id,name:ds.getResourceName('fluid',x.id),amount:x.n,fluid:true,chance:x.ch??10000,catalyst:x.ch===0,...(full?extra(x):undefined)})),
    ];
    return {
@@ -254,8 +295,8 @@ function dispatch(op,a){
          t:r.d,
          cir:r.cir,
          io:list(r.ii,r.fi)+' → '+list(r.io,r.fo),
-         inputs:mapSlots(r.ii,r.fi),
-         outputs:mapSlots(r.io,r.fo),
+         inputs:mapSlots(r.ii,r.fi,true),
+         outputs:mapSlots(r.io,r.fo,false),
        };
      }),
    };

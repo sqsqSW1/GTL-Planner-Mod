@@ -99,7 +99,7 @@ export function indexIngredients(catalog: GtlCatalog, recipes: CatalogRecipe[]) 
       else if (id.endsWith('_stained_glass')) add('forge:stained_glass', id);
       else if (id.endsWith('_stained_glass_pane')) add('forge:stained_glass_panes', id);
       else if (id.endsWith('_concrete')) add('forge:storage_blocks/concrete', id);
-    } else if (id.startsWith('kubejs:') && id.endsWith('_vein_essence')) {
+    } else if (id.startsWith('kubejs:') && id.endsWith('_essence') && id !== 'kubejs:space_essence') {
       add('kubjes:vein_essence', id);
     }
   }
@@ -154,4 +154,90 @@ export function resolveInputs(recipe: CatalogRecipe | undefined, cfg: MachineNod
       return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
     }),
   };
+}
+
+/**
+ * Augments tag-based recipe input alternatives with authoritative live Minecraft client tag members.
+ * Preserves existing primary item IDs and offline behavior when no live tags are supplied.
+ */
+export function applyWorldTags(
+  catalog: GtlCatalog,
+  recipes: CatalogRecipe[],
+  recipesByInput: Map<string, CatalogRecipe[]>,
+  tagMap: Record<string, string[]>,
+): number {
+  if (!tagMap) return 0;
+  const normalized = new Map<string, string[]>();
+  for (const [tag, rawIds] of Object.entries(tagMap)) {
+    if (!Array.isArray(rawIds) || rawIds.length < 2) continue;
+    const valid: string[] = [];
+    const seen = new Set<string>();
+    for (let k = 0; k < rawIds.length; k++) {
+      const id = rawIds[k];
+      if (catalog.items[id] && !seen.has(id)) {
+        seen.add(id);
+        valid.push(id);
+      }
+    }
+    if (valid.length > 1) normalized.set(tag, valid);
+  }
+  if (normalized.size === 0) return 0;
+
+  let addedLinks = 0;
+  const pushUnique = (key: string, r: CatalogRecipe) => {
+    let arr = recipesByInput.get(key);
+    if (!arr) {
+      recipesByInput.set(key, [r]);
+      addedLinks++;
+    } else if (!arr.includes(r)) {
+      arr.push(r);
+      addedLinks++;
+    }
+  };
+
+  for (let idx = 0; idx < recipes.length; idx++) {
+    const r = recipes[idx];
+    const ii = r.ii;
+    if (
+      !ii ||
+      r.t === 'minecraft:smelting' ||
+      r.t === 'minecraft:blasting' ||
+      r.t === 'minecraft:smoking' ||
+      r.t === 'minecraft:campfire_cooking'
+    ) {
+      continue;
+    }
+    for (let j = 0; j < ii.length; j++) {
+      const ing = ii[j];
+      const tag = ing.tag ?? (ing.id.charCodeAt(0) === 35 ? ing.id.slice(1) : '');
+      if (!tag) continue;
+      const live = normalized.get(tag);
+      if (!live) continue;
+      const merged: string[] = [];
+      const seen = new Set<string>();
+      const push = (id: string) => {
+        if (catalog.items[id] && !seen.has(id)) {
+          seen.add(id);
+          merged.push(id);
+        }
+      };
+      push(ing.id);
+      if (ing.alts) {
+        for (let k = 0; k < ing.alts.length; k++) push(ing.alts[k]);
+      }
+      for (let k = 0; k < live.length; k++) push(live[k]);
+      if (ing.id.charCodeAt(0) === 35 && merged.length > 0) {
+        ing.tag = tag;
+        ing.id = merged[0];
+        ing.inferred = true;
+      }
+      if (merged.length > 1 && (!ing.alts || merged.length !== ing.alts.length)) {
+        ing.alts = merged;
+        for (let k = 0; k < merged.length; k++) {
+          pushUnique('item:' + merged[k], r);
+        }
+      }
+    }
+  }
+  return addedLinks;
 }

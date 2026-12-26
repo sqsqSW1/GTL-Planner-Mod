@@ -1,4 +1,4 @@
-import { indexIngredients } from './materials';
+import { indexIngredients, applyWorldTags } from './materials';
 import {
   machineRules,
   fixedTier,
@@ -270,6 +270,15 @@ export class GtlDataset {
 
   getRecipesUsing(kind: 'item' | 'fluid', id: string): CatalogRecipe[] {
     return this.recipesByInput.get(`${kind}:${id}`) ?? [];
+  }
+
+  applyLiveTags(tagMap: Record<string, string[]>): number {
+    const added = applyWorldTags(this.catalog, this.recipes, this.recipesByInput, tagMap);
+    if (added > 0) {
+      this._searchableEntries = null;
+      this.lastSearch = undefined;
+    }
+    return added;
   }
 
   // A dataset is immutable. Keep only the last query, so switching kinds or

@@ -44,17 +44,21 @@ final class MenuGrid {
         height();
         if(!tabs.isEmpty()){
             int n=tabs.size();
+            b.fill(x,top+19,x+w,top+20,0xff222e3c);
             for(int i=0;i<n;i++){
                 Tab t=tabs.get(i);
                 int gap=14;
                 int left=x+(w-gap)*i/n+(i>=2?gap:0),ww=(w-gap)*(i+1)/n-(w-gap)*i/n-3;
-                if(i==2)b.fill(left-9,top+2,left-8,top+18,BORDER);
+                if(i==2)b.fill(left-9,top+3,left-8,top+16,0xff283646);
                 boolean hover=b.hit(left,top,ww,20,t.hint,t.click,null,null,null,false).contains(b.mx,b.my);
-                int ink=t.selected?TEAL:hover?WHITE:MUTED;
-                b.fill(left,top,left+ww,top+20,t.selected?0xff164341:hover?0xff214053:CARD);
-                int tx=left+(ww-b.width(t.label)-17)/2;
-                b.iconScaled(t.icon,tx,top+3,13);b.text(t.label,tx+17,top+6,ink);
-                if(t.selected)b.fill(left,top+18,left+ww,top+20,TEAL);
+                int ink=t.selected?WHITE:hover?WHITE:MUTED;
+                int bg=t.selected?0xff1a2634:hover?0xff17212d:SURFACE;
+                b.fill(left,top,left+ww,top+19,bg);
+                int iconW=(t.icon!=null&&!t.icon.isEmpty())?14:0;
+                int tx=left+(ww-b.width(t.label)-iconW)/2;
+                if(iconW>0)b.iconColored(t.icon,tx,top+4,11,t.selected?TEAL:ink);
+                b.text(t.label,tx+iconW,top+6,ink);
+                if(t.selected)b.fill(left+2,top+18,left+ww-2,top+20,TEAL);
             }
             top+=25;
         }
@@ -78,74 +82,105 @@ final class MenuGrid {
         }
         b.visible=end-b.scroll;
         if(max>0){
-            int thumb=Math.max(9,area*b.visible/bands.size());
+            int thumb=Math.max(10,area*b.visible/bands.size());
             int sy=top+(area-thumb)*b.scroll/max;
-            b.fill(x+w+3,top,x+w+5,bottom,BORDER);
-            b.fill(x+w+3,sy,x+w+5,sy+thumb,TEAL);
+            b.fill(x+w+3,top,x+w+5,bottom,0xff18222e);
+            b.fill(x+w+3,sy,x+w+5,sy+thumb,0xff3a536b);
         }
         int fy=bottom+4;
         String hint=b.input!=null?"Enter 确定    Ctrl + V 粘贴":max>0?"滚轮逐行    PgUp / PgDn 翻页    Esc 关闭":"Esc 关闭";
         b.text(hint,x,fy,MUTED);
         if(max>0){
             String pos=(b.scroll+1)+" – "+end+" / "+bands.size();
-            b.text(pos,x+w-b.width(pos),fy,TEAL);
+            b.text(pos,x+w-b.width(pos),fy,MUTED);
         }
     }
 
     static void drawCard(BoardScreen b,Row r,int x,int y,int w,int h){
-        int ink=r.color;
+        int ink=r.color==0?WHITE:r.color;
         if(r.kind==Kind.SECTION){
-            b.fill(x,y+4,x+2,y+13,ink);
-            b.text(b.cut(r.text,w-12),x+7,y+4,ink);
-            int end=x+12+b.width(r.text);
-            if(end<x+w)b.fill(end,y+8,x+w,y+9,BORDER);
+            String label=b.cut(r.text,w-8);
+            b.text(label,x+2,y+4,MUTED);
+            int end=x+10+b.width(label);
+            if(end<x+w)b.fill(end,y+8,x+w,y+9,0xff1e2936);
             return;
         }
         boolean hot=r.click!=null&&b.mx>=x&&b.mx<x+w&&b.my>=y&&b.my<y+h;
-        boolean note=r.kind==Kind.NOTE,metric=r.kind==Kind.STAT;
-        int bg=hot?0xff214557:note?0xff122634:metric?0xff112937:CARD;
-        int edge=hot?TEAL:note?bg:0xff284454;
-        b.box(x,y,w,h,edge,bg);
-        if(metric||r.kind==Kind.METER||ink==RED)b.fill(x+1,y+1,x+3,y+h-1,ink);
+        boolean note=r.kind==Kind.NOTE,metric=r.kind==Kind.STAT,meter=r.kind==Kind.METER,action=r.kind==Kind.ACTION;
+        if(note){
+            // Quiet borderless info/warning strip so disclaimers never compete with content
+            int bg=ink==MUTED?0xff111720:UiIcons.mix(0xff111720,ink,0.10f);
+            b.fill(x,y,x+w,y+h,hot?0xff1a2533:bg);
+            b.fill(x,y+2,x+2,y+h-2,ink==MUTED?0xff364759:ink);
+        }else if(metric){
+            // Recessed borderless KPI block — clearly distinct from clickable action buttons
+            b.fill(x,y,x+w,y+h,0xff10161f);
+            b.fill(x,y,x+w,y+1,0xff1d2734);
+            b.fill(x,y+h-1,x+w,y+h,0xff1d2734);
+        }else if(action){
+            // Interactive action pill button
+            int bg=hot?0xff233345:0xff1a2532;
+            int edge=hot?TEAL:0xff2d3d4f;
+            b.box(x,y,w,h,edge,bg);
+        }else{
+            // Clean content card (TILE / WIDE / METER / GUIDE) — calm neutral border
+            int bg=hot?0xff202d3c:CARD;
+            int edge=hot?0xff4d7a94:0xff233040;
+            b.box(x,y,w,h,edge,bg);
+            if(meter&&(ink==RED||ink==GOLD))b.fill(x+1,y+1,x+3,y+h-1,ink);
+        }
         int tx=x+8;
         if(r.icon!=null&&!r.icon.isBlank()){
-            int size=note?13:16,iy=y+(h-size)/2-(r.kind==Kind.METER?3:0);
-            if(!note)b.fill(tx-2,iy-2,tx+size+2,iy+size+2,0xff0e202d);
-            b.iconScaled(r.icon,tx,iy,size);tx+=size+7;
+            int size=note?11:16;
+            int iy=y+(h-size)/2-(meter?3:0);
+            if(!note&&!action){
+                // Soft borderless inset behind item/machine icons (no box-in-box borders)
+                b.fill(tx-2,iy-2,tx+size+2,iy+size+2,0xff10161f);
+            }
+            b.iconColored(r.icon,tx,iy,size,note&&ink==MUTED?MUTED:ink);
+            if(meter&&r.key!=null&&!r.key.isBlank()&&!r.key.equals(r.icon)){
+                int bx=tx+size-7,by=iy+size-7;
+                b.fill(bx-1,by-1,bx+10,by+10,0xff0d1117);
+                b.iconColored(r.key,bx,by,9,WHITE);
+            }
+            tx+=size+8;
         }
         int room=x+w-tx-7;
         String tip=r.tip;
         if(note){
             String first=b.fitted(r.text,room),next=r.text.substring(first.length()).stripLeading();
-            b.text(first,tx,y+(next.isEmpty()?9:3),ink);
-            if(!next.isEmpty())b.text(b.cut(next,room),tx,y+14,ink);
+            b.text(first,tx,y+(next.isEmpty()?9:4),ink==MUTED?MUTED:ink);
+            if(!next.isEmpty())b.text(b.cut(next,room),tx,y+14,ink==MUTED?MUTED:ink);
             if(b.width(next)>room&&tip.isEmpty())tip=r.text;
         }else{
             String tag=b.cut(r.tag,room/2);
-            int avail=room-(tag.isEmpty()?0:b.width(tag)+10);
+            int avail=room-(tag.isEmpty()?0:b.width(tag)+12);
             int ty=y+(r.sub.isEmpty()?(h-8)/2:6);
             if(!tag.isEmpty()){
-                int rx=x+w-b.width(tag)-7;
-                b.fill(rx-3,ty-2,x+w-4,ty+10,0xff0c1d29);
+                int tw=b.width(tag);
+                int rx=x+w-tw-8;
+                int pillBg=UiIcons.mix(0xff0d131b,ink,0.16f);
+                b.fill(rx-4,ty-2,rx+tw+4,ty+10,pillBg);
+                if(tag.length()<=4)b.fill(rx-4,ty+9,rx+tw+4,ty+10,UiIcons.mix(0xff233040,ink,0.45f));
                 b.text(tag,rx,ty,ink);
             }
-            boolean meter=r.kind==Kind.METER;
-            b.text(b.cut(r.text,avail),tx,ty,metric?MUTED:hot?WHITE:meter?WHITE:ink);
+            int titleCol=metric?MUTED:hot?WHITE:(meter||r.kind==Kind.TILE||r.kind==Kind.GUIDE)?WHITE:ink;
+            b.text(b.cut(r.text,avail),tx,ty,titleCol);
             String sub=r.sub;
             if(!sub.isEmpty()){
                 if(r.kind==Kind.GUIDE){
                     String line=b.fitted(sub,room);b.text(line,tx,y+19,MUTED);
                     sub=sub.substring(line.length()).stripLeading();
                     b.text(b.cut(sub,room),tx,y+30,MUTED);
-                }else b.text(b.cut(sub,room),tx,y+18,metric||r.kind==Kind.TILE?ink:MUTED);
+                }else b.text(b.cut(sub,room),tx,y+18,metric?ink:(r.kind==Kind.TILE?MUTED:MUTED));
             }
             if(b.width(r.text)>avail||!tag.equals(r.tag)||b.width(sub)>room){
                 String full=r.text+" "+r.tag+(r.sub.isEmpty()?"":"\n"+r.sub);
                 if(!tip.contains(r.text)||!tip.contains(r.sub))tip=full+(tip.isEmpty()?"":"\n"+tip);
             }
             if(meter||metric&&r.fraction>=0){
-                int left=x+7,right=x+w-7,base=y+h-6;
-                b.fill(left,base,right,base+3,0xff08151f);
+                int left=x+8,right=x+w-8,base=y+h-6;
+                b.fill(left,base,right,base+3,0xff0b1017);
                 int length=(int)Math.round((right-left)*Math.max(0,Math.min(1,r.fraction)));
                 if(length>0)b.fill(left,base,left+length,base+3,ink);
             }

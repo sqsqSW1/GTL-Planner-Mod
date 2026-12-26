@@ -221,7 +221,52 @@ public class UiLogicTest {
         eq(1,grid.maxStart(75),"mixed scroll clamp");
         eq(2,grid.maxStart(74),"no partial meter");
         grid.clear();eq(0,grid.height(),"clears tabs");
-        System.out.println("MENU GRID PASS "+checks+" scroll bounds + mixed band and fixed tabs");
+        // Verify UiIcons tier palette & vector icon key helpers
+        for(int t=0;t<=14;t++){
+            req((UiIcons.tierColor(t)&0xff000000)==0xff000000,"opaque tier color "+t);
+            req((UiIcons.tierBg(t)&0xff000000)==0xff000000,"opaque tier bg "+t);
+        }
+        req(UiIcons.isUiIcon("ui:bolt")&&"bolt".equals(UiIcons.uiIconName("ui:bolt")),"ui icon prefix");
+        req(!UiIcons.isUiIcon("gtceu:electric_blast_furnace"),"real item id not ui icon");
+        eq("ui:bolt",BoardScreen.stepIconForLabel("供电"),"step icon bolt");
+        eq("ui:clock",BoardScreen.stepIconForLabel("维护仓耗时"),"step icon clock");
+        eq("ui:parallel",BoardScreen.stepIconForLabel("并行限制"),"step icon parallel");
+        eq("ui:rocket",BoardScreen.stepIconForLabel("超频"),"step icon rocket");
+        eq("minecraft:chest",BoardScreen.resolveIconKey("chest"),"bare minecraft icon");
+        eq("ui:gauge",BoardScreen.resolveIconKey("ui:gauge"),"ui icon preserved");
+        // Verify UiCharts cached-span donut geometry & O(1) hit-testing
+        UiCharts.DonutCache donut=new UiCharts.DonutCache();
+        List<UiCharts.Slice> slices=List.of(
+            new UiCharts.Slice("A","ui:bolt",50,0.5,UiCharts.PALETTE[0],"",null),
+            new UiCharts.Slice("B","ui:bolt",25,0.25,UiCharts.PALETTE[1],"",null),
+            new UiCharts.Slice("C","ui:bolt",25,0.25,UiCharts.PALETTE[2],"",null)
+        );
+        donut.ensure(36,20,slices);
+        req(donut.spanCount()>80&&donut.spanCount()<450,"compact cached donut spans "+donut.spanCount());
+        eq(-1,donut.hitTest(100,100,100,100,slices),"center hole miss");
+        eq(-1,donut.hitTest(100,100,145,100,slices),"outside ring miss");
+        eq(0,donut.hitTest(100,100,128,100,slices),"3 o'clock hits first 50% slice");
+        eq(1,donut.hitTest(100,100,72,110,slices),"7-8 o'clock hits 25% slice B");
+        eq(2,donut.hitTest(100,100,72,90,slices),"10-11 o'clock hits 25% slice C");
+        // Verify AltPicker search, filter modes, and priority sorting (current > inPlan > hasRecipe)
+        var alts=List.of(
+            new BoardScreen.AltOption("kubejs:iron_vein_essence","铁矿脉精华",false,false),
+            new BoardScreen.AltOption("kubejs:oilsands_vein_essence","油砂矿脉精华",false,true),
+            new BoardScreen.AltOption("kubejs:copper_vein_essence","铜矿脉精华",true,true),
+            new BoardScreen.AltOption("kubejs:nickel_vein_essence","镍矿脉精华",false,true)
+        );
+        var ap=new BoardScreen.AltPicker("test","kubjes:vein_essence","kubejs:nickel_vein_essence",alts,o->{});
+        eq(4,ap.filtered.size(),"all 4 alts");
+        eq("kubejs:nickel_vein_essence",ap.filtered.get(0).id(),"current pinned first");
+        eq("kubejs:copper_vein_essence",ap.filtered.get(1).id(),"inPlan sorted second");
+        ap.filterMode=1;ap.refilter();
+        eq(1,ap.filtered.size(),"inPlan filter");
+        ap.filterMode=0;ap.query="油砂";ap.refilter();
+        eq(1,ap.filtered.size(),"Chinese query matches oilsands");
+        eq("kubejs:oilsands_vein_essence",ap.filtered.get(0).id(),"oilsands matched");
+        ap.query="@kubejs oilsands";ap.refilter();
+        eq(1,ap.filtered.size(),"@mod + id query matches");
+        System.out.println("MENU GRID PASS "+checks+" scroll bounds + mixed band, fixed tabs, UiIcons, UiCharts ("+donut.spanCount()+" spans) & AltPicker");
     }
 
     public static void main(String[] args) throws Exception {

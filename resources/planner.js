@@ -5212,7 +5212,7 @@ var GTL = (() => {
         else if (id.endsWith("_stained_glass")) add("forge:stained_glass", id);
         else if (id.endsWith("_stained_glass_pane")) add("forge:stained_glass_panes", id);
         else if (id.endsWith("_concrete")) add("forge:storage_blocks/concrete", id);
-      } else if (id.startsWith("kubejs:") && id.endsWith("_vein_essence")) {
+      } else if (id.startsWith("kubejs:") && id.endsWith("_essence") && id !== "kubejs:space_essence") {
         add("kubjes:vein_essence", id);
       }
     }
@@ -5265,6 +5265,74 @@ var GTL = (() => {
         return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
       })
     };
+  }
+  function applyWorldTags(catalog, recipes, recipesByInput, tagMap) {
+    if (!tagMap) return 0;
+    const normalized = /* @__PURE__ */ new Map();
+    for (const [tag, rawIds] of Object.entries(tagMap)) {
+      if (!Array.isArray(rawIds) || rawIds.length < 2) continue;
+      const valid = [];
+      const seen = /* @__PURE__ */ new Set();
+      for (let k = 0; k < rawIds.length; k++) {
+        const id = rawIds[k];
+        if (catalog.items[id] && !seen.has(id)) {
+          seen.add(id);
+          valid.push(id);
+        }
+      }
+      if (valid.length > 1) normalized.set(tag, valid);
+    }
+    if (normalized.size === 0) return 0;
+    let addedLinks = 0;
+    const pushUnique = (key2, r) => {
+      let arr = recipesByInput.get(key2);
+      if (!arr) {
+        recipesByInput.set(key2, [r]);
+        addedLinks++;
+      } else if (!arr.includes(r)) {
+        arr.push(r);
+        addedLinks++;
+      }
+    };
+    for (let idx = 0; idx < recipes.length; idx++) {
+      const r = recipes[idx];
+      const ii = r.ii;
+      if (!ii || r.t === "minecraft:smelting" || r.t === "minecraft:blasting" || r.t === "minecraft:smoking" || r.t === "minecraft:campfire_cooking") {
+        continue;
+      }
+      for (let j = 0; j < ii.length; j++) {
+        const ing = ii[j];
+        const tag = ing.tag ?? (ing.id.charCodeAt(0) === 35 ? ing.id.slice(1) : "");
+        if (!tag) continue;
+        const live = normalized.get(tag);
+        if (!live) continue;
+        const merged = [];
+        const seen = /* @__PURE__ */ new Set();
+        const push = (id) => {
+          if (catalog.items[id] && !seen.has(id)) {
+            seen.add(id);
+            merged.push(id);
+          }
+        };
+        push(ing.id);
+        if (ing.alts) {
+          for (let k = 0; k < ing.alts.length; k++) push(ing.alts[k]);
+        }
+        for (let k = 0; k < live.length; k++) push(live[k]);
+        if (ing.id.charCodeAt(0) === 35 && merged.length > 0) {
+          ing.tag = tag;
+          ing.id = merged[0];
+          ing.inferred = true;
+        }
+        if (merged.length > 1 && (!ing.alts || merged.length !== ing.alts.length)) {
+          ing.alts = merged;
+          for (let k = 0; k < merged.length; k++) {
+            pushUnique("item:" + merged[k], r);
+          }
+        }
+      }
+    }
+    return addedLinks;
   }
 
   // core/engine/lpSolver.ts
@@ -8696,6 +8764,14 @@ var GTL = (() => {
     getRecipesUsing(kind, id) {
       return this.recipesByInput.get(`${kind}:${id}`) ?? [];
     }
+    applyLiveTags(tagMap) {
+      const added = applyWorldTags(this.catalog, this.recipes, this.recipesByInput, tagMap);
+      if (added > 0) {
+        this._searchableEntries = null;
+        this.lastSearch = void 0;
+      }
+      return added;
+    }
     // A dataset is immutable. Keep only the last query, so switching kinds or
     // paging never rescans the catalog or retains a history of user searches.
     lastSearch;
@@ -9545,11 +9621,25 @@ var GTL = (() => {
         if (!dataset) return;
         mutateActivePlan((plan) => {
           const cfg = buildMachineConfig(dataset, recipe, opts?.machineId, plan.maxTier);
+          const picked = {};
+          if (opts?.inputChoices) {
+            for (const [k, id] of Object.entries(opts.inputChoices)) {
+              const idx = Number(k);
+              if (Number.isInteger(idx) && typeof id === "string" && recipe.ii?.[idx]?.alts?.includes(id)) {
+                picked[idx] = id;
+              }
+            }
+          }
           const follow = opts?.connectTo;
           if (follow?.side === "output" && follow.kind === "item") {
-            const idx = recipe.ii?.findIndex((i) => i.alts?.includes(follow.resourceId)) ?? -1;
-            if (idx >= 0) cfg.inputChoices = { [idx]: follow.resourceId };
+            const idx = recipe.ii?.findIndex((i, slot) => !(slot in picked) && i.alts?.includes(follow.resourceId)) ?? -1;
+            if (idx >= 0) picked[idx] = follow.resourceId;
           }
+          if (opts?.preferInputId) {
+            const idx = recipe.ii?.findIndex((i, slot) => !(slot in picked) && i.alts?.includes(opts.preferInputId)) ?? -1;
+            if (idx >= 0) picked[idx] = opts.preferInputId;
+          }
+          if (Object.keys(picked).length > 0) cfg.inputChoices = picked;
           let position = opts?.position;
           if (!position && opts?.connectTo) {
             const anchor = plan.nodes.find((n) => n.id === opts.connectTo.nodeId);
@@ -10031,9 +10121,37 @@ var GTL = (() => {
     lastSnapActive = s.activePlanId;
     return lastSnapStr;
   }
+  function planItemIds(p, ds) {
+    const set = /* @__PURE__ */ new Set();
+    if (!p) return set;
+    for (const n of p.nodes) {
+      const d = n.data;
+      if (d.nodeType === "machine") {
+        const r = resolveInputs(ds.recipesById.get(d.recipeId), d);
+        if (!r) continue;
+        for (const x of r.ii || []) set.add(x.id);
+        for (const x of r.io || []) set.add(x.id);
+      } else if (d.nodeType === "utility" && d.resourceKind === "item" && d.resourceId) {
+        set.add(d.resourceId);
+      }
+    }
+    for (const t of p.targets || []) {
+      if (t.kind === "item" && t.resourceId) set.add(t.resourceId);
+    }
+    return set;
+  }
+  function buildAltOptions(alts, ds, planItems) {
+    return alts.map((id) => ({
+      id,
+      name: ds.getResourceName("item", id),
+      inPlan: planItems.has(id),
+      hasRecipe: (ds.recipesByOutput.get("item:" + id)?.length ?? 0) > 0
+    }));
+  }
   function view() {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset, sol = s.solveResult;
     if (!p) throw Error(s.loadError || "\u6570\u636E\u4ECD\u5728\u52A0\u8F7D");
+    const planItems = planItemIds(p, ds);
     const name = (k) => ds.getResourceName(...split(k));
     const names = {}, detail = {}, bom = {};
     const bomItemMap = /* @__PURE__ */ new Map();
@@ -10148,7 +10266,7 @@ var GTL = (() => {
           if (i.ch === 0) {
             info.tools.push(name(k));
           } else port(a, k);
-          if (i.alts?.length && ings === r.ii) info.alternatives.push({ index, key: k, options: i.alts.map((id) => ({ id, name: ds.getResourceName(kind, id) })) });
+          if (i.alts?.length && ings === r.ii) info.alternatives.push({ index, key: k, tag: i.tag || "", options: buildAltOptions(i.alts, ds, planItems) });
         });
       }
       for (const k in z?.inputRates) port(input, k);
@@ -10200,7 +10318,17 @@ var GTL = (() => {
     if (op === "view") return view();
     if (op === "worldRecipes") {
       resetWorldRecipes(a[0].filter((id) => ds.recipesById.has(id)));
-      return { missing: missingIds.size };
+      const addedTags = a[1] && typeof a[1] === "object" ? ds.applyLiveTags(a[1]) : 0;
+      if (addedTags > 0) worldCounts.clear();
+      return { missing: missingIds.size, addedTags };
+    }
+    if (op === "recipeAlts") {
+      const r = ds.recipesById.get(a[0]);
+      const idx = Number(a[1]);
+      const ing = r?.ii?.[idx];
+      if (!r || !ing || !ing.alts?.length) return { recipeId: a[0], index: idx, tag: "", currentId: ing?.id || "", options: [] };
+      const planItems = planItemIds(p, ds);
+      return { recipeId: r.id, index: idx, tag: ing.tag || "", currentId: ing.id, options: buildAltOptions(ing.alts, ds, planItems) };
     }
     if (op === "search") {
       const kind = a[1] === "item" || a[1] === "fluid" ? a[1] : "all";
@@ -10234,8 +10362,11 @@ var GTL = (() => {
         return { resourceName: ds.getResourceName(kind, id), types: Object.fromEntries(types), rows };
       }
       const extra = (x) => full ? { boost: x.b, tag: x.tag, alternatives: x.alts?.map((id2) => ds.getResourceName("item", id2)) } : {};
-      const mapSlots = (items, fluids) => [
-        ...(items || []).map((x) => ({ key: "item:" + x.id, name: ds.getResourceName("item", x.id), amount: x.n, fluid: false, chance: x.ch ?? 1e4, catalyst: x.ch === 0, ...full ? extra(x) : void 0 })),
+      const mapSlots = (items, fluids, isInput) => [
+        ...(items || []).map((x, idx) => {
+          const effId = isInput && kind === "item" && x.alts?.includes(id) ? id : x.id;
+          return { key: "item:" + effId, name: ds.getResourceName("item", effId), amount: x.n, fluid: false, chance: x.ch ?? 1e4, catalyst: x.ch === 0, ...isInput && x.alts && x.alts.length > 1 ? { slotIndex: idx, altCount: x.alts.length, tag: x.tag || "" } : void 0, ...full ? extra(x) : void 0 };
+        }),
         ...(fluids || []).map((x) => ({ key: "fluid:" + x.id, name: ds.getResourceName("fluid", x.id), amount: x.n, fluid: true, chance: x.ch ?? 1e4, catalyst: x.ch === 0, ...full ? extra(x) : void 0 }))
       ];
       return {
@@ -10255,8 +10386,8 @@ var GTL = (() => {
             t: r.d,
             cir: r.cir,
             io: list(r.ii, r.fi) + " \u2192 " + list(r.io, r.fo),
-            inputs: mapSlots(r.ii, r.fi),
-            outputs: mapSlots(r.io, r.fo)
+            inputs: mapSlots(r.ii, r.fi, true),
+            outputs: mapSlots(r.io, r.fo, false)
           };
         })
       };

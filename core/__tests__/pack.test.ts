@@ -539,5 +539,59 @@ describe('GTL 1.4.5.5 同步与新增机制验证', () => {
     // Base recipe tier is LuV (6), ch=8300 (83%), b=-100 (-1%/tier); at MAX (14) -> 8 boost tiers -> 83% - 8% = 75% per craft
     expect(spiritRate / solvedNode.physics.craftsPerSec).toBeCloseTo(0.75, 6);
   });
+
+  it('supports full multi-ingredient selection for space_essence vein essences, preferInputId, inputChoices, and live tags', () => {
+    const ds = data();
+    const rSpace = ds.recipesById.get('kubejs:incubator/space_essence')!;
+    expect(rSpace).toBeDefined();
+    const slot0 = rSpace.ii![0];
+    expect(slot0.tag).toBe('kubjes:vein_essence');
+    expect(slot0.alts?.length).toBe(40);
+    expect(slot0.alts).toContain('kubejs:oilsands_vein_essence');
+    expect(slot0.alts).toContain('kubejs:magnetite_vein_ow_essence');
+    expect(slot0.alts).toContain('kubejs:certus_quartz_essence');
+    expect(slot0.alts).not.toContain('kubejs:space_essence');
+    // Usage lookup from oilsands_vein_essence finds space_essence
+    expect(ds.getRecipesUsing('item', 'kubejs:oilsands_vein_essence').some((r) => r.id === rSpace.id)).toBe(true);
+
+    // 1. Explicit inputChoices on addRecipeNode selects oilsands_vein_essence
+    state().createPlan('space-essence-explicit');
+    state().addRecipeNode(rSpace, { inputChoices: { 0: 'kubejs:oilsands_vein_essence' } });
+    state().setTargetRate('item', 'kubejs:space_essence', 1);
+    let sol = result();
+    expect(sol.netInputs.some((x) => x.resourceId === 'kubejs:oilsands_vein_essence')).toBe(true);
+    expect(sol.nodes[active().nodes[0].id].inputRates['item:kubejs:oilsands_vein_essence']).toBeGreaterThan(0);
+
+    // 2. Switching choice via updateMachineConfig updates solver inputs immediately
+    state().updateMachineConfig(active().nodes[0].id, {
+      inputChoices: { 0: 'kubejs:magnetite_vein_ow_essence' },
+    });
+    sol = result();
+    expect(sol.netInputs.some((x) => x.resourceId === 'kubejs:magnetite_vein_ow_essence')).toBe(true);
+    expect(sol.netInputs.some((x) => x.resourceId === 'kubejs:oilsands_vein_essence')).toBe(false);
+
+    // 3. preferInputId (Usage-mode add) binds slot 0 automatically
+    state().createPlan('space-essence-prefer');
+    state().addRecipeNode(rSpace, { preferInputId: 'kubejs:oilsands_vein_essence' });
+    state().setTargetRate('item', 'kubejs:space_essence', 1);
+    sol = result();
+    expect(sol.netInputs.some((x) => x.resourceId === 'kubejs:oilsands_vein_essence')).toBe(true);
+
+    // 4. applyLiveTags augments tag-based circuit alternatives & usage index
+    const circuitRecipe = ds.recipes.find((r) => r.ii?.some((x) => x.tag === 'gtceu:circuits/iv'));
+    expect(circuitRecipe).toBeDefined();
+    const added = ds.applyLiveTags({
+      'gtceu:circuits/iv': [
+        'gtceu:micro_processor_mainframe',
+        'gtceu:nano_processor_computer',
+        'gtceu:quantum_processor_assembly',
+        'gtceu:crystal_processor',
+      ],
+    });
+    expect(added).toBeGreaterThan(0);
+    const cSlot = circuitRecipe!.ii!.find((x) => x.tag === 'gtceu:circuits/iv')!;
+    expect(cSlot.alts).toContain('gtceu:crystal_processor');
+    expect(ds.getRecipesUsing('item', 'gtceu:crystal_processor').includes(circuitRecipe!)).toBe(true);
+  });
 });
 

@@ -128,12 +128,36 @@ final class RecipeDetailView {
         b.button("×",x+w-26,y+4,20,"关闭配方窗口",b::closePanel);
         double eu=num(recipe,"eu"),ticks=num(recipe,"t");
         boolean cwu=num(o(recipe,"data"),"duration_is_total_cwu")>0;
-        String timing=cwu?number(ticks)+" CWU":number(ticks)+" t  /  "+number(ticks/20)+" s";
-        String stats=s(recipe,"tierName")+"   ·   "+(eu<0?"发电 ":"")+number(Math.abs(eu))+" EU/t   ·   "+timing+
+        String timing=cwu?number(ticks)+" CWU":number(ticks)+" t ("+number(ticks/20)+" s)";
+        String tName=s(recipe,"tierName");
+        int tCol=UiIcons.tierColor((int)num(recipe,"tier"));
+        String stats=tName+"   ·   "+(eu<0?"发电 ":"")+number(Math.abs(eu))+" EU/t   ·   "+timing+
             (hasNum(recipe,"cir")?"   ·   电路 "+s(recipe,"cir"):"");
         String extra=parameters();
-        b.text(b.cut(stats,w-30),x+12,y+31,WHITE);
-        b.text(b.cut(extra.isEmpty()?rid:extra,w-30),x+12,y+44,extra.isEmpty()?MUTED:GOLD);
+        // Visual metric chips bar
+        int cx=x+10,cy=y+28;
+        int tw=b.width(tName)+8;
+        b.box(cx,cy,tw,13,tCol,UiIcons.tierBg((int)num(recipe,"tier")));
+        b.text(tName,cx+4,cy+3,tCol);
+        cx+=tw+5;
+        String euChip=(eu<0?"发电 ":"")+formatEuRate(Math.abs(eu));
+        int ew=b.width(euChip)+18;
+        b.box(cx,cy,ew,13,0xff4c3d1e,0xff1d1b12);
+        UiIcons.draw(b.g,"bolt",cx+4,cy+2,9,GOLD);
+        b.text(euChip,cx+15,cy+3,GOLD);
+        cx+=ew+5;
+        int dw=b.width(timing)+18;
+        b.box(cx,cy,dw,13,0xff244557,0xff0f202d);
+        UiIcons.draw(b.g,cwu?"cpu":"clock",cx+4,cy+2,9,BLUE);
+        b.text(timing,cx+15,cy+3,WHITE);
+        cx+=dw+5;
+        if(hasNum(recipe,"cir")&&cx+46<x+w-10){
+            String cirTxt="电路 #"+s(recipe,"cir");
+            int cw=b.width(cirTxt)+10;
+            b.box(cx,cy,cw,13,0xff235553,0xff0f2c2d);
+            b.text(cirTxt,cx+5,cy+3,TEAL);
+        }
+        b.text(b.cut(extra.isEmpty()?rid:extra,w-24),x+10,y+45,extra.isEmpty()?MUTED:GOLD);
         b.hit(x+8,y+26,w-16,29,stats+"\n"+rid+(extra.isEmpty()?"":"\n"+extra),null,null,null,null,false);
         int space=w-24;
         int left=splitWidth(space,slots[0].size(),slots[1].size());
@@ -165,34 +189,55 @@ final class RecipeDetailView {
         if(p.count==0)b.text("无物料",x+9,y+35,MUTED);
         int step=grid?24:32,cell=grid?24:(w-8)/p.cols;
         int x0=x+(w-cell*p.cols)/2;
+        String rid=s(recipe,"id"),rName=s(recipe,"name");
         for(int index=p.first;index<p.end();index++){
             JsonObject slot=slots[i].get(index).getAsJsonObject();
             int n=index-p.first;
             int cx=x0+(n%p.cols)*cell,cy=y+26+(n/p.cols)*step;
-            String k=s(slot,"key");
+            int altCount=i==0?(int)num(slot,"altCount"):0;
+            int slotIdx=slot.has("slotIndex")?(int)num(slot,"slotIndex"):-1;
+            BoardScreen.AltOption picked=(i==0&&altCount>1)?b.pickedRecipeAlt(rid,slotIdx):null;
+            String k=picked!=null?("item:"+picked.id()):s(slot,"key");
+            String dispName=picked!=null?picked.name():s(slot,"name");
             boolean match=k.equals(b.recipeResourceKey);
             boolean over=b.mx>=cx&&b.mx<cx+cell&&b.my>=cy&&b.my<cy+step;
             if(grid){
                 if(match||over)b.fill(cx,cy,cx+24,cy+24,over?WHITE:GOLD);
-                b.drawSlot(slot,cx+2,cy+2,i==1);
+                b.drawSlot(rid,rName,slot,cx+2,cy+2,i==1);
             }else{
-                b.box(cx+1,cy+1,cell-2,30,over?WHITE:match?GOLD:BORDER,over?0xff214762:CARD);
+                int border=over?WHITE:(picked!=null?TEAL:(altCount>1?BLUE:(match?GOLD:BORDER)));
+                int bg=over?0xff214762:(picked!=null?0xff102c2d:CARD);
+                b.box(cx+1,cy+1,cell-2,30,border,bg);
                 b.iconScaled(k,cx+6,cy+7,16);
                 String pos="#"+(index+1);
                 b.text(pos,cx+cell-7-b.width(pos),cy+5,MUTED);
-                b.text(b.cut(s(slot,"name"),cell-39-b.width(pos)),cx+28,cy+5,match?GOLD:WHITE);
+                b.text(b.cut(dispName,cell-39-b.width(pos)),cx+28,cy+5,picked!=null?TEAL:(match?GOLD:WHITE));
                 String chance=chanceText(slot);
                 String count=amount(slot);
                 int right=cx+cell-7;
+                if(altCount>1){
+                    String altLbl=picked!=null?"已选⇄":("⇄"+altCount+"种");
+                    int aw=b.width(altLbl)+8;
+                    right-=aw;
+                    b.fill(right,cy+15,right+aw,cy+26,picked!=null?0xff13403e:0xff132a3d);
+                    b.text(altLbl,right+4,cy+17,picked!=null?TEAL:BLUE);
+                    right-=4;
+                }
                 if(!chance.isEmpty()){
                     right-=b.width(chance);
                     b.text(chance,right,cy+17,yes(slot,"catalyst")?GOLD:AMBER);
                 }
-                b.text(b.cut(count,right-cx-32),cx+28,cy+17,yes(slot,"fluid")?BLUE:TEAL);
+                b.text(b.cut(count,Math.max(12,right-cx-32)),cx+28,cy+17,yes(slot,"fluid")?BLUE:TEAL);
             }
-            final int current=index;
-            b.hit(cx,cy,cell,step,tips[i][index],
-                ()->{side=i;anchor[i]=current;if(grid)grid=false;},null,k,null,i==1);
+            final int current=index,slotIdxFinal=slotIdx;
+            final String curItemId=BoardScreen.rid(k);
+            String tipText=picked!=null
+                ?("输入 #"+(index+1)+" / "+tips[i].length+"\n"+picked.name()+"  "+amount(slot)+"  [已自选原料]\n"+k+"\n原槽位支持 "+altCount+" 种可替代原料 · 点击重新选择\nR 制造  /  U 用途 · JEI")
+                :(tips[i][index]+(altCount>1?"\n⇄ 可替代原料（共 "+altCount+" 种） · 点击自选此槽位原料":""));
+            Runnable click=(i==0&&altCount>1&&slotIdxFinal>=0)
+                ?()->b.openAltPickerForRecipe(rid,rName,slotIdxFinal,curItemId,null)
+                :()->{side=i;anchor[i]=current;if(grid)grid=false;};
+            b.hit(cx,cy,cell,step,tipText,click,null,k,null,i==1);
         }
     }
 }

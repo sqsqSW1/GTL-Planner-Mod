@@ -146,6 +146,8 @@ export interface PlannerStore {
       position?: { x: number; y: number };
       connectTo?: { nodeId: string; side: 'input' | 'output'; kind: 'item' | 'fluid'; resourceId: string };
       autoWire?: boolean;
+      inputChoices?: Record<number, string>;
+      preferInputId?: string;
     },
   ) => void;
   addStickyNote: (position?: { x: number; y: number }, init?: Partial<StickyNoteConfig>) => void;
@@ -1074,11 +1076,25 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
 
       mutateActivePlan((plan) => {
         const cfg = buildMachineConfig(dataset, recipe, opts?.machineId, plan.maxTier);
+        const picked: Record<number, string> = {};
+        if (opts?.inputChoices) {
+          for (const [k, id] of Object.entries(opts.inputChoices)) {
+            const idx = Number(k);
+            if (Number.isInteger(idx) && typeof id === 'string' && recipe.ii?.[idx]?.alts?.includes(id)) {
+              picked[idx] = id;
+            }
+          }
+        }
         const follow = opts?.connectTo;
         if (follow?.side === 'output' && follow.kind === 'item') {
-          const idx = recipe.ii?.findIndex((i) => i.alts?.includes(follow.resourceId)) ?? -1;
-          if (idx >= 0) cfg.inputChoices = { [idx]: follow.resourceId };
+          const idx = recipe.ii?.findIndex((i, slot) => !(slot in picked) && i.alts?.includes(follow.resourceId)) ?? -1;
+          if (idx >= 0) picked[idx] = follow.resourceId;
         }
+        if (opts?.preferInputId) {
+          const idx = recipe.ii?.findIndex((i, slot) => !(slot in picked) && i.alts?.includes(opts.preferInputId!)) ?? -1;
+          if (idx >= 0) picked[idx] = opts.preferInputId;
+        }
+        if (Object.keys(picked).length > 0) cfg.inputChoices = picked;
         let position = opts?.position;
 
         if (!position && opts?.connectTo) {
