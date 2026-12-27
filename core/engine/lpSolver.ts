@@ -261,7 +261,9 @@ export function solveProductionPlan(
   const preview = !capacityMode && !targetOutMap.size && !pinnedNodes.length;
   const anchors = [...valid].reverse();
   const anchor =
-    anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ?? anchors[0];
+    anchors.find((n) => n.outPerMachine.size > 0 && [...n.outPerMachine.keys()].every((k) => !consumersOf.has(k))) ??
+    anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ??
+    anchors[0];
   const autoPreviewNodeId = preview ? anchor?.nodeId : undefined;
   const strict = !!plan.strictEdges;
   const routedIds = new Set<string>();

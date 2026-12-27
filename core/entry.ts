@@ -4,7 +4,7 @@ import { createExpansionReader } from './engine/expansion';
 import {usePlannerStore as store} from './store/plannerStore';
 import {validatePlan} from './store/validation';
 import {resolveInputs} from './engine/materials';
-import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
+import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,spaceModule,advSpaceModule,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
 import {hatchRules,validParts,linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, getConfiguredHatches, getLinkedHatches, buildHatchPatch, buildLinkedPatch, sameHatchSlots, isConfigurableMaintenance, type HatchCategory} from './engine/hatches';
 
 let readExpansion=createExpansionReader();
@@ -139,7 +139,7 @@ function view(){
    info.laserTotalEUt=info.laserSlots.reduce((acc,x)=>acc+x.eut*x.count,0);
    info.maintenanceDurationMultiplier=d.maintenanceDurationMultiplier??1;
    info.maintenanceConfigurable=isConfigurableMaintenance(d.maintenanceHatchId);
-   info.fixed=fixedTier(m);info.multi=!!m?.multi;info.supportsLaser=!!m&&laser(m);info.supportsCoil=!!m?.supportsCoil;info.circuit=r.cir;
+   info.fixed=fixedTier(m);info.multi=!!m?.multi;info.supportsLaser=!!m&&laser(m);info.supportsCoil=!!m?.supportsCoil;info.spaceModule=spaceModule(m);info.advSpaceModule=advSpaceModule(m);info.circuit=r.cir;
    const coilObj=GTL_COILS[d.coilIndex]??GTL_COILS[0];
    if(m?.supportsCoil&&coilObj){
      info.coilItemId=coilObj.itemId;
@@ -168,6 +168,7 @@ function view(){
      }
    }
    if(d.maintenanceHatchId)info.maintenanceHatchName=ds.getResourceName('item',d.maintenanceHatchId);
+   info.recipeTypeId=r.t;
    info.recipeTypeName=ds.getRecipeTypeName(r.t);
    if(info.parallel&&d.parallelLimit>1){
      const phId=parallelHatch(d.parallelLimit);

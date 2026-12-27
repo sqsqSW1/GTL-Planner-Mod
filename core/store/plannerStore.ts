@@ -32,6 +32,7 @@ import {
   nativeAmps,
   multiOnlyLaser,
   laser,
+  spaceModule,
   AMP_PRESETS,
   baselinePower,
 } from '../engine/gtlPhysics';
@@ -234,6 +235,9 @@ function defaultCoilIndexForRecipe(recipe: CatalogRecipe, machineId?: string): n
   ) {
     return 16; // 超维度等离子锻炉执行恒星锻炉配方必须使用乌鲁线圈 (273K)
   }
+  if (machineId === 'gtladditions:subatomic_transmutatioon_core') {
+    return 9; // 亚原子置换核心要求泰坦钢及以上线圈 (14,400K)
+  }
   const reqTemp = typeof recipe.data?.ebf_temp === 'number' ? recipe.data.ebf_temp : 0;
   if (reqTemp <= 0) return 0;
   const idx = GTL_COILS.findIndex((c) => c.temperature >= reqTemp);
@@ -254,9 +258,15 @@ export function buildMachineConfig(
   // GCyM checks the incoming tier before applying its 20% EU reduction.
   const neededPower = power;
   const rt = getTierForVoltage(neededPower);
+  const minMachineTier =
+    machine.id === 'gtladditions:subatomic_transmutatioon_core'
+      ? 9
+      : machine.id === 'gtceu:block_conversion_room' || machine.id === 'gtceu:large_block_conversion_room'
+        ? 2
+        : machine.tier;
   const voltageTier = fixedTier(machine)
     ? machine.tier
-    : Math.min(maxTier, Math.max(machine.tier, rt, 4, getTierForVoltage(baselinePower(machine))));
+    : Math.min(maxTier, Math.max(minMachineTier, rt, 4, getTierForVoltage(baselinePower(machine))));
   const tierVolt = VOLTAGE_TIERS[voltageTier]?.voltage ?? 2147483648;
   const amps = fixedTier(machine)
     ? nativeAmps(machine)
@@ -268,7 +278,12 @@ export function buildMachineConfig(
       ) ?? 4);
   return {
     nodeType: 'machine',
-    moduleTier: Number(recipe.data?.SEPMTier ?? 1),
+    ...(spaceModule(machine)
+      ? {
+          elevatorTier: Math.max(8, Math.min(14, Math.max(8, rt))),
+          moduleTier: Math.max(1, Number(recipe.data?.SEPMTier ?? 1)),
+        }
+      : { moduleTier: Number(recipe.data?.SEPMTier ?? 1) }),
     recipeId: recipe.id,
     machineId: machine.id,
     voltageTier,
@@ -1215,6 +1230,9 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               customLabel: cfg.customLabel,
               collapsed: cfg.collapsed,
               inputChoices: cfg.inputChoices,
+              ...(cfg.elevatorTier != null ? { elevatorTier: cfg.elevatorTier } : {}),
+              ...(cfg.elevatorMk2 != null ? { elevatorMk2: cfg.elevatorMk2 } : {}),
+              ...(cfg.moduleTier != null ? { moduleTier: cfg.moduleTier } : {}),
               energyHatchId: cfg.energyHatchId,
               energyHatchCount: cfg.energyHatchCount,
               energyHatches: cfg.energyHatches,

@@ -193,6 +193,7 @@ export interface MachineNodeConfig {
   swarmCount?: number;
   steamOC?: number;
   elevatorTier?: number;
+  elevatorMk2?: boolean;
   moduleTier?: number;
   robotCount?: number;
   batchSize?: number;

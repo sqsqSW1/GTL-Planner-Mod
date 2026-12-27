@@ -62,9 +62,18 @@ export class GtlDataset {
     this.recipesByType = new Map();
 
     // Index machines
+    const CONVERSION_MACHINES = new Set([
+      'gtladditions:subatomic_transmutatioon_core',
+      'gtceu:large_block_conversion_room',
+      'gtceu:block_conversion_room',
+    ]);
     const rawMachines = catalog.machines;
     for (let i = 0; i < rawMachines.length; i++) {
-      const m = machineRules(rawMachines[i]);
+      const baseM = machineRules(rawMachines[i]);
+      const m =
+        CONVERSION_MACHINES.has(baseM.id) && !baseM.types.includes('gtceu:em_resonance_conversion_field')
+          ? { ...baseM, types: [...baseM.types, 'gtceu:em_resonance_conversion_field'] }
+          : baseM;
       this.machinesById.set(m.id, m);
       const types = m.types;
       for (let j = 0; j < types.length; j++) {
@@ -239,6 +248,9 @@ export class GtlDataset {
       }
       if (fusion(m) && 160000000 * 2 ** (m.tier - 6) < Number(r.data?.eu_to_start)) return false;
       if (nanoTier(m) && nanoTier(m) < Number(r.data?.nano_forge_tier)) return false;
+      if (m.id === 'gtladditions:subatomic_transmutatioon_core' && maxTier < 9) return false;
+      if ((m.id === 'gtceu:block_conversion_room' || m.id === 'gtceu:large_block_conversion_room') && maxTier < 2)
+        return false;
       return true;
     });
     const consumeEu = r.eu ?? 0;
@@ -253,6 +265,13 @@ export class GtlDataset {
   getDefaultMachineForRecipe(r: CatalogRecipe, maxTier = 14): CatalogMachine | undefined {
     const list = this.candidates(r, maxTier);
     const reqTemp = Number(r.data?.ebf_temp || 0);
+    if (r.t === 'gtceu:em_resonance_conversion_field') {
+      return (
+        list.find((m) => m.id === 'gtladditions:subatomic_transmutatioon_core') ??
+        list.find((m) => m.id === 'gtceu:large_block_conversion_room') ??
+        list[0]
+      );
+    }
     // Prefer DTPF or higher-capacity machines if standard EBF cannot reach recipe temperature (>96200K)
     return (
       list.find((m) => m.id === r.t && !(m.id === 'gtceu:electric_blast_furnace' && reqTemp > 96200)) ??

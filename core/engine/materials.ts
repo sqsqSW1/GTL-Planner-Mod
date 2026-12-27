@@ -151,7 +151,7 @@ export function resolveInputs(recipe: CatalogRecipe | undefined, cfg: MachineNod
     ...recipe,
     ii: recipe.ii?.map((ing, index) => {
       const id = cfg.inputChoices?.[index];
-      return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
+      return id && ing.alts?.includes(id) ? { ...ing, id, inferred: false } : ing;
     }),
   };
 }
@@ -229,8 +229,8 @@ export function applyWorldTags(
       if (ing.id.charCodeAt(0) === 35 && merged.length > 0) {
         ing.tag = tag;
         ing.id = merged[0];
-        ing.inferred = true;
       }
+      if (ing.inferred) ing.inferred = false;
       if (merged.length > 1 && (!ing.alts || merged.length !== ing.alts.length)) {
         ing.alts = merged;
         for (let k = 0; k < merged.length; k++) {

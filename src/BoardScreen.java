@@ -756,7 +756,7 @@ public final class BoardScreen extends Screen {
         if(tOver)fill(rx,bottom()+2,rx+tierW,h-1,0xff233040);
         fill(rx+4,bottom()+8,rx+8,bottom()+12,tCol);
         text(tName,rx+11,bottom()+6,tOver?WHITE:MUTED);
-        rx-=48;ghostButton("",strict?"按连线":"AE共享",rx,bottom()+2,48,16,"切换配平约束（当前："+(strict?"按连线供料":"AE 全局共享")+"）",()->action("options",Map.of("strictEdges",!strict)),0,MUTED);
+        rx-=52;ghostButton("flow",strict?"按连线":"AE共享",rx,bottom()+2,52,16,"切换配平约束（当前："+(strict?"按连线供料":"AE 全局共享")+"）",()->action("options",Map.of("strictEdges",!strict)),strict?0xff12283a:0xff102c2d,strict?BLUE:TEAL);
         text(cut(hint,Math.max(40,rx-24)),18,h-13,statusCol);
     }
     void drawCanvasDock(){
@@ -2192,6 +2192,81 @@ public final class BoardScreen extends Screen {
                 "上限"+fmt(num(d,"parallelLimit"))+" ▾",
                 "点击展开下拉栏调整并行仓上限与每批可用配方套数",
                 ()->openParallelDropdown(b)));
+        }
+
+        // 7a. Space Elevator Host Voltage & Power Module cards
+        if(yes(info,"spaceModule")){
+            boolean adv=yes(info,"advSpaceModule");
+            boolean mk2=adv&&yes(d,"elevatorMk2");
+            int host=Math.max(8,Math.min(14,(int)Math.round(hasNum(d,"elevatorTier")?num(d,"elevatorTier"):8)));
+            int motor=Math.max(1,Math.min(7,(int)Math.round(hasNum(d,"moduleTier")?num(d,"moduleTier"):1)));
+            double durMul=Math.pow(0.8,host-8);
+            String durPct=fmt(Math.round(durMul*1000.0)/10.0)+"%";
+            String hostIcon=mk2?"gtladditions:space_elevator_mkii":"gtceu:space_elevator";
+            cards.add(new ConfigCard("se_host","太空电梯主机电压",hostIcon,UiIcons.tierColor(host),
+                (mk2?"太空电梯 MK2 · ":"太空电梯 · ")+tier(host),
+                "模块耗时 ×"+durPct+(adv?" · 耗能同减":""),
+                adv?"切换主机电压（UV~MAX）及 MK1 / MK2 型号":"主机每高于 UV 1 级，模块基础耗时 ×0.8",
+                (mk2?"MK2 ":"")+tier(host)+" ▾","点击选择所连接太空电梯主机的电压等级与型号",()->{
+                    activeDropdown="se_host";dropdownTitle="太空电梯主机电压与型号";dropdownItems.clear();dropdownScroll=0;
+                    if(adv){
+                        dropdownItems.add(new DropdownItem("gtceu:space_elevator",(!mk2?"● ":"")+"连接普通太空电梯 (MK1)","单线程并行上限 = 8^(动力模块等级-1)",!mk2?"当前":"",!mk2?TEAL:WHITE,"切换为连接普通太空电梯 (8^(MK-1))",()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"elevatorMk2",false);}));
+                        dropdownItems.add(new DropdownItem("gtladditions:space_elevator_mkii",(mk2?"● ":"")+"连接太空电梯 MK2","单线程并行上限 = 12^(动力模块等级-1)（进阶模块专属加成）",mk2?"当前":"",mk2?GOLD:WHITE,"切换为连接太空电梯 MK2 (12^(MK-1))",()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"elevatorMk2",true);}));
+                    }
+                    for(int t=8;t<=14;t++){
+                        final int tv=t;boolean isCur=t==host;
+                        double dm=Math.pow(0.8,t-8);
+                        String pct=fmt(Math.round(dm*1000.0)/10.0)+"%";
+                        String sub="主机等级 "+tier(t)+" · 模块耗时 ×"+pct+(adv?" · 耗能 ×"+pct:"");
+                        dropdownItems.add(new DropdownItem(hostIcon,(isCur?"● ":"")+tier(t)+" 级太空电梯主机",sub,isCur?"当前":("×"+pct),isCur?UiIcons.tierColor(t):WHITE,"设置太空电梯主机电压为 "+tier(t),()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"elevatorTier",tv);}));
+                    }
+                }));
+            int parBase=adv?(mk2?12:8):4;
+            long perThread=(long)Math.pow(parBase,motor-1);
+            String pmIcon=motor>=2?("gtlcore:power_module_"+motor):"gtceu:space_elevator";
+            cards.add(new ConfigCard("se_motor","电梯动力模块等级",pmIcon,BLUE,
+                "动力模块 MK"+motor,
+                (adv?"单线程并行上限 ":"最大并行上限 ")+fmt(perThread)+"（"+parBase+"^"+(motor-1)+"）",
+                adv?"128+额外线程并发 · 受主机动力模块等级决定":"由太空电梯结构内安装的动力模块等级决定",
+                "MK"+motor+" ▾","点击选择太空电梯动力模块等级（MK1 ~ MK7）",()->{
+                    activeDropdown="se_motor";dropdownTitle="太空电梯动力模块等级 (MK1 ~ MK7)";dropdownItems.clear();dropdownScroll=0;
+                    for(int mIdx=1;mIdx<=7;mIdx++){
+                        final int mv=mIdx;boolean isCur=mIdx==motor;
+                        long pVal=(long)Math.pow(parBase,mIdx-1);
+                        String ic=mIdx>=2?("gtlcore:power_module_"+mIdx):"gtceu:space_elevator";
+                        dropdownItems.add(new DropdownItem(ic,(isCur?"● ":"")+"动力模块 MK"+mIdx,(adv?"单线程并行 ":"最大并行 ")+parBase+"^"+(mIdx-1)+" = "+fmt(pVal),isCur?"当前":("∥"+fmt(pVal)),isCur?BLUE:WHITE,"设置动力模块等级为 MK"+mIdx,()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"moduleTier",mv);}));
+                    }
+                }));
+        }
+
+        // 7b. Conversion card selector for Subatomic Transmutation Core & Block Conversion Rooms
+        String midCard=s(d,"machineId");
+        if("gtladditions:subatomic_transmutatioon_core".equals(midCard)){
+            int cid=Math.max(1,Math.min(4,(int)Math.round(hasNum(d,"moduleTier")?num(d,"moduleTier"):1)));
+            String[] cNames={"转换卡","高速转换卡","极限转换卡","星阵"};
+            String[] cDesc={"并行=(温度/100)^2 · 60t","并行=(温度/100)^3.5 · 40t","并行=(温度/100)^4.2 · 30t","并行=(温度/100)^6.35 · 20t"};
+            cards.add(new ConfigCard("conv_card","置换卡片 / 星阵",midCard,TEAL,
+                cNames[cid-1],
+                cDesc[cid-1],
+                "单轮转换 "+fmt(num(ph,"totalParallel"))+" 个 · 固定消耗 UHV",
+                cNames[cid-1]+" ▾","选择主机槽位放入的转换卡或星阵",()->{
+                    activeDropdown="conv_card";dropdownTitle="置换卡片 / 星阵";dropdownItems.clear();dropdownScroll=0;
+                    for(int i=0;i<4;i++){
+                        final int val=i+1;boolean isCur=val==cid;
+                        dropdownItems.add(new DropdownItem(midCard,(isCur?"● ":"")+cNames[i],cDesc[i],isCur?"当前":"",isCur?TEAL:WHITE,"切换为 "+cNames[i],()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"moduleTier",val);}));
+                    }
+                }));
+        }else if(("gtceu:block_conversion_room".equals(midCard)||"gtceu:large_block_conversion_room".equals(midCard))&&"gtceu:em_resonance_conversion_field".equals(s(info,"recipeTypeId"))){
+            int cid=(hasNum(d,"moduleTier")&&num(d,"moduleTier")>=2)?2:1;
+            cards.add(new ConfigCard("conv_card","转换模拟卡",midCard,TEAL,
+                cid==2?"高速转换模拟卡":"常规 / 转换模拟卡",
+                cid==2?"每次最多转换 15,552 个 · 20t":"每次转换 电压×"+("gtceu:large_block_conversion_room".equals(midCard)?"64":"4")+"-7 个 · 20t",
+                "当前每次转换 "+fmt(num(ph,"totalParallel"))+" 个 / 秒",
+                (cid==2?"高速卡":"常规卡")+" ▾","切换常规模式或高速转换模拟卡",()->{
+                    activeDropdown="conv_card";dropdownTitle="转换模拟卡";dropdownItems.clear();dropdownScroll=0;
+                    dropdownItems.add(new DropdownItem(midCard,(cid==1?"● ":"")+"常规 / 转换模拟卡","按电压等级转换方块 · 每秒一次",cid==1?"当前":"",cid==1?TEAL:WHITE,"切换为常规/转换模拟卡",()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"moduleTier",1);}));
+                    dropdownItems.add(new DropdownItem(midCard,(cid==2?"● ":"")+"高速转换模拟卡","单次最高转换 15,552 个总线内方块 · 每秒一次",cid==2?"当前":"",cid==2?TEAL:WHITE,"切换为高速转换模拟卡",()->{reopenConfigNodeId=b.id;savedConfigScroll=scroll;patch(b,"moduleTier",2);}));
+                }));
         }
 
         // 8. Machine count & capacity card (P0 locked + P1 built)
@@ -4739,7 +4814,7 @@ public final class BoardScreen extends Screen {
         text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.7.0   /   快捷操作");
+        menu("GTL Planner  0.7.1   /   快捷操作");
         card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
         card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
         card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);

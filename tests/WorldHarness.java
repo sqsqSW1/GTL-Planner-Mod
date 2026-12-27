@@ -112,7 +112,12 @@ public class WorldHarness {
             case 242 -> {check(b.boxes.size()==1,"one space_essence machine");var node=b.boxes.values().iterator().next();check(BoardScreen.arr(node.info,"input").contains(new com.google.gson.JsonPrimitive("item:kubejs:oilsands_vein_essence")),"node uses oilsands_vein_essence");b.action("setTargetRate","item","kubejs:space_essence",1.0,"output");}
             case 243 -> {var node=b.boxes.values().iterator().next();b.resource("item:kubejs:oilsands_vein_essence",node,false);}
             case 244 -> {check(b.rows.stream().anyMatch(r->r.text().equals("替换此槽位原料")),"port replace card");press(b,"打开可搜索的原料选择器");}
-            case 245 -> {check(b.altPicker!=null&&"kubejs:oilsands_vein_essence".equals(b.altPicker.currentId),"port altPicker current oilsands");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            case 245 -> {check(b.altPicker!=null&&"kubejs:oilsands_vein_essence".equals(b.altPicker.currentId),"port altPicker current oilsands");b.closePanel();b.recipes("item:kubejs:essence_block",false,null);}
+            case 246 -> {check(b.panelMode==BoardScreen.PanelMode.RECIPES&&!b.recipeCards.isEmpty(),"essence_block recipes");press(b,"用默认机型立即加入产线");}
+            case 247 -> {var sub=b.boxes.values().stream().filter(x->"gtladditions:subatomic_transmutatioon_core".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElseThrow(()->new AssertionError("missing subatomic_transmutatioon_core"));b.configure(sub);}
+            case 248 -> {check(b.panelMode==BoardScreen.PanelMode.CONFIG,"subatomic config open");b.closePanel();b.action("add","kubejs:assembler_module/space_probe_mk1",java.util.Map.of("machineId","gtladditions:astral_convergence_nexus"));}
+            case 249 -> {var adv=b.boxes.values().stream().filter(x->"gtladditions:astral_convergence_nexus".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElseThrow(()->new AssertionError("missing astral_convergence_nexus"));b.configure(adv);}
+            case 250 -> {check(b.panelMode==BoardScreen.PanelMode.CONFIG,"space elevator adv config open");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
         }
         stage++;
     }

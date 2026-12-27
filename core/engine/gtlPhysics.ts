@@ -296,8 +296,10 @@ export const baselinePower = (m: CatalogMachine) =>
 // Registered by GTMachines, GTLCore GCyMMachines and MultiBlockMachineA/B.
 // Use exact controller IDs. The exported profile labels are heuristic for some controllers.
 const ids = (names: string) => new Set(names.split(' ').map((x) => 'gtceu:' + x));
+export const advSpaceModule = (m?: CatalogMachine) =>
+  m?.id === 'gtladditions:astral_convergence_nexus' || m?.id === 'gtladditions:nebula_reaper';
 export const spaceModule = (m?: CatalogMachine) =>
-  m?.id === 'gtceu:assembler_module' || m?.id === 'gtceu:resource_collection';
+  m?.id === 'gtceu:assembler_module' || m?.id === 'gtceu:resource_collection' || advSpaceModule(m);
 export const batchMachine = (m?: CatalogMachine) =>
   !!m &&
   [
@@ -345,6 +347,12 @@ export function machineRules(m: CatalogMachine): CatalogMachine {
     return { ...m, ocProfile: 'perfect_subtick', supportsParallelHatch: true };
   if (id === 'gtceu:wood_distillation')
     return { ...m, ocProfile: 'standard', supportsParallelHatch: true };
+  if (id === 'gtladditions:subatomic_transmutatioon_core')
+    return { ...m, ocProfile: 'standard', supportsCoil: true, supportsParallelHatch: false };
+  if (advSpaceModule(m))
+    return { ...m, ocProfile: 'standard', supportsParallelHatch: false };
+  if (id === 'gtceu:block_conversion_room')
+    return { ...m, ocProfile: 'standard', supportsParallelHatch: false };
   if (fixedDurationMultiSet.has(id))
     return { ...m, ocProfile: 'standard', supportsParallelHatch: false };
   if (id === 'gtladditions:arcanic_armillary')
@@ -593,6 +601,77 @@ export function computeMachinePhysics(
   if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked && !c.energyLinkedHatches?.length) return fail('此机器未标注激光仓支持');
   if (dual && amps < 2) return fail('双仓总电流不足');
   if (recipeTier > mt) return fail('配方需要 ' + getTierName(recipeTier) + '，当前准入 ' + getTierName(mt));
+  if (id === 'gtladditions:subatomic_transmutatioon_core') {
+    // ConversationMachine.kt: Titansteel+ coil (>=14400K), fixed GTValues.VA[UHV] = 1,966,080 EU/t, card 1..4.
+    const UHV_EUT = 1966080;
+    if (coil.temperature < 14400) return fail('只能使用泰坦钢或以上线圈（≥ 14,400 K）');
+    if (mt < 9 || power < UHV_EUT) return fail('需要 UHV 电压能源输入仓（至少 1,966,080 EU/t）');
+    const cardIdx = Math.max(1, Math.min(4, Math.round(c.moduleTier ?? 1)));
+    const [cardName, exp, dur]: [string, number, number] = [
+      ['转换卡', 2, 60],
+      ['高速转换卡', 3.5, 40],
+      ['极限转换卡', 4.2, 30],
+      ['星阵', 6.35, 20],
+    ][cardIdx - 1] as [string, number, number];
+    const baseTemp = Math.floor(coil.temperature / 100);
+    const par = Math.max(1, Math.trunc(Math.pow(baseTemp, exp)));
+    p.actualEUt = UHV_EUT;
+    step(
+      '亚原子置换',
+      `${cardName} · (${baseTemp})^${exp} = ${formatExactInt(par)} 路 · 固定 UHV / ${dur} t`,
+    );
+    return finish(dur, par, 1);
+  }
+  if (
+    (id === 'gtceu:block_conversion_room' || id === 'gtceu:large_block_conversion_room') &&
+    r.t === 'gtceu:em_resonance_conversion_field'
+  ) {
+    // BlockConversionRoomMachine.java: converts every 20 ticks; standard = tier*am - 7, fast card = 15552.
+    if (mt < 2) return fail('方块转换室需要 MV 或以上电压');
+    const am = id === 'gtceu:large_block_conversion_room' ? 64 : 4;
+    const fast = (c.moduleTier ?? 1) >= 2;
+    const par = fast ? 15552 : Math.max(1, mt * am - 7);
+    p.actualEUt = Math.min(power, Math.max(128, getTierVoltage(mt)));
+    step(
+      '方块转换',
+      `${fast ? '高速转换模拟卡' : '常规 / 转换模拟卡'} · 每次 ${formatExactInt(par)} 个 / 20 t`,
+    );
+    return finish(20, par, 1);
+  }
+  if (advSpaceModule(m)) {
+    // AdvancedSpaceElevatorModuleMachine.kt + GTLAddMultipleRecipesLogic:
+    // Host UV (8)..MAX (14) gives 0.8^(host-8) multiplier to BOTH duration and total EU.
+    // Power module MK1..MK7 gives 8^(MK-1) per thread on MK1 host, or 12^(MK-1) on Space Elevator MK2.
+    const host = c.elevatorTier ?? 8;
+    const motor = c.moduleTier ?? 1;
+    const mk2 = !!c.elevatorMk2;
+    if (host < 8) return fail('太空电梯主机电压不足，至少需要 UV');
+    const reqMotor = Number(r.data?.SEPMTier ?? 1);
+    if (reqMotor > motor) return fail('太空电梯动力模块等级不足，配方需要 MK' + reqMotor);
+    const durMul = 0.8 ** (host - 8);
+    const perThreadPar = (mk2 ? 12 : 8) ** (motor - 1);
+    const threads = 128 + (c.extraThreads ?? 0);
+    const limit = Math.min(Number.MAX_SAFE_INTEGER, perThreadPar * threads);
+    const minTicks = c.minimumTicks ?? 20;
+    const euPerCraft = base * d * durMul;
+    const autoBatch = Math.min(limit, Math.max(1, Math.floor((power * minTicks) / Math.max(1, euPerCraft))));
+    const batch = c.batchSize && c.batchSize > 0 ? c.batchSize : autoBatch;
+    if (batch > limit) return fail('本轮并行超过上限 ' + formatExactInt(limit));
+    const total = euPerCraft * batch;
+    const duration = Math.max(1, Math.round(Math.max(minTicks, total / power)));
+    if (duration > INT_MAX) return fail('批次超出时长范围，请减少本轮份数');
+    p.actualEUt = Math.max(1, Math.min(power, Math.floor(total / duration)));
+    const pct = Math.round(durMul * 1000) / 10;
+    step(
+      '太空电梯',
+      `${mk2 ? '太空电梯 MK2' : '太空电梯'} ${getTierName(host)}（耗时/耗能 ×${pct}%） · 动力模块 MK${motor}`,
+    );
+    step(
+      '进阶并行',
+      `${mk2 ? '12' : '8'}^${motor - 1} = ${formatExactInt(perThreadPar)}/线程 × ${threads} 线程 → 本轮 ${formatExactInt(batch)} 路 · ${duration} t`,
+    );
+    return finish(duration, batch, 1);
+  }
   if (id === 'gtladditions:biological_simulation_laboratory') {
     // BiologicalSimulationLaboratoryLogic.getOneRecipe: parallel first, then reduction. No standard OC.
     const [max, multiplier, time] = [
@@ -756,9 +835,16 @@ export function computeMachinePhysics(
   if (spaceModule(m)) {
     const host = c.elevatorTier ?? 8,
       motor = c.moduleTier ?? 1;
-    if (host < 8 || Number(r.data?.SEPMTier ?? 1) > motor) return fail('太空电梯或动力模块等级不足');
-    ticks = Math.max(1, Math.floor(d * 0.8 ** (host - 8)));
-    step('电梯', getTierName(host) + ' 主机 · 动力模块 MK' + motor + ' · ' + ticks + ' t');
+    if (host < 8) return fail('太空电梯主机电压不足，至少需要 UV');
+    const reqMotor = Number(r.data?.SEPMTier ?? 1);
+    if (reqMotor > motor) return fail('太空电梯动力模块等级不足，配方需要 MK' + reqMotor);
+    const durMul = 0.8 ** (host - 8);
+    ticks = Math.max(1, Math.floor(d * durMul));
+    const pct = Math.round(durMul * 1000) / 10;
+    step(
+      '太空电梯',
+      `${getTierName(host)} 主机（耗时 ×${pct}%） · 动力模块 MK${motor}（上限 4^${motor - 1}） → ${ticks} t`,
+    );
   }
   if (id === 'gtceu:chemical_distort' && coil.temperature < required)
     return fail('线圈温度不足，扭曲仪无电压加温');

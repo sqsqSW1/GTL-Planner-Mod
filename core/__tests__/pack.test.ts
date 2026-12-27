@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { getActivePlan, usePlannerStore as store, buildMachineConfig } from '../store/plannerStore';
 import { solveProductionPlan } from '../engine/lpSolver';
 import { computeMachinePhysics as run, getTierVoltage } from '../engine/gtlPhysics';
+import { resolveInputs } from '../engine/materials';
 import type { MachineNodeConfig, SavedPlan } from '../types/gtl';
 
 const mem = new Map<string, string>();
@@ -293,9 +294,9 @@ describe('专用控制器与旧版迁移', () => {
     const ds = data(),
       r = ds.recipesById.get('gtceu:assembler/ulv_power_transformer')!;
     expect(run(r, ds.getDefaultMachineForRecipe(r), buildMachineConfig(ds, r)).valid).toBe(false);
-    expect(
-      ds.getDefaultMachineForRecipe(ds.recipes.find((r) => r.t === 'gtceu:em_resonance_conversion_field')!),
-    ).toBeUndefined();
+    const convRecipe = ds.recipes.find((r) => r.t === 'gtceu:em_resonance_conversion_field')!;
+    expect(ds.candidates(convRecipe).map((m) => m.id)).not.toContain('gtladditions:atomic_transmutation_core');
+    expect(ds.getDefaultMachineForRecipe(convRecipe)?.id).toBe('gtladditions:subatomic_transmutatioon_core');
   });
 });
 
@@ -592,6 +593,100 @@ describe('GTL 1.4.5.5 同步与新增机制验证', () => {
     const cSlot = circuitRecipe!.ii!.find((x) => x.tag === 'gtceu:circuits/iv')!;
     expect(cSlot.alts).toContain('gtceu:crystal_processor');
     expect(ds.getRecipesUsing('item', 'gtceu:crystal_processor').includes(circuitRecipe!)).toBe(true);
+    // Explicit inputChoices clears inferred-tag caution on space_essence
+    const spaceCfg = buildMachineConfig(ds, rSpace);
+    const spacePicked = { ...spaceCfg, inputChoices: { 0: 'kubejs:oilsands_vein_essence' } };
+    const spacePhys = run(resolveInputs(rSpace, spacePicked)!, ds.machinesById.get(spacePicked.machineId), spacePicked);
+    expect(spacePhys.valid).toBe(true);
+    expect(spacePhys.caution).toBeUndefined();
+  });
+
+  it('supports em_resonance_conversion_field recipes with Subatomic Transmutation Core and Block Conversion Rooms', () => {
+    const ds = data();
+    const rEssenceBlock = ds.recipesById.get('gtladditions:em_resonance_conversion_field/block.kubejs.essence_block')!;
+    expect(rEssenceBlock).toBeDefined();
+
+    // UHV+ defaults to Subatomic Transmutation Core (Titansteel 14400K, UHV 1,966,080 EU/t)
+    const candsMax = ds.candidates(rEssenceBlock, 14).map((m) => m.id);
+    expect(candsMax).toContain('gtladditions:subatomic_transmutatioon_core');
+    expect(candsMax).toContain('gtceu:large_block_conversion_room');
+    expect(candsMax).toContain('gtceu:block_conversion_room');
+    const cfgSub = buildMachineConfig(ds, rEssenceBlock, undefined, 14);
+    expect(cfgSub.machineId).toBe('gtladditions:subatomic_transmutatioon_core');
+    expect(cfgSub.coilIndex).toBe(9);
+    expect(cfgSub.voltageTier).toBe(9);
+    const mSub = ds.machinesById.get(cfgSub.machineId)!;
+    const pCard1 = run(rEssenceBlock, mSub, cfgSub);
+    expect(pCard1.valid).toBe(true);
+    expect(pCard1.actualDuration).toBe(60);
+    expect(pCard1.totalParallel).toBe(144 * 144);
+    expect(pCard1.actualEUt).toBe(1966080);
+    // Card 2 (高速转换卡): 40t, floor(144^3.5)
+    const pCard2 = run(rEssenceBlock, mSub, { ...cfgSub, moduleTier: 2 });
+    expect(pCard2.actualDuration).toBe(40);
+    expect(pCard2.totalParallel).toBe(Math.trunc(Math.pow(144, 3.5)));
+    // Coil below Titansteel fails
+    expect(run(rEssenceBlock, mSub, { ...cfgSub, coilIndex: 8 }).valid).toBe(false);
+
+    // EV (tier 4) defaults to Large Block Conversion Room
+    const cfgRoom = buildMachineConfig(ds, rEssenceBlock, undefined, 4);
+    expect(cfgRoom.machineId).toBe('gtceu:large_block_conversion_room');
+    const mRoom = ds.machinesById.get(cfgRoom.machineId)!;
+    const pRoomStd = run(rEssenceBlock, mRoom, cfgRoom);
+    expect(pRoomStd.valid).toBe(true);
+    expect(pRoomStd.actualDuration).toBe(20);
+    expect(pRoomStd.totalParallel).toBe(4 * 64 - 7);
+    const pRoomFast = run(rEssenceBlock, mRoom, { ...cfgRoom, moduleTier: 2 });
+    expect(pRoomFast.totalParallel).toBe(15552);
+
+    // Adding essence_block conversion to a plan succeeds, passes validatePlan, and solves cleanly
+    state().createPlan('essence-block-conv');
+    state().addRecipeNode(rEssenceBlock);
+    expect(ds.machinesById.get('gtladditions:subatomic_transmutatioon_core')?.types).toContain(
+      'gtceu:em_resonance_conversion_field',
+    );
+    state().setTargetRate('item', 'kubejs:essence_block', 100);
+    const sol = result();
+    expect(sol.status).toBe('optimal');
+    expect(sol.netInputs.some((x) => x.resourceId === 'minecraft:bone_block')).toBe(true);
+  });
+
+  it('models standard and advanced Space Elevator modules with host voltage reduction and MK1/MK2 power modules', () => {
+    const ds = data();
+    // Standard assembler_module: UV(8)->100%, UIV(11)->0.8^3=51.2%, MK5 -> 4^4=256 parallel
+    const rAsm = ds.recipesById.get('kubejs:assembler_module/space_drone_mk3')!;
+    expect(rAsm).toBeDefined();
+    const cfgStd = buildMachineConfig(ds, rAsm, 'gtceu:assembler_module', 14);
+    expect(cfgStd.elevatorTier).toBeGreaterThanOrEqual(8);
+    expect(cfgStd.moduleTier).toBeGreaterThanOrEqual(Number(rAsm.data?.SEPMTier ?? 1));
+    const mStd = ds.machinesById.get('gtceu:assembler_module')!;
+    const pUv = run(rAsm, mStd, { ...cfgStd, elevatorTier: 8, moduleTier: 5, voltageTier: 11, amps: 16 });
+    const pUiv = run(rAsm, mStd, { ...cfgStd, elevatorTier: 11, moduleTier: 5, voltageTier: 11, amps: 16 });
+    expect(pUv.valid && pUiv.valid).toBe(true);
+    expect(pUiv.adjustedBaseDuration).toBe(Math.max(1, Math.floor(rAsm.d * 0.8 ** 3)));
+    expect(pUiv.craftsPerSec).toBeGreaterThan(pUv.craftsPerSec);
+    // Below required SEPMTier fails
+    expect(run(rAsm, mStd, { ...cfgStd, elevatorTier: 8, moduleTier: 1 }).valid).toBe(false);
+
+    // Advanced astral_convergence_nexus: host voltage scales BOTH duration & EU (0.8^(host-8)),
+    // MK1 host = 8^(MK-1) per thread, MK2 host = 12^(MK-1) per thread
+    const mAdv = ds.machinesById.get('gtladditions:astral_convergence_nexus')!;
+    const cfgAdv = buildMachineConfig(ds, rAsm, 'gtladditions:astral_convergence_nexus', 14);
+    const pAdvUv = run(rAsm, mAdv, { ...cfgAdv, elevatorTier: 8, moduleTier: 3, elevatorMk2: false, voltageTier: 11, amps: 256, batchSize: 100 });
+    const pAdvMax = run(rAsm, mAdv, { ...cfgAdv, elevatorTier: 14, moduleTier: 3, elevatorMk2: false, voltageTier: 11, amps: 256, batchSize: 100 });
+    expect(pAdvUv.valid && pAdvMax.valid).toBe(true);
+    expect(pAdvMax.actualEUt * pAdvMax.actualDuration).toBeLessThan(pAdvUv.actualEUt * pAdvUv.actualDuration);
+    // MK1 max parallel at MK3 = 8^2 * 128 = 8192; MK2 max parallel at MK3 = 12^2 * 128 = 18432
+    expect(run(rAsm, mAdv, { ...cfgAdv, elevatorTier: 10, moduleTier: 3, elevatorMk2: false, voltageTier: 14, amps: 1024, batchSize: 10000 }).valid).toBe(false);
+    expect(run(rAsm, mAdv, { ...cfgAdv, elevatorTier: 10, moduleTier: 3, elevatorMk2: true, voltageTier: 14, amps: 1024, batchSize: 10000 }).valid).toBe(true);
+
+    // Advanced nebula_reaper on drilling_module
+    const rDrill = ds.recipesById.get('gtceu:drilling_module/62_space_fluid_19')!;
+    const mReaper = ds.machinesById.get('gtladditions:nebula_reaper')!;
+    const cfgReaper = buildMachineConfig(ds, rDrill, 'gtladditions:nebula_reaper', 14);
+    const pReaper = run(rDrill, mReaper, { ...cfgReaper, elevatorTier: 13, moduleTier: 4, elevatorMk2: true, voltageTier: 13, amps: 256 });
+    expect(pReaper.valid).toBe(true);
+    expect(pReaper.totalParallel).toBeGreaterThan(1);
   });
 });
 

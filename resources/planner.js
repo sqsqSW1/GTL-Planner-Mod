@@ -4645,7 +4645,8 @@ var GTL = (() => {
     m.tips?.join(" ").match(/基础产能功率：([0-9,]+)/)?.[1].replaceAll(",", "") || 0
   );
   var ids = (names) => new Set(names.split(" ").map((x) => "gtceu:" + x));
-  var spaceModule = (m) => m?.id === "gtceu:assembler_module" || m?.id === "gtceu:resource_collection";
+  var advSpaceModule = (m) => m?.id === "gtladditions:astral_convergence_nexus" || m?.id === "gtladditions:nebula_reaper";
+  var spaceModule = (m) => m?.id === "gtceu:assembler_module" || m?.id === "gtceu:resource_collection" || advSpaceModule(m);
   var batchMachine = (m) => !!m && [
     "gtladditions:quantum_syphon_matrix",
     "gtladditions:space_infinity_integrated_ore_processor",
@@ -4691,6 +4692,12 @@ var GTL = (() => {
       return { ...m, ocProfile: "perfect_subtick", supportsParallelHatch: true };
     if (id === "gtceu:wood_distillation")
       return { ...m, ocProfile: "standard", supportsParallelHatch: true };
+    if (id === "gtladditions:subatomic_transmutatioon_core")
+      return { ...m, ocProfile: "standard", supportsCoil: true, supportsParallelHatch: false };
+    if (advSpaceModule(m))
+      return { ...m, ocProfile: "standard", supportsParallelHatch: false };
+    if (id === "gtceu:block_conversion_room")
+      return { ...m, ocProfile: "standard", supportsParallelHatch: false };
     if (fixedDurationMultiSet.has(id))
       return { ...m, ocProfile: "standard", supportsParallelHatch: false };
     if (id === "gtladditions:arcanic_armillary")
@@ -4883,6 +4890,69 @@ var GTL = (() => {
     if (m.multi && amps >= 256 && !laser(m) && !c.energyLinked && !c.energyLinkedHatches?.length) return fail("\u6B64\u673A\u5668\u672A\u6807\u6CE8\u6FC0\u5149\u4ED3\u652F\u6301");
     if (dual && amps < 2) return fail("\u53CC\u4ED3\u603B\u7535\u6D41\u4E0D\u8DB3");
     if (recipeTier > mt) return fail("\u914D\u65B9\u9700\u8981 " + getTierName(recipeTier) + "\uFF0C\u5F53\u524D\u51C6\u5165 " + getTierName(mt));
+    if (id === "gtladditions:subatomic_transmutatioon_core") {
+      const UHV_EUT = 1966080;
+      if (coil.temperature < 14400) return fail("\u53EA\u80FD\u4F7F\u7528\u6CF0\u5766\u94A2\u6216\u4EE5\u4E0A\u7EBF\u5708\uFF08\u2265 14,400 K\uFF09");
+      if (mt < 9 || power < UHV_EUT) return fail("\u9700\u8981 UHV \u7535\u538B\u80FD\u6E90\u8F93\u5165\u4ED3\uFF08\u81F3\u5C11 1,966,080 EU/t\uFF09");
+      const cardIdx = Math.max(1, Math.min(4, Math.round(c.moduleTier ?? 1)));
+      const [cardName, exp, dur] = [
+        ["\u8F6C\u6362\u5361", 2, 60],
+        ["\u9AD8\u901F\u8F6C\u6362\u5361", 3.5, 40],
+        ["\u6781\u9650\u8F6C\u6362\u5361", 4.2, 30],
+        ["\u661F\u9635", 6.35, 20]
+      ][cardIdx - 1];
+      const baseTemp = Math.floor(coil.temperature / 100);
+      const par2 = Math.max(1, Math.trunc(Math.pow(baseTemp, exp)));
+      p.actualEUt = UHV_EUT;
+      step(
+        "\u4E9A\u539F\u5B50\u7F6E\u6362",
+        `${cardName} \xB7 (${baseTemp})^${exp} = ${formatExactInt(par2)} \u8DEF \xB7 \u56FA\u5B9A UHV / ${dur} t`
+      );
+      return finish(dur, par2, 1);
+    }
+    if ((id === "gtceu:block_conversion_room" || id === "gtceu:large_block_conversion_room") && r.t === "gtceu:em_resonance_conversion_field") {
+      if (mt < 2) return fail("\u65B9\u5757\u8F6C\u6362\u5BA4\u9700\u8981 MV \u6216\u4EE5\u4E0A\u7535\u538B");
+      const am = id === "gtceu:large_block_conversion_room" ? 64 : 4;
+      const fast = (c.moduleTier ?? 1) >= 2;
+      const par2 = fast ? 15552 : Math.max(1, mt * am - 7);
+      p.actualEUt = Math.min(power, Math.max(128, getTierVoltage(mt)));
+      step(
+        "\u65B9\u5757\u8F6C\u6362",
+        `${fast ? "\u9AD8\u901F\u8F6C\u6362\u6A21\u62DF\u5361" : "\u5E38\u89C4 / \u8F6C\u6362\u6A21\u62DF\u5361"} \xB7 \u6BCF\u6B21 ${formatExactInt(par2)} \u4E2A / 20 t`
+      );
+      return finish(20, par2, 1);
+    }
+    if (advSpaceModule(m)) {
+      const host = c.elevatorTier ?? 8;
+      const motor = c.moduleTier ?? 1;
+      const mk2 = !!c.elevatorMk2;
+      if (host < 8) return fail("\u592A\u7A7A\u7535\u68AF\u4E3B\u673A\u7535\u538B\u4E0D\u8DB3\uFF0C\u81F3\u5C11\u9700\u8981 UV");
+      const reqMotor = Number(r.data?.SEPMTier ?? 1);
+      if (reqMotor > motor) return fail("\u592A\u7A7A\u7535\u68AF\u52A8\u529B\u6A21\u5757\u7B49\u7EA7\u4E0D\u8DB3\uFF0C\u914D\u65B9\u9700\u8981 MK" + reqMotor);
+      const durMul = 0.8 ** (host - 8);
+      const perThreadPar = (mk2 ? 12 : 8) ** (motor - 1);
+      const threads = 128 + (c.extraThreads ?? 0);
+      const limit2 = Math.min(Number.MAX_SAFE_INTEGER, perThreadPar * threads);
+      const minTicks = c.minimumTicks ?? 20;
+      const euPerCraft = base * d * durMul;
+      const autoBatch = Math.min(limit2, Math.max(1, Math.floor(power * minTicks / Math.max(1, euPerCraft))));
+      const batch = c.batchSize && c.batchSize > 0 ? c.batchSize : autoBatch;
+      if (batch > limit2) return fail("\u672C\u8F6E\u5E76\u884C\u8D85\u8FC7\u4E0A\u9650 " + formatExactInt(limit2));
+      const total = euPerCraft * batch;
+      const duration = Math.max(1, Math.round(Math.max(minTicks, total / power)));
+      if (duration > INT_MAX) return fail("\u6279\u6B21\u8D85\u51FA\u65F6\u957F\u8303\u56F4\uFF0C\u8BF7\u51CF\u5C11\u672C\u8F6E\u4EFD\u6570");
+      p.actualEUt = Math.max(1, Math.min(power, Math.floor(total / duration)));
+      const pct = Math.round(durMul * 1e3) / 10;
+      step(
+        "\u592A\u7A7A\u7535\u68AF",
+        `${mk2 ? "\u592A\u7A7A\u7535\u68AF MK2" : "\u592A\u7A7A\u7535\u68AF"} ${getTierName(host)}\uFF08\u8017\u65F6/\u8017\u80FD \xD7${pct}%\uFF09 \xB7 \u52A8\u529B\u6A21\u5757 MK${motor}`
+      );
+      step(
+        "\u8FDB\u9636\u5E76\u884C",
+        `${mk2 ? "12" : "8"}^${motor - 1} = ${formatExactInt(perThreadPar)}/\u7EBF\u7A0B \xD7 ${threads} \u7EBF\u7A0B \u2192 \u672C\u8F6E ${formatExactInt(batch)} \u8DEF \xB7 ${duration} t`
+      );
+      return finish(duration, batch, 1);
+    }
     if (id === "gtladditions:biological_simulation_laboratory") {
       const [max, multiplier, time] = [
         [64, 1, 1],
@@ -4995,9 +5065,16 @@ var GTL = (() => {
     }
     if (spaceModule(m)) {
       const host = c.elevatorTier ?? 8, motor = c.moduleTier ?? 1;
-      if (host < 8 || Number(r.data?.SEPMTier ?? 1) > motor) return fail("\u592A\u7A7A\u7535\u68AF\u6216\u52A8\u529B\u6A21\u5757\u7B49\u7EA7\u4E0D\u8DB3");
-      ticks = Math.max(1, Math.floor(d * 0.8 ** (host - 8)));
-      step("\u7535\u68AF", getTierName(host) + " \u4E3B\u673A \xB7 \u52A8\u529B\u6A21\u5757 MK" + motor + " \xB7 " + ticks + " t");
+      if (host < 8) return fail("\u592A\u7A7A\u7535\u68AF\u4E3B\u673A\u7535\u538B\u4E0D\u8DB3\uFF0C\u81F3\u5C11\u9700\u8981 UV");
+      const reqMotor = Number(r.data?.SEPMTier ?? 1);
+      if (reqMotor > motor) return fail("\u592A\u7A7A\u7535\u68AF\u52A8\u529B\u6A21\u5757\u7B49\u7EA7\u4E0D\u8DB3\uFF0C\u914D\u65B9\u9700\u8981 MK" + reqMotor);
+      const durMul = 0.8 ** (host - 8);
+      ticks = Math.max(1, Math.floor(d * durMul));
+      const pct = Math.round(durMul * 1e3) / 10;
+      step(
+        "\u592A\u7A7A\u7535\u68AF",
+        `${getTierName(host)} \u4E3B\u673A\uFF08\u8017\u65F6 \xD7${pct}%\uFF09 \xB7 \u52A8\u529B\u6A21\u5757 MK${motor}\uFF08\u4E0A\u9650 4^${motor - 1}\uFF09 \u2192 ${ticks} t`
+      );
     }
     if (id === "gtceu:chemical_distort" && coil.temperature < required)
       return fail("\u7EBF\u5708\u6E29\u5EA6\u4E0D\u8DB3\uFF0C\u626D\u66F2\u4EEA\u65E0\u7535\u538B\u52A0\u6E29");
@@ -5262,7 +5339,7 @@ var GTL = (() => {
       ...recipe,
       ii: recipe.ii?.map((ing, index) => {
         const id = cfg.inputChoices?.[index];
-        return id && ing.alts?.includes(id) ? { ...ing, id } : ing;
+        return id && ing.alts?.includes(id) ? { ...ing, id, inferred: false } : ing;
       })
     };
   }
@@ -5322,8 +5399,8 @@ var GTL = (() => {
         if (ing.id.charCodeAt(0) === 35 && merged.length > 0) {
           ing.tag = tag;
           ing.id = merged[0];
-          ing.inferred = true;
         }
+        if (ing.inferred) ing.inferred = false;
         if (merged.length > 1 && (!ing.alts || merged.length !== ing.alts.length)) {
           ing.alts = merged;
           for (let k = 0; k < merged.length; k++) {
@@ -5525,7 +5602,7 @@ var GTL = (() => {
     const cappedNodes = valid.filter((n) => n.config.builtCount != null);
     const preview = !capacityMode && !targetOutMap.size && !pinnedNodes.length;
     const anchors = [...valid].reverse();
-    const anchor = anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ?? anchors[0];
+    const anchor = anchors.find((n) => n.outPerMachine.size > 0 && [...n.outPerMachine.keys()].every((k) => !consumersOf.has(k))) ?? anchors.find((n) => [...n.outPerMachine.keys()].some((k) => !consumersOf.has(k))) ?? anchors[0];
     const autoPreviewNodeId = preview ? anchor?.nodeId : void 0;
     const strict = !!plan.strictEdges;
     const routedIds = /* @__PURE__ */ new Set();
@@ -8582,9 +8659,15 @@ var GTL = (() => {
       this.recipesByOutput = /* @__PURE__ */ new Map();
       this.recipesByInput = /* @__PURE__ */ new Map();
       this.recipesByType = /* @__PURE__ */ new Map();
+      const CONVERSION_MACHINES = /* @__PURE__ */ new Set([
+        "gtladditions:subatomic_transmutatioon_core",
+        "gtceu:large_block_conversion_room",
+        "gtceu:block_conversion_room"
+      ]);
       const rawMachines = catalog.machines;
       for (let i = 0; i < rawMachines.length; i++) {
-        const m = machineRules(rawMachines[i]);
+        const baseM = machineRules(rawMachines[i]);
+        const m = CONVERSION_MACHINES.has(baseM.id) && !baseM.types.includes("gtceu:em_resonance_conversion_field") ? { ...baseM, types: [...baseM.types, "gtceu:em_resonance_conversion_field"] } : baseM;
         this.machinesById.set(m.id, m);
         const types = m.types;
         for (let j = 0; j < types.length; j++) {
@@ -8742,6 +8825,9 @@ var GTL = (() => {
         }
         if (fusion(m) && 16e7 * 2 ** (m.tier - 6) < Number(r.data?.eu_to_start)) return false;
         if (nanoTier(m) && nanoTier(m) < Number(r.data?.nano_forge_tier)) return false;
+        if (m.id === "gtladditions:subatomic_transmutatioon_core" && maxTier < 9) return false;
+        if ((m.id === "gtceu:block_conversion_room" || m.id === "gtceu:large_block_conversion_room") && maxTier < 2)
+          return false;
         return true;
       });
       const consumeEu = r.eu ?? 0;
@@ -8756,6 +8842,9 @@ var GTL = (() => {
     getDefaultMachineForRecipe(r, maxTier = 14) {
       const list = this.candidates(r, maxTier);
       const reqTemp = Number(r.data?.ebf_temp || 0);
+      if (r.t === "gtceu:em_resonance_conversion_field") {
+        return list.find((m) => m.id === "gtladditions:subatomic_transmutatioon_core") ?? list.find((m) => m.id === "gtceu:large_block_conversion_room") ?? list[0];
+      }
       return list.find((m) => m.id === r.t && !(m.id === "gtceu:electric_blast_furnace" && reqTemp > 96200)) ?? list.find((m) => fusion(m) || nanoTier(m) > 0) ?? list.find((m) => !m.multi && m.ocProfile !== "steam") ?? list.find((m) => m.ocProfile === "gcym") ?? list.find((m) => m.ocProfile !== "steam") ?? list[0];
     }
     getRecipesProducing(kind, id) {
@@ -8901,6 +8990,9 @@ var GTL = (() => {
     if (machineId === "gtceu:dimensionally_transcendent_plasma_forge" && recipe.t === "gtceu:stellar_forge") {
       return 16;
     }
+    if (machineId === "gtladditions:subatomic_transmutatioon_core") {
+      return 9;
+    }
     const reqTemp = typeof recipe.data?.ebf_temp === "number" ? recipe.data.ebf_temp : 0;
     if (reqTemp <= 0) return 0;
     const idx = GTL_COILS.findIndex((c) => c.temperature >= reqTemp);
@@ -8912,14 +9004,18 @@ var GTL = (() => {
     const power = recipe.eu || recipe.eup || 0;
     const neededPower = power;
     const rt = getTierForVoltage(neededPower);
-    const voltageTier = fixedTier(machine) ? machine.tier : Math.min(maxTier, Math.max(machine.tier, rt, 4, getTierForVoltage(baselinePower(machine))));
+    const minMachineTier = machine.id === "gtladditions:subatomic_transmutatioon_core" ? 9 : machine.id === "gtceu:block_conversion_room" || machine.id === "gtceu:large_block_conversion_room" ? 2 : machine.tier;
+    const voltageTier = fixedTier(machine) ? machine.tier : Math.min(maxTier, Math.max(minMachineTier, rt, 4, getTierForVoltage(baselinePower(machine))));
     const tierVolt = VOLTAGE_TIERS[voltageTier]?.voltage ?? 2147483648;
     const amps = fixedTier(machine) ? nativeAmps(machine) : AMP_PRESETS.find(
       (a) => a >= (multiOnlyLaser(machine) ? 256 : 4) && a * tierVolt >= neededPower && (a < 256 || laser(machine))
     ) ?? 4;
     return {
       nodeType: "machine",
-      moduleTier: Number(recipe.data?.SEPMTier ?? 1),
+      ...spaceModule(machine) ? {
+        elevatorTier: Math.max(8, Math.min(14, Math.max(8, rt))),
+        moduleTier: Math.max(1, Number(recipe.data?.SEPMTier ?? 1))
+      } : { moduleTier: Number(recipe.data?.SEPMTier ?? 1) },
       recipeId: recipe.id,
       machineId: machine.id,
       voltageTier,
@@ -9746,6 +9842,9 @@ var GTL = (() => {
                 customLabel: cfg2.customLabel,
                 collapsed: cfg2.collapsed,
                 inputChoices: cfg2.inputChoices,
+                ...cfg2.elevatorTier != null ? { elevatorTier: cfg2.elevatorTier } : {},
+                ...cfg2.elevatorMk2 != null ? { elevatorMk2: cfg2.elevatorMk2 } : {},
+                ...cfg2.moduleTier != null ? { moduleTier: cfg2.moduleTier } : {},
                 energyHatchId: cfg2.energyHatchId,
                 energyHatchCount: cfg2.energyHatchCount,
                 energyHatches: cfg2.energyHatches,
@@ -10221,6 +10320,8 @@ var GTL = (() => {
       info.multi = !!m?.multi;
       info.supportsLaser = !!m && laser(m);
       info.supportsCoil = !!m?.supportsCoil;
+      info.spaceModule = spaceModule(m);
+      info.advSpaceModule = advSpaceModule(m);
       info.circuit = r.cir;
       const coilObj = GTL_COILS[d.coilIndex] ?? GTL_COILS[0];
       if (m?.supportsCoil && coilObj) {
@@ -10250,6 +10351,7 @@ var GTL = (() => {
         }
       }
       if (d.maintenanceHatchId) info.maintenanceHatchName = ds.getResourceName("item", d.maintenanceHatchId);
+      info.recipeTypeId = r.t;
       info.recipeTypeName = ds.getRecipeTypeName(r.t);
       if (info.parallel && d.parallelLimit > 1) {
         const phId = parallelHatch(d.parallelLimit);
