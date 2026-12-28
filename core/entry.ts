@@ -7,12 +7,17 @@ import {resolveInputs} from './engine/materials';
 import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,spaceModule,advSpaceModule,computeMachinePhysics,getTierForVoltage} from './engine/gtlPhysics';
 import {hatchRules,validParts,linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, getConfiguredHatches, getLinkedHatches, buildHatchPatch, buildLinkedPatch, sameHatchSlots, isConfigurableMaintenance, type HatchCategory} from './engine/hatches';
 
+import { optimizeMachine } from './engine/optimize';
+
+let optimization: { plan:object, id:string, token:number, result:ReturnType<typeof optimizeMachine> }|undefined;
+let serial=0;
 let readExpansion=createExpansionReader();
 // Read-only overlay for the current world. Never remove catalog recipes from
 // solver inputs or from a saved plan when moving between servers.
 let missingIds=new Set<string>();
 const worldCounts=new Map<string,{make:number,use:number,hidden:number}>();
 function resetWorldRecipes(ids:string[]){
+  optimization=undefined;
   missingIds=new Set(ids);
   worldCounts.clear();
 }
@@ -219,6 +224,25 @@ function view(){
 function dispatch(op,a){
  const s=store.getState(),p=active(),ds=s.dataset;
  if(op==='view')return view();
+ if(op==='optimizeMachine'){
+   optimization=undefined;
+   if(s.expansionPreview)throw Error('请先取消扩产预览，再优化原方案');
+   const [id,count,exact]=a;
+   const node=p.nodes.find(n=>n.id===id);
+   if(missingIds.has(node?.data.recipeId))throw Error('当前世界未加载此配方');
+   const result=optimizeMachine(p,ds,s.solveResult,id,count,!!exact);
+   optimization={plan:p,id,token:++serial,result};
+   return {...result,token:serial,choices:result.choices.map(({patch,...info})=>info)};
+ }
+ if(op==='applyOptimization'){
+   const [token,index]=a;
+   if(!optimization||optimization.plan!==p||optimization.token!==token||s.expansionPreview||
+      !Number.isInteger(index)||!optimization.result.choices[index])throw Error('方案或配方已变化，请重新优化');
+   const {id,result}=optimization;
+   optimization=undefined;
+   s.updateMachineConfig(id,result.choices[index].patch);
+   return view();
+ }
  if(op==='worldRecipes'){
    resetWorldRecipes(a[0].filter(id=>ds.recipesById.has(id)));
    const addedTags=a[1]&&typeof a[1]==='object'?ds.applyLiveTags(a[1]):0;

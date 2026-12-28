@@ -2135,6 +2135,10 @@ public final class BoardScreen extends Screen {
             "更换 ▾","点击展开下拉栏更换执行此配方的机型",()->openMachineDropdown(b)));
 
         if(multi){
+            if(!fixed&&num(info,"energyMax")>0)cards.add(new ConfigCard("optimizer","自动优化机器配置",s(d,"machineId"),TEAL,
+                "指定台数 · 保持整线产量","能源仓 + 并行控制仓",
+                "当前 "+fmt(num(z,"ceilMachineCount"))+" 台 · "+formatEuRate(num(z,"totalEUt")),"省电 ▸",
+                "指定此工序台数，按平均耗电推荐配仓，确认后才应用",()->optimizerPrompt(b,true)));
             // 2. Energy hatch card(s) - 2 independent cards when max == 2, summary + multi-group when max != 2
             addPowerHatchCards(cards,b,"energy","能源仓",GOLD);
 
@@ -2414,7 +2418,7 @@ public final class BoardScreen extends Screen {
             int sy=top+barH*scroll/totalRows;
             fill(x+a-6,sy,x+a-4,sy+Math.max(8,barH*visRows/totalRows),TEAL);
         }
-        text("点击任意属性卡片展开下拉栏修改  ·  修改即时生效并留在此页  ·  Esc 关闭",x+10,y+b-13,MUTED);
+        text("点击属性卡片修改  ·  自动优化需确认后应用  ·  Esc 关闭",x+10,y+b-13,MUTED);
 
         // Inline Dropdown Overlay when a card is clicked
         if(activeDropdown!=null){
@@ -3273,6 +3277,66 @@ public final class BoardScreen extends Screen {
     void patch(Box b,String key,Object value){
         Map<String,Object> map=new HashMap<>();map.put(key,value);
         action(s(b.d,"nodeType").equals("machine")?"updateMachineConfig":"updateNodeData",b.id,map);
+    }
+    void optimizerPrompt(Box b,boolean exact){
+        if(yes(expansion,"isPreview")){notice("请先在扩产面板点「取消」，再优化原方案");return;}
+        if(isCapacityMode(solve)){notice("请先切回目标配平模式");return;}
+        if(hasNum(b.d,"pinnedCount")){notice("此机器已满载锁定，请选择要优化的上游机器");return;}
+        ask("自动优化 · "+s(b.info,"name")+(exact?"   /   指定台数":"   /   台数上限"),"1",value->{
+            int count;
+            try{count=Integer.parseInt(value.trim());if(count<1)throw new NumberFormatException();}
+            catch(NumberFormatException ex){notice("请输入大于零的整数台数");return;}
+            menu("自动优化 · "+s(b.info,"name"));
+            info("正在筛选能源仓、并行仓并复核整线配平…");
+            row("返回设置",()->optimizerPrompt(b,exact));
+            long token=++revision;pending++;
+            Session.query(()->revision==token,result->{
+                pending--;
+                if(revision!=token)return;
+                if(result.has("error")){
+                    menu("暂时无法优化");
+                    note("ui:info",s(result,"error"),AMBER,s(result,"error"),null);
+                    row("返回机器配置",()->configure(b));return;
+                }
+                optimizerResults(b,result);
+            },"optimizeMachine",b.id,count,exact);
+        });
+        note("ui:bolt",exact?"输入配平后需要的整机台数，允许部分负载":"输入允许使用的最大台数，可推荐更少的机器",TEAL,"",null);
+        info("保留产量目标、满载锁定和维护仓，搜索单仓与双仓组合。");
+        info("按 Enter 预览，仅在确认后修改当前工序。");
+        row(exact?"改用台数上限":"改用指定台数",()->optimizerPrompt(b,!exact));
+        row("返回机器配置",()->configure(b));
+    }
+    void optimizerResults(Box b,JsonObject result){
+        boolean exact=yes(result,"exact");
+        menu("自动优化 · "+s(b.info,"name")+"   /   "+(exact?"指定":"最多")+fmt(num(result,"count"))+" 台");
+        double before=num(result,"baseline");
+        section("当前 "+fmt(num(result,"before"))+" 台 · 本工序平均 "+formatEuRate(before));
+        note("ui:bolt",s(result,"basis"),TEAL,s(result,"basis"),null);
+        if(arr(result,"choices").isEmpty())note("ui:info",s(result,"reason"),AMBER,s(result,"reason"),null);
+        int i=0;
+        for(var e:arr(result,"choices")){
+            var c=e.getAsJsonObject();int idx=i++;
+            double avg=num(c,"average"),delta=before-avg;
+            String desc=fmt(num(c,"needed"))+" 台 · "+formatPercent(num(c,"utilization"))+" · "+formatEuRate(avg);
+            String parts=s(c,"energy")+"  /  "+s(c,"parallel");
+            String diff=(delta>=0?"节省 ":"增加 ")+formatEuRate(Math.abs(delta));
+            row((idx==0?"推荐  ":"备选  ")+desc+"    "+parts,idx==0?TEAL:BLUE,
+                "查看配置与节电量\n"+parts+"\n"+diff+" · 单台峰值 "+formatEuRate(num(c,"peak")),()->{
+                    menu("确认配仓 · "+s(b.info,"name"));
+                    section(desc);
+                    note("ui:bolt",s(c,"energy"),GOLD,s(c,"energy"),null);
+                    info(s(c,"parallel")+" · 上限 "+fmt(num(c,"limit")));
+                    info("单台峰值 "+formatEuRate(num(c,"peak"))+" · 单台 "+compact(num(c,"speed"))+" 次/s");
+                    note("ui:bolt","本工序平均 "+formatEuRate(before)+" → "+formatEuRate(avg)+" · "+diff,delta>=0?TEAL:AMBER,"",null);
+                    info("整线平均 "+formatEuRate(num(c,"line"))+" · 已核对产量与满载锁定");
+                    row("应用到此工序    同步供电参数，可用 Ctrl + Z 撤销",TEAL,"确认应用所选配仓",()->action("applyOptimization",(int)num(result,"token"),idx),null);
+                    row("返回推荐列表",()->optimizerResults(b,result));
+                },null);
+        }
+        info("已试算 "+fmt(num(result,"tested"))+" 组 · 按工序平均耗电排序，点击查看详情");
+        row("重新指定台数",()->optimizerPrompt(b,exact));
+        row("返回机器配置",()->configure(b));
     }
     void configure(Box b){
         var d=b.d;
@@ -4814,7 +4878,7 @@ public final class BoardScreen extends Screen {
         text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.7.1   /   快捷操作");
+        menu("GTL Planner  0.8.0   /   快捷操作");
         card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
         card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
         card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);
@@ -4827,7 +4891,7 @@ public final class BoardScreen extends Screen {
         guide("ui:book","原生 JEI","R / U","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
         guide("ui:list","配方明细","Tab","滚轮分区翻页，Tab 切换输入输出，Esc 返回配方列表。");
         section("机器与建设");
-        guide("ui:wrench","右键配置机器","右键","点击属性卡更换参数。双仓可独立混装型号和安培，维护仓可自定义耗时倍率。");
+        guide("ui:wrench","右键配置机器","右键","点击「自动优化机器配置」指定台数并比较耗电，确认后应用。双仓可独立混装。");
         guide("ui:gauge","配平与产能","产能","点击总览的配平依据或工具栏模式切换，按已有设备测算最高净产、负载和瓶颈。");
         guide("ui:rocket","扩产预览","E","预览中可改目标、对比加机与升级。另存后建造，完工再点「确认建成」更新已建台数。");
         guide("ui:parallel","台数与并行","×N","已建 → 所需（+新增）指整道工序的机器数。单机并行是每台机器一次可处理的配方份数。");

@@ -10163,11 +10163,130 @@ var GTL = (() => {
     };
   });
 
+  // core/engine/optimize.ts
+  var close = (a, b) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
+  var feasible = (s) => s.status === "optimal" || s.status === "feasible";
+  function preservesLine(base, next) {
+    if (!feasible(next) || next.resources.some((x) => (x.deficit ?? 0) > 1e-7)) return false;
+    for (const [id, old] of Object.entries(base.nodes)) {
+      const now = next.nodes[id];
+      if (!now || !close(old.machineCount * old.physics.craftsPerSec, now.machineCount * now.physics.craftsPerSec)) return false;
+      for (const side of ["inputRates", "outputRates"]) {
+        for (const k of /* @__PURE__ */ new Set([...Object.keys(old[side]), ...Object.keys(now[side])]))
+          if (k !== "power" && !close(old[side][k] ?? 0, now[side][k] ?? 0)) return false;
+      }
+    }
+    return base.basis.pinnedNodeIds.every((id) => close(next.nodes[id].utilization, 1));
+  }
+  function optimizeMachine(plan, ds, base, id, count, exact) {
+    if (!Number.isSafeInteger(count) || count < 1) throw Error("\u8BF7\u8F93\u5165\u6B63\u6574\u6570\u53F0\u6570");
+    if (base.solveMode !== "balance") throw Error("\u8BF7\u5207\u56DE\u76EE\u6807\u914D\u5E73\u6A21\u5F0F");
+    if (base.basis.kind === "preview") throw Error("\u8BF7\u5148\u9501\u5B9A\u672B\u7AEF\u673A\u5668\u6EE1\u8F7D\u53F0\u6570\uFF0C\u6216\u8BBE\u7F6E\u76EE\u6807\u4EA7\u91CF");
+    if (!feasible(base) || base.resources.some((x) => (x.deficit ?? 0) > 1e-7)) throw Error("\u8BF7\u5148\u89E3\u51B3\u539F\u65B9\u6848\u7684\u914D\u5E73\u7F3A\u53E3");
+    const cfg = plan.nodes.find((n) => n.id === id)?.data, old = base.nodes[id];
+    if (cfg?.nodeType !== "machine") throw Error("\u8BF7\u9009\u62E9\u673A\u5668\u5DE5\u5E8F");
+    if (cfg.pinnedCount != null) throw Error("\u6B64\u5DE5\u5E8F\u5DF2\u6EE1\u8F7D\u9501\u5B9A\u3002\u8BF7\u4FDD\u7559\u672B\u7AEF\u9501\u5B9A\uFF0C\u53EA\u4F18\u5316\u672A\u9501\u5B9A\u7684\u4E0A\u6E38\u5DE5\u5E8F");
+    if (!old?.physics.valid || !(old.machineCount > 0)) throw Error("\u8BE5\u5DE5\u5E8F\u672A\u53C2\u4E0E\u914D\u5E73\uFF0C\u8BF7\u68C0\u67E5\u8FDE\u7EBF\u548C\u673A\u5668\u914D\u7F6E");
+    const m = ds.machinesById.get(cfg.machineId), r = resolveInputs(ds.recipesById.get(cfg.recipeId), cfg);
+    const rules = hatchRules(m, r);
+    if (!m || !r || fixedTier(m) || !rules.energyMax || !old.physics.actualEUt || old.physics.generatedEUt)
+      throw Error("\u4EC5\u652F\u6301\u53EF\u8C03\u80FD\u6E90\u4ED3\u7684\u8017\u7535\u591A\u65B9\u5757\u673A\u5668");
+    if (getConfiguredHatches(cfg, "laser").length || getLinkedHatches(cfg, "laser").length)
+      throw Error("\u5DF2\u88C5\u6FC0\u5149\u9776\u4ED3\uFF0C\u6682\u4E0D\u652F\u6301\u6DF7\u5408\u4F9B\u7535\u4F18\u5316");
+    const demand = old.physics.craftsPerSec * old.machineCount;
+    const tier = plan.maxTier ?? 14, catalog = getHatchCatalog(ds.catalog);
+    const options = catalog.energy.filter((h) => h.tier <= tier && rules.allowsPart(h));
+    const limits = m.supportsParallelHatch && structures[m.id]?.[5] ? PARALLEL_PRESETS.filter((n) => n <= Math.max(1, 4 ** (tier - 2)) && (n === 1 || tier >= 5)) : [cfg.parallelLimit];
+    if (Object.keys(validParts(ds.catalog, m, cfg, r)).some((k) => k.startsWith("maintenance"))) throw Error("\u8BF7\u5148\u4FEE\u6B63\u7EF4\u62A4\u4ED3\u914D\u7F6E");
+    const current = getConfiguredHatches(cfg, "energy");
+    const order = (a, b) => (close(a.average, b.average) ? 0 : a.average - b.average) || a.peak - b.peak || a.limit - b.limit || a.changes - b.changes || a.slots - b.slots || a.tier - b.tier || a.power - b.power || a.peak - b.peak;
+    const candidates = /* @__PURE__ */ new Map();
+    let tested = 0, minCount = Infinity;
+    const supplies = /* @__PURE__ */ new Map();
+    function register(parts) {
+      if (!rules.allowsSet("energy", parts.map((opt) => ({ opt, count: 1 })))) return;
+      const slots = parts.map((h) => ({ id: h.id, count: 1 }));
+      const supplyPatch = { ...buildHatchPatch("energy", slots), ...buildLinkedPatch("energy", slots) };
+      const supply = linkedPower({ ...cfg, ...supplyPatch });
+      const key2 = [supply.tier, supply.count, supply.amps, supply.power].join("/");
+      if (!supplies.has(key2) || sameHatchSlots(current, slots)) supplies.set(key2, parts);
+    }
+    function evaluate(parts) {
+      const slots = parts.map((h) => ({ id: h.id, count: 1 }));
+      const supplyPatch = { ...buildHatchPatch("energy", slots), ...buildLinkedPatch("energy", slots) };
+      const supply = linkedPower({ ...cfg, ...supplyPatch });
+      const energy = parts.map((h) => h.name).join(" + ");
+      const changed = Number(!sameHatchSlots(current, slots));
+      for (const limit of limits) {
+        const patch = { ...supplyPatch, voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count, parallelLimit: limit };
+        const phys = computeMachinePhysics(r, m, { ...cfg, ...patch });
+        tested++;
+        if (!phys.valid || !(phys.craftsPerSec > 0) || !(phys.actualEUt > 0) || phys.actualEUt > supply.power) continue;
+        const needed = Math.max(1, Math.ceil(demand / phys.craftsPerSec - 1e-8));
+        minCount = Math.min(minCount, needed);
+        if (needed > count || exact && needed !== count) continue;
+        const ph = limit > 1 ? parallelHatch(limit) : null;
+        const choice = {
+          patch,
+          energy,
+          limit,
+          parallel: ph ? ds.getResourceName("item", ph) : "\u65E0\u9700\u5E76\u884C\u4ED3",
+          power: supply.power,
+          tier: supply.tier,
+          slots: parts.length,
+          changes: changed + Number(limit !== cfg.parallelLimit),
+          peak: phys.actualEUt,
+          speed: phys.craftsPerSec,
+          average: demand / phys.craftsPerSec * phys.actualEUt
+        };
+        const key2 = [limit, choice.speed, choice.peak, phys.chanceBoostTiers, phys.outputMultiplier, phys.cwuPerSec].join("/");
+        const prev = candidates.get(key2);
+        if (!prev || order(choice, prev) < 0) candidates.set(key2, choice);
+      }
+    }
+    for (const [i, h] of options.entries()) {
+      register([h]);
+      if (rules.energyMax >= 2) for (let j = i; j < options.length; j++) register([h, options[j]]);
+    }
+    for (const parts of supplies.values()) evaluate(parts);
+    const choices = [], seen = /* @__PURE__ */ new Set();
+    let checked = 0;
+    for (const c of [...candidates.values()].sort(order)) {
+      if (checked >= 64) break;
+      if (seen.has(c.limit) || choices.some((x) => x.limit < c.limit && x.peak <= c.peak && x.changes <= c.changes)) continue;
+      const data = { ...cfg, ...c.patch };
+      if (Object.keys(validParts(ds.catalog, m, data, r)).length) continue;
+      const nodes = plan.nodes.map((n) => n.id === id ? { ...n, data } : n);
+      const next = solveProductionPlan({ ...plan, nodes }, { recipesById: ds.recipesById, machinesById: ds.machinesById, getResourceName: (kind, key2) => ds.getResourceName(kind, key2) });
+      checked++;
+      const z = next.nodes[id];
+      if (!z || !preservesLine(base, next) || z.ceilMachineCount > count || exact && z.ceilMachineCount !== count) continue;
+      choices.push({ ...c, average: z.totalEUt, utilization: z.utilization, needed: z.ceilMachineCount, line: next.totalEUtConsumed });
+      seen.add(c.limit);
+      if (choices.length === 4) break;
+    }
+    return {
+      choices,
+      tested,
+      checked,
+      count,
+      exact,
+      demand,
+      baseline: old.totalEUt,
+      before: old.ceilMachineCount,
+      basis: base.basis.detail,
+      reason: choices.length ? "" : checked >= 64 ? "\u6574\u7EBF\u590D\u6838\u8FBE\u5230 64 \u7EC4\uFF0C\u5C1A\u672A\u627E\u5230\u4FDD\u6301\u5404\u5DE5\u5E8F\u6D41\u91CF\u7684\u7EC4\u5408" : Number.isFinite(minCount) && minCount > count ? "\u5F53\u524D\u79D1\u6280\u4E0A\u9650\u4E0B\u81F3\u5C11\u9700\u8981 " + minCount + " \u53F0\uFF0C\u8BF7\u63D0\u9AD8\u53F0\u6570\u6216\u79D1\u6280\u4E0A\u9650" : "\u6CA1\u6709\u4FDD\u6301\u6574\u7EBF\u4EA7\u91CF\u7684\u7EC4\u5408\uFF0C\u8BF7\u68C0\u67E5\u79D1\u6280\u4E0A\u9650\u3001\u7EF4\u62A4\u4ED3\u548C\u6279\u5904\u7406\u9650\u5236\uFF0C\u6216\u6539\u7528\u53F0\u6570\u4E0A\u9650"
+    };
+  }
+
   // core/entry.ts
+  var optimization;
+  var serial = 0;
   var readExpansion = createExpansionReader();
   var missingIds = /* @__PURE__ */ new Set();
   var worldCounts = /* @__PURE__ */ new Map();
   function resetWorldRecipes(ids2) {
+    optimization = void 0;
     missingIds = new Set(ids2);
     worldCounts.clear();
   }
@@ -10418,6 +10537,24 @@ var GTL = (() => {
   function dispatch(op, a) {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset;
     if (op === "view") return view();
+    if (op === "optimizeMachine") {
+      optimization = void 0;
+      if (s.expansionPreview) throw Error("\u8BF7\u5148\u53D6\u6D88\u6269\u4EA7\u9884\u89C8\uFF0C\u518D\u4F18\u5316\u539F\u65B9\u6848");
+      const [id, count, exact] = a;
+      const node = p.nodes.find((n) => n.id === id);
+      if (missingIds.has(node?.data.recipeId)) throw Error("\u5F53\u524D\u4E16\u754C\u672A\u52A0\u8F7D\u6B64\u914D\u65B9");
+      const result = optimizeMachine(p, ds, s.solveResult, id, count, !!exact);
+      optimization = { plan: p, id, token: ++serial, result };
+      return { ...result, token: serial, choices: result.choices.map(({ patch, ...info }) => info) };
+    }
+    if (op === "applyOptimization") {
+      const [token, index] = a;
+      if (!optimization || optimization.plan !== p || optimization.token !== token || s.expansionPreview || !Number.isInteger(index) || !optimization.result.choices[index]) throw Error("\u65B9\u6848\u6216\u914D\u65B9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u4F18\u5316");
+      const { id, result } = optimization;
+      optimization = void 0;
+      s.updateMachineConfig(id, result.choices[index].patch);
+      return view();
+    }
     if (op === "worldRecipes") {
       resetWorldRecipes(a[0].filter((id) => ds.recipesById.has(id)));
       const addedTags = a[1] && typeof a[1] === "object" ? ds.applyLiveTags(a[1]) : 0;

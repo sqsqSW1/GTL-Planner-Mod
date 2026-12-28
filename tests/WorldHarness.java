@@ -117,7 +117,17 @@ public class WorldHarness {
             case 247 -> {var sub=b.boxes.values().stream().filter(x->"gtladditions:subatomic_transmutatioon_core".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElseThrow(()->new AssertionError("missing subatomic_transmutatioon_core"));b.configure(sub);}
             case 248 -> {check(b.panelMode==BoardScreen.PanelMode.CONFIG,"subatomic config open");b.closePanel();b.action("add","kubejs:assembler_module/space_probe_mk1",java.util.Map.of("machineId","gtladditions:astral_convergence_nexus"));}
             case 249 -> {var adv=b.boxes.values().stream().filter(x->"gtladditions:astral_convergence_nexus".equals(BoardScreen.s(x.d,"machineId"))).findFirst().orElseThrow(()->new AssertionError("missing astral_convergence_nexus"));b.configure(adv);}
-            case 250 -> {check(b.panelMode==BoardScreen.PanelMode.CONFIG,"space elevator adv config open");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            case 250 -> {check(b.panelMode==BoardScreen.PanelMode.CONFIG,"space elevator adv config open");b.action("createPlan","配仓回归");}
+            case 251 -> b.action("add","ae2:macerator/sky_dust",java.util.Map.of("machineId","gtceu:large_maceration_tower"));
+            case 252 -> b.action("updateMachineConfig",b.boxes.values().iterator().next().id,java.util.Map.of("voltageTier",5,"amps",18,"parallelLimit",1024,"maintenanceHatchId","gtceu:auto_configuration_maintenance_hatch","maintenanceHatchCount",1,"maintenanceDurationMultiplier",0.2));
+            case 253 -> b.action("setTargetRate","item","ae2:sky_dust",65536.0*20/30,"output");
+            case 254 -> {var node=b.boxes.values().iterator().next();check(BoardScreen.num(node.z,"ceilMachineCount")==7,"original tower count");b.configure(node);}
+            case 255 -> press(b,"指定此工序台数");
+            case 256 -> {check(b.input!=null,"optimizer prompt");b.m_7933_(GLFW_KEY_ENTER,0,0);}
+            case 257 -> press(b,"查看配置与节电量");
+            case 258 -> press(b,"确认应用所选配仓");
+            case 259 -> {var node=b.boxes.values().iterator().next();check(BoardScreen.num(node.z,"ceilMachineCount")==1&&BoardScreen.num(node.d,"parallelLimit")==65536,"one optimized tower");b.action("undo");}
+            case 260 -> {check(BoardScreen.num(b.boxes.values().iterator().next().z,"ceilMachineCount")==7,"optimizer undo");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
         }
         stage++;
     }
