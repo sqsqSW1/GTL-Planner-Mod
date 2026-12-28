@@ -1,0 +1,322 @@
+[
+  {
+    "version": "v0.8.0",
+    "title": "指定工序台数，自动推荐节电配仓",
+    "files": [
+      {
+        "name": "GTL-Planner-0.8.0-forge-1.20.1.jar",
+        "sha256": "5e25b58fc5c24baf1f0423dddf7d314ea5f526726e12d9995d3940847891429f",
+        "size": 66372389
+      },
+      {
+        "name": "GTL-Planner-0.8.0-source.zip",
+        "sha256": "50141594ad0d37edbe0c864abea8252fdf113ce62c69c95652b60376d84f5f44",
+        "size": 13853037
+      }
+    ]
+  },
+  {
+    "version": "v0.7.1",
+    "title": "方块转换、太空电梯模块与配平交互修复",
+    "files": [
+      {
+        "name": "GTL-Planner-0.7.1-forge-1.20.1.jar",
+        "sha256": "78f4fe65126b22ee7a2c56ff1ee973880467a2f44b207c6539a3cc44ad5279ff",
+        "size": 66366616
+      },
+      {
+        "name": "GTL-Planner-0.7.1-source.zip",
+        "sha256": "035dc999310c3f72eb52b83fc39dbbc9639a3a72992f23ff0324ed39cb4ba454",
+        "size": 13840953
+      }
+    ]
+  },
+  {
+    "version": "v0.7.0",
+    "title": "产线数据看板与可替代原料选择",
+    "files": [
+      {
+        "name": "GTL-Planner-0.7.0-forge-1.20.1.jar",
+        "sha256": "f1e5fdea833a2456a1caf4b853594675d3445e56b87c15264505cdb6fd03a415",
+        "size": 66360898
+      },
+      {
+        "name": "GTL-Planner-0.7.0-source.zip",
+        "sha256": "7cd7eef699fae6caf17523dab333c8a897e1837811e377f1ddd95cd0f6415686",
+        "size": 13830844
+      }
+    ]
+  },
+  {
+    "version": "v0.6.0",
+    "title": "产能图表与多列菜单",
+    "files": [
+      {
+        "name": "GTL-Planner-0.6.0-forge-1.20.1.jar",
+        "sha256": "0b20c2c1d9e4adc8c95146d4d6ae3081f23694e3cec2225931ca61ade41a3913",
+        "size": 66309331
+      },
+      {
+        "name": "GTL-Planner-0.6.0-source.zip",
+        "sha256": "0689be028b9f3f563afe1f0418916f09f2183f10b8c2bcd77e8d8e769e78bce9",
+        "size": 13790965
+      }
+    ]
+  },
+  {
+    "version": "v0.5.3",
+    "title": "配置弹窗原地刷新",
+    "files": [
+      {
+        "name": "GTL-Planner-0.5.3-forge-1.20.1.jar",
+        "sha256": "3ce9636af70b8d7a52048817f9a51f5ba55d875ef3ef4ffe67d147d06c7642ab",
+        "size": 66297222
+      },
+      {
+        "name": "GTL-Planner-0.5.3-source.zip",
+        "sha256": "bea0d6a4a37f9645721f2f705f2a836e93a2cedf75de09eaaf5e88e9ec9ffd73",
+        "size": 13781393
+      }
+    ]
+  },
+  {
+    "version": "v0.5.2",
+    "title": "双仓混装与维护耗时",
+    "files": [
+      {
+        "name": "GTL-Planner-0.5.2-forge-1.20.1.jar",
+        "sha256": "7eca0ff2c8f0f26e07e9a95847f6d84ec2850abf0daffecd72f53746fa83ff58",
+        "size": 66296700
+      },
+      {
+        "name": "GTL-Planner-0.5.2-source.zip",
+        "sha256": "b9379a3619f6543112e18b93fa07c2618cfdfd5cf5e08499c7b9dc142ad78386",
+        "size": 13779234
+      }
+    ]
+  },
+  {
+    "version": "v0.5.1",
+    "title": "物料主干和局部聚焦",
+    "files": [
+      {
+        "name": "GTL-Planner-0.5.1-forge-1.20.1.jar",
+        "sha256": "e5879b5c4a0ae41548107793e19f95217cabf46405f7e07e30e153ebb9ca6ab9",
+        "size": 66284009
+      },
+      {
+        "name": "GTL-Planner-0.5.1-source.zip",
+        "sha256": "ebb17f9a5f576a5e693ee6880b62eedd3af5ed1eb28763dea4e8d66865858089",
+        "size": 13762041
+      }
+    ]
+  },
+  {
+    "version": "v0.5.0",
+    "title": "结构配仓与直角走线",
+    "files": [
+      {
+        "name": "GTL-Planner-0.5.0-forge-1.20.1.jar",
+        "sha256": "ab5862d58eb7cd1133a6a3e050e3e94ee0400ec8ab31af08aa04e0bef9fc95cf",
+        "size": 66268881
+      },
+      {
+        "name": "GTL-Planner-0.5.0-source.zip",
+        "sha256": "2f3d12d2d7aeb44929cdf54ee76fe3d2b422fba4f478f9d7e4423901a599f4f2",
+        "size": 13746580
+      }
+    ]
+  },
+  {
+    "version": "v0.4.2",
+    "title": "当前世界配方同步",
+    "files": [
+      {
+        "name": "GTL-Planner-0.4.2-forge-1.20.1.jar",
+        "sha256": "41124e73817d2bf9345a39f80d1431b7ee5031d882fdcf1ec946ff25271e9518",
+        "size": 66256195
+      },
+      {
+        "name": "GTL-Planner-0.4.2-source.zip",
+        "sha256": "36455f53e6e286c0800498d4a29e0bf333d5dadd10762d4d8fa8c885179800d3",
+        "size": 13715993
+      }
+    ]
+  },
+  {
+    "version": "v0.4.1",
+    "title": "扩产提速与订单检查",
+    "files": [
+      {
+        "name": "GTL-Planner-0.4.1-forge-1.20.1.jar",
+        "sha256": "f300fdde1502d531e844ac7b1687dc0d248a7eda8a471b1a00ae9eec24dc1fb6",
+        "size": 66252840
+      },
+      {
+        "name": "GTL-Planner-0.4.1-source.zip",
+        "sha256": "fdf820349ce0f20039316cef21876a46a369357135f484998c276514eaec0157",
+        "size": 13708248
+      }
+    ]
+  },
+  {
+    "version": "v0.4.0",
+    "title": "既有产线智能扩产",
+    "files": [
+      {
+        "name": "GTL-Planner-0.4.0-forge-1.20.1.jar",
+        "sha256": "e9def6999bed3781943686c28a1b89fc690ae72b06220bcfc65e3fc9ef42c920",
+        "size": 66252312
+      },
+      {
+        "name": "GTL-Planner-0.4.0-source.zip",
+        "sha256": "52d0f19c7941a81027f41f4db309d81425d1d98c868e9e915918ace6afd67d7d",
+        "size": 13698082
+      }
+    ]
+  },
+  {
+    "version": "v0.3.2",
+    "title": "完整配方与界面缩放",
+    "files": [
+      {
+        "name": "GTL-Planner-0.3.2-forge-1.20.1.jar",
+        "sha256": "bea1305025f2456e3909a849111b8f09af1091a126dad1f70e97e7a1884b4042",
+        "size": 66202318
+      },
+      {
+        "name": "GTL-Planner-0.3.2-source.zip",
+        "sha256": "b10d01f3341ef535fc9de9a07d96a3670b170ced0bceb6a307c74b4e2743bc37",
+        "size": 13614750
+      }
+    ]
+  },
+  {
+    "version": "v0.3.1",
+    "title": "搜索分页和类别浏览",
+    "files": [
+      {
+        "name": "GTL-Planner-0.3.1-forge-1.20.1.jar",
+        "sha256": "6bc26592ee3336bf537da67bd25d2b00f03b6f64dc3dacc8ea16651f7287d8c8",
+        "size": 66191257
+      },
+      {
+        "name": "GTL-Planner-0.3.1-source.zip",
+        "sha256": "6cdee270a1e2f860a6c14a17a65196024e09718b2b98ffcbf5482e42e6878349",
+        "size": 13600380
+      }
+    ]
+  },
+  {
+    "version": "v0.3.0",
+    "title": "JEI风格配方与属性卡片",
+    "files": [
+      {
+        "name": "GTL-Planner-0.3.0-forge-1.20.1.jar",
+        "sha256": "36363c7aa8267a767abdcc5287a9ba3803840eafb9d53b083456171c0297d20b",
+        "size": 66188736
+      },
+      {
+        "name": "GTL-Planner-0.3.0-source.zip",
+        "sha256": "868b2021c86b0c406743fa34ae4d6e3edff420c00dab219618029e2db8b50afd",
+        "size": 13589734
+      }
+    ]
+  },
+  {
+    "version": "v0.2.1",
+    "title": "主机方块图标",
+    "files": [
+      {
+        "name": "GTL-Planner-0.2.1-forge-1.20.1.jar",
+        "sha256": "47f65445c6ef0dcfcdd4f8f40e45e106f9612d03b35197292fdccfb1aba4add9",
+        "size": 66166343
+      },
+      {
+        "name": "GTL-Planner-0.2.1-source.zip",
+        "sha256": "205c3ad70d1485449f7e97c3b64611510ba635cac09c92d8ba7e95db8348fa32",
+        "size": 13574551
+      }
+    ]
+  },
+  {
+    "version": "v0.2.0",
+    "title": "配平依据与已建产能",
+    "files": [
+      {
+        "name": "GTL-Planner-0.2.0-forge-1.20.1.jar",
+        "sha256": "d6621f854a6c4caf060177f98f721270f33a5da3be30c6deec9e2c7b00a4a1ab",
+        "size": 66171276
+      },
+      {
+        "name": "GTL-Planner-0.2.0-source.zip",
+        "sha256": "d5ad76e51003e7ebc6824d6b7de2a2516c8d561dd674723773fb7bafc7ed2f54",
+        "size": 13574471
+      }
+    ]
+  },
+  {
+    "version": "v0.1.3",
+    "title": "拉多X回流和机器计算",
+    "files": [
+      {
+        "name": "GTL-Planner-0.1.3-forge-1.20.1.jar",
+        "sha256": "c24839bdfef5f9cf7c690cc4e7ce26bce711ff8d687f0d19a8f014288e70a387",
+        "size": 66159013
+      },
+      {
+        "name": "GTL-Planner-0.1.3-source.zip",
+        "sha256": "07a8e1ae52905a67aea75f1f5ec65417d6ad678a9af9cf9238219146f3f782d5",
+        "size": 13553798
+      }
+    ]
+  },
+  {
+    "version": "v0.1.2",
+    "title": "大图配平与保存恢复",
+    "files": [
+      {
+        "name": "GTL-Planner-0.1.2-forge-1.20.1.jar",
+        "sha256": "ea7289f3f5d1beeaa677dd721642c3e4a5e6004d5f5749aeb8cb44985e27c0de",
+        "size": 66119141
+      },
+      {
+        "name": "GTL-Planner-0.1.2-source.zip",
+        "sha256": "26d0571b6dc185ba9184b0f0a6d2aaf2ad0742629f65b73fbf59c4bb600752b7",
+        "size": 13460434
+      }
+    ]
+  },
+  {
+    "version": "v0.1.1",
+    "title": "仓室、线圈与AE2订单",
+    "files": [
+      {
+        "name": "GTL-Planner-0.1.1-forge-1.20.1.jar",
+        "sha256": "7dc596e74aa0f261353f90c8bde7a70e6791a945e7f9cc71c5f41a4cba3f857e",
+        "size": 65784772
+      },
+      {
+        "name": "GTL-Planner-0.1.1-source.zip",
+        "sha256": "6a61a84fa73d10fa17207873dabb68b603b8af77cbb3be2a75a0c7e34dc65c15",
+        "size": 13440085
+      }
+    ]
+  },
+  {
+    "version": "v0.1.0",
+    "title": "初版历史归档（原始校验存在差异）",
+    "files": [
+      {
+        "name": "GTL-Planner-0.1.0-forge-1.20.1.jar",
+        "sha256": "865e2a546ad86ab9c5edb4d3e3e9b9934d0cf555213d63b16eca40648e7744a0",
+        "size": 65751323
+      },
+      {
+        "name": "GTL-Planner-0.1.0-source.zip",
+        "sha256": "3d91779a9dfee91da5958eccf625822e966a01f280353c7b50ce03cb26bbf20c",
+        "size": 12608251
+      }
+    ]
+  }
+]
