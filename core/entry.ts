@@ -8,6 +8,8 @@ import {GTL_COILS, VOLTAGE_TIERS, AMP_PRESETS, PARALLEL_PRESETS,fixedTier,laser,
 import {hatchRules,validParts,linkedPower,parallelHatch,parseHatchOption,getHatchCatalog, suggestDefaultHatches, defaultCoilCount, getConfiguredHatches, getLinkedHatches, buildHatchPatch, buildLinkedPatch, sameHatchSlots, isConfigurableMaintenance, type HatchCategory} from './engine/hatches';
 
 import { optimizeMachine } from './engine/optimize';
+import { startLine } from './engine/lineOptimizer';
+let lineJob:{plan:object,token:number,job:ReturnType<typeof startLine>}|undefined;
 
 let optimization: { plan:object, id:string, token:number, result:ReturnType<typeof optimizeMachine> }|undefined;
 let serial=0;
@@ -18,6 +20,7 @@ let missingIds=new Set<string>();
 const worldCounts=new Map<string,{make:number,use:number,hidden:number}>();
 function resetWorldRecipes(ids:string[]){
   optimization=undefined;
+  lineJob=undefined;
   missingIds=new Set(ids);
   worldCounts.clear();
 }
@@ -224,7 +227,24 @@ function view(){
 function dispatch(op,a){
  const s=store.getState(),p=active(),ds=s.dataset;
  if(op==='view')return view();
+ if(op==='startLine'){
+   lineJob=undefined;optimization=undefined;
+   if(s.expansionPreview)throw Error('请先取消扩产预览，再优化原方案');
+   const job=startLine(p,ds,s.solveResult,a[0]!==false,missingIds,a[1]===true);
+   lineJob={plan:p,token:++serial,job};
+   return {token:serial,total:job.total,finished:0,done:false};
+ }
+ if(op==='stepLine'||op==='applyLine'){
+   if(!lineJob||lineJob.plan!==p||lineJob.token!==a[0]||s.expansionPreview)
+     throw Error('方案或配方已变化，请重新优化整线');
+   if(op==='stepLine')return {token:lineJob.token,...lineJob.job.step()};
+   const patches=lineJob.job.edits();
+   lineJob=undefined;
+   s.applyHatches(patches);
+   return view();
+ }
  if(op==='optimizeMachine'){
+   lineJob=undefined;
    optimization=undefined;
    if(s.expansionPreview)throw Error('请先取消扩产预览，再优化原方案');
    const [id,count,exact]=a;

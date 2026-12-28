@@ -59,7 +59,7 @@ public final class BoardScreen extends Screen {
         pendingOpenBom=false;
         f_96541_.m_91152_(next);
     }
-    public void m_7861_(){pan.stopPan();drag=null;link=null;}
+    public void m_7861_(){revision++;pan.stopPan();drag=null;link=null;}
     int uiQuarters; // zero follows the current Minecraft GUI scale
     RecipeDetailView detailView;
     protected void m_7856_(){
@@ -536,6 +536,7 @@ public final class BoardScreen extends Screen {
                     closePanel();
                 }
             }
+            if(op.equals("applyLine"))notice("已应用整线优化，可用 Ctrl + Z 整步撤销");
             if(v.has("notice"))notice(s(v,"notice"));
             if(!v.has("notice"))for(Box n:boxes.values())if(n.d.has("recipeId")&&absent(s(n.d,"recipeId"))){
                 notice("方案含客户端未加载的配方，请查看诊断。");break;
@@ -683,7 +684,7 @@ public final class BoardScreen extends Screen {
         // Left: Sidebar toggle + GTL mark + clickable plan selector
         ghostButton("sidebar","",6,6,20,18,showLeft?"收起左侧物流总览":"展开左侧物流总览",()->{showLeft=!showLeft;fit();},showLeft?0xff1a2634:0,showLeft?TEAL:MUTED);
         text("GTL",30,11,TEAL);
-        int rightReserve=382;
+        int rightReserve=446;
         int searchW=88;
         int planMaxW=Math.max(44,w-rightReserve-searchW-64);
         String planName=cut(s(plan,"name"),Math.max(20,planMaxW-22));
@@ -702,6 +703,8 @@ public final class BoardScreen extends Screen {
         boolean expPrev=yes(expansion,"isPreview"),expPend=yes(expansion,"pendingBuild");
         boolean capMode=isCapacityMode(solve);
         int warnCnt=arr(solve,"warnings").size();
+        ghostButton("bolt","整线优化",w-438,6,62,18,"整线优化  ·  O\n保留满载和物料流量，优先每道工序 1 台，同台数选低耗电配置",
+            ()->lineStart(true,false),0xff123332,TEAL);
         ghostButton("rocket",expPrev?"扩产中":"扩产",w-374,6,46,18,
             "已有产线智能扩产  ·  E\n预览缺口、增产排序、加机 vs 升级对比与增量建造清单（预览不改写原方案）",
             this::startOrOpenExpansion,
@@ -3278,6 +3281,88 @@ public final class BoardScreen extends Screen {
         Map<String,Object> map=new HashMap<>();map.put(key,value);
         action(s(b.d,"nodeType").equals("machine")?"updateMachineConfig":"updateNodeData",b.id,map);
     }
+    void lineStart(boolean motors,boolean noIncrease){
+        if(pending>0){notice("正在计算，请稍后重试");return;}
+        if(yes(expansion,"isPreview")){notice("请先在扩产面板点「取消」，再优化原方案");return;}
+        if(isCapacityMode(solve)){notice("请先切回配平模式");return;}
+        menu("整线优化  /  正在准备");
+        info("优先每道工序 1 台，再比较平均耗电。按 Esc 取消。");
+        lineRequest(revision,"startLine",motors,noIncrease);
+    }
+    void lineRequest(long rev,Object... args){
+        pending++;
+        Session.query(()->revision==rev,v->{
+            pending--;
+            if(revision!=rev)return;
+            if(v.has("error")){
+                menu("暂时无法优化整线");
+                note("ui:info",s(v,"error"),AMBER,s(v,"error"),null);
+                row("返回画布",this::closePanel);return;
+            }
+            if(yes(v,"done")){linePreview(v);return;}
+            grid.clear();
+            title="整线优化  /  正在试算 "+fmt(num(v,"finished"))+" / "+fmt(num(v,"total"));
+            stat("ui:bolt","已试算 "+fmt(num(v,"tested"))+" 组",s(v,"name"),TEAL,num(v,"finished")/Math.max(1,num(v,"total")));
+            info("优先每道工序 1 台，再比较平均耗电。仅预览，按 Esc 取消。");
+            row("取消试算",this::closePanel);
+            lineRequest(rev,"stepLine",(int)num(v,"token"));
+        },args);
+    }
+    String linePower(JsonObject v){
+        return formatEuRate(num(v,"avgBefore"))+" → "+formatEuRate(num(v,"avgAfter"));
+    }
+    void linePreview(JsonObject v){
+        menu("整线优化  /  "+s(plan,"name")+"  ·  预览");
+        boolean motors=yes(v,"motors"),safe=yes(v,"noIncrease");
+        double saved=num(v,"avgBefore")-num(v,"avgAfter");
+        String delta=(saved>=0?"节省 ":"增加 ")+formatEuRate(Math.abs(saved));
+        String counts=fmt(num(v,"before"))+" → "+fmt(num(v,"after"))+" 台";
+        stat("ui:box","整线机器  "+counts,"单台工序 "+fmt(num(v,"single"))+" · 多台 "+fmt(num(v,"multi")),TEAL,-1);
+        stat("ui:bolt","平均耗电  "+delta,linePower(v),saved>=0?TEAL:AMBER,-1);
+        stat("ui:gauge","整线峰值",formatEuRate(num(v,"peakBefore"))+" → "+formatEuRate(num(v,"peakAfter")),GOLD,-1);
+        note("ui:target",s(v,"basis")+" · 工序产量已复核 · 试算 "+fmt(num(v,"tested"))+" 组",TEAL,s(v,"basis"),null);
+        if(num(v,"raised")>0)note("ui:bolt","有 "+fmt(num(v,"raised"))+" 道工序因减台而增耗，可切换为「限制增耗」重新计算。",AMBER,"",null);
+        for(var el:arr(v,"rows")){
+            var r=el.getAsJsonObject();
+            if(!s(r,"upgrade").isBlank())note("ui:rocket",s(r,"name")+" · "+s(r,"upgrade")+" · "+s(r,"energy"),GOLD,"需在游戏内升级对应的电梯动力模块和供电仓，主机等级不变",null);
+        }
+        if(num(v,"changed")>0)command("ui:check","应用整线方案","修改 "+fmt(num(v,"changed"))+" 道工序",TEAL,"确认整线配置，支持整步撤销",()->{
+            menu("确认应用整线优化");
+            section(counts+"  ·  "+delta+"  ·  "+fmt(num(v,"changed"))+" 道工序");
+            note("ui:target",s(v,"basis")+" · 保留锁定与已建记录",TEAL,"",null);
+            if(num(v,"upgrades")>0)note("ui:rocket","需要升级 "+fmt(num(v,"upgrades"))+" 道工序关联的电梯动力模块，请核对实际主机。",AMBER,"",null);
+            if(num(v,"raised")>0)note("ui:bolt",fmt(num(v,"raised"))+" 道工序的耗电将增加。整线平均 "+linePower(v),AMBER,"",null);
+            info("仅修改当前规划方案，可用 Ctrl + Z 一次撤销全部调整。");
+            row("确认应用    "+counts,TEAL,"写入整线配置",()->action("applyLine",(int)num(v,"token")),null);
+            row("返回预览",()->linePreview(v));
+        });
+        else info("没有可应用的改动，原方案保持不变。");
+        command("ui:bolt",safe?"允许增耗减台":"限制增耗",safe?"当前限制增耗":"各工序耗电不升",BLUE,"切换工序耗电约束并重新试算",()->lineStart(motors,!safe));
+        command("ui:rocket",motors?"保留动力模块":"允许动力升级",motors?"当前允许升级":"当前保留等级",GOLD,"切换电梯动力模块升级权限并重新试算",()->lineStart(!motors,safe));
+        command("ui:arrow_right","取消","放弃本次预览",WHITE,"不修改原方案",this::closePanel);
+        section("工序明细  ·  优先每道工序 1 台，同台数选低耗电组合  ·  点击查看配仓");
+        for(var el:arr(v,"rows")){
+            var r=el.getAsJsonObject();
+            boolean changed=yes(r,"changed");
+            int color=yes(r,"pinned")?GOLD:num(r,"avgAfter")>num(r,"avgBefore")*1.000001?AMBER:changed?TEAL:MUTED;
+            String count=fmt(num(r,"before"))+" → "+fmt(num(r,"after"))+" 台";
+            String label=s(r,"product")+" · "+s(r,"name");
+            String sub=changed?linePower(r)+" · "+formatPercent(num(r,"load")):s(r,"reason");
+            card(WIDE,label,sub,yes(r,"pinned")?"锁定":count,color,"查看工序配置\n"+label+"\n"+s(r,"reason")+"\n"+s(r,"energy")+" "+s(r,"parallel"),()->{
+                int position=scroll;
+                menu("整线优化  /  "+label);
+                section(count+" · 利用率 "+formatPercent(num(r,"load"))+" · "+s(r,"reason"));
+                note("ui:bolt","平均耗电 "+linePower(r),color,"",null);
+                note("ui:box","原配置  "+s(r,"oldParts"),MUTED,s(r,"oldParts"),null);
+                if(changed){
+                    note("ui:bolt","推荐供电  "+s(r,"energy"),GOLD,s(r,"energy"),null);
+                    info("推荐并行  "+s(r,"parallel"));
+                    if(!s(r,"upgrade").isBlank())note("ui:rocket",s(r,"upgrade"),AMBER,"",null);
+                }
+                row("返回整线预览",()->{linePreview(v);scroll=position;});
+            },"ui:box",null,-1);
+        }
+    }
     void optimizerPrompt(Box b,boolean exact){
         if(yes(expansion,"isPreview")){notice("请先在扩产面板点「取消」，再优化原方案");return;}
         if(isCapacityMode(solve)){notice("请先切回目标配平模式");return;}
@@ -4878,7 +4963,7 @@ public final class BoardScreen extends Screen {
         text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.8.0   /   快捷操作");
+        menu("GTL Planner  0.9.0   /   快捷操作");
         card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
         card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
         card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);
@@ -4891,6 +4976,7 @@ public final class BoardScreen extends Screen {
         guide("ui:book","原生 JEI","R / U","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
         guide("ui:list","配方明细","Tab","滚轮分区翻页，Tab 切换输入输出，Esc 返回配方列表。");
         section("机器与建设");
+        guide("ui:bolt","整线优化","O","保留满载锁定，优先每道工序 1 台，再比较平均耗电。预览确认后整步应用。");
         guide("ui:wrench","右键配置机器","右键","点击「自动优化机器配置」指定台数并比较耗电，确认后应用。双仓可独立混装。");
         guide("ui:gauge","配平与产能","产能","点击总览的配平依据或工具栏模式切换，按已有设备测算最高净产、负载和瓶颈。");
         guide("ui:rocket","扩产预览","E","预览中可改目标、对比加机与升级。另存后建造，完工再点「确认建成」更新已建台数。");
@@ -5033,6 +5119,7 @@ public final class BoardScreen extends Screen {
             case GLFW_KEY_L->localFocus((focusDepth+1)%3);
             case GLFW_KEY_D->dashboardPanel();
             case GLFW_KEY_B->bom();
+            case GLFW_KEY_O->lineStart(true,false);
             case GLFW_KEY_E->startOrOpenExpansion();
             case GLFW_KEY_F->{if(m_96637_())find();else search("");}
             case GLFW_KEY_S->{if(m_96637_())action("save");}

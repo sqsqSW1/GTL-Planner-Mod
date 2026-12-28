@@ -4726,7 +4726,7 @@ var GTL = (() => {
     return m;
   }
   var fakeTier = (v) => v < 32 ? 0 : 1 + Math.floor(Math.log2(Math.floor(v / 32)) / 2);
-  function computeMachinePhysics(r, m, c) {
+  function computeMachinePhysics(r, m, c, explain = true) {
     if (m) m = machineRules(m);
     const base = r.eu || 0, gen = r.eup || 0, rawD = Math.max(1, r.d || 1);
     const rawMaint = c.maintenanceDurationMultiplier;
@@ -4761,7 +4761,7 @@ var GTL = (() => {
       steps
     };
     const fail = (msg) => {
-      step("\u4E0D\u53EF\u8FD0\u884C", msg);
+      explain && step("\u4E0D\u53EF\u8FD0\u884C", msg);
       return { ...p, valid: false, error: msg, actualEUt: 0, generatedEUt: 0, craftsPerSec: 0 };
     };
     const finish = (ticks2, parallel = 1, sub2 = 1) => {
@@ -4770,7 +4770,7 @@ var GTL = (() => {
       p.subtickParallel = sub2;
       p.totalParallel = parallel * sub2;
       p.craftsPerSec = 20 * p.totalParallel / p.actualDuration;
-      step(
+      explain && step(
         "\u4EA7\u7387",
         p.totalParallel + " \xD7 20 \xF7 " + p.actualDuration + " t = " + formatNumber(p.craftsPerSec, 5) + " \u6B21/s"
       );
@@ -4792,7 +4792,7 @@ var GTL = (() => {
     if ((r.ii ?? []).some((i) => i.id.startsWith("#"))) return fail("\u672A\u89E3\u6790\u539F\u6599\u6807\u7B7E\uFF0C\u65E0\u6CD5\u786E\u8BA4\u914D\u65B9\u53EF\u7528");
     if (r.ii?.some((i) => i.inferred)) p.caution = "\u90E8\u5206\u6807\u7B7E\u6309\u7269\u54C1\u76EE\u5F55\u63A8\u65AD\uFF0C\u8BF7\u6838\u5BF9\u6E38\u620F\u5185 JEI";
     if (maintMul !== 1) {
-      step(
+      explain && step(
         "\u7EF4\u62A4\u4ED3\u8017\u65F6",
         rawD + " t \xD7 " + formatNumber(maintMul, 4) + " (" + formatNumber(1 / maintMul, 2) + "\xD7) \u2192 " + d + " t"
       );
@@ -4800,10 +4800,10 @@ var GTL = (() => {
     if (multiOnlyLaser(m) && amps < 256) return fail("\u9700\u8981\u6FC0\u5149\u4ED3\uFF0C\u8BF7\u8BBE\u7F6E\u5BF9\u5E94\u603B\u5B89\u57F9");
     if (profile === "crafting" || r.t === "minecraft:crafting" || r.t === "minecraft:smelting") {
       if (r.t === "minecraft:campfire_cooking") {
-        step("\u8425\u706B", "\u70B9\u71C3\u65F6\u56DB\u4E2A\u70F9\u996A\u69FD\u540C\u65F6\u5DE5\u4F5C\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u8865\u6599");
+        explain && step("\u8425\u706B", "\u70B9\u71C3\u65F6\u56DB\u4E2A\u70F9\u996A\u69FD\u540C\u65F6\u5DE5\u4F5C\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u8865\u6599");
         return finish(d, 4);
       }
-      step("\u65E0\u7535\u529B", "\u6309\u6570\u636E\u5E93\u7684\u5355\u6B21\u65F6\u957F\u4F30\u8BA1\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u64CD\u4F5C\u548C\u71C3\u6599");
+      explain && step("\u65E0\u7535\u529B", "\u6309\u6570\u636E\u5E93\u7684\u5355\u6B21\u65F6\u957F\u4F30\u8BA1\uFF0C\u672A\u8BA1\u4EBA\u5DE5\u64CD\u4F5C\u548C\u71C3\u6599");
       return finish(d);
     }
     if (gen && !base) {
@@ -4814,7 +4814,7 @@ var GTL = (() => {
         par2 = Math.floor(v * a / gen);
         duration = Math.floor(d * eff / 100);
         out = par2 * gen;
-        step("\u53D1\u7535", a + " A \xB7 " + eff + "% \xB7 " + d + " \u2192 " + duration + " t");
+        explain && step("\u53D1\u7535", a + " A \xB7 " + eff + "% \xB7 " + d + " \u2192 " + duration + " t");
       } else if (combustion(m)) {
         const extreme = id.includes("extreme"), boost = !!c.oxygenBoost;
         const nominal = extreme ? 32768 : 8192;
@@ -4822,14 +4822,14 @@ var GTL = (() => {
         out = Math.floor(par2 * gen * (boost ? extreme ? 2 : 1.5 : 1));
         p.auxiliary = { "gtceu:lubricant": 20 / 72 };
         if (boost) p.auxiliary[extreme ? "gtceu:liquid_oxygen" : "gtceu:oxygen"] = extreme ? 80 : 20;
-        step("\u5185\u71C3", boost ? "\u589E\u538B \xB7 \u8017\u53CC\u500D\u71C3\u6599" : "\u5E38\u89C4 \xB7 \u6BCF 72 tick \u8017 1 L \u6DA6\u6ED1\u6CB9");
+        explain && step("\u5185\u71C3", boost ? "\u589E\u538B \xB7 \u8017\u53CC\u500D\u71C3\u6599" : "\u5E38\u89C4 \xB7 \u6BCF 72 tick \u8017 1 L \u6DA6\u6ED1\u6CB9");
       } else if (turbine(m) && baselinePower(m)) {
         if (!c.rotorPower || !c.rotorEfficiency) return fail("\u8BF7\u5728\u8C03\u8282\u5668\u586B\u5199\u8F6C\u5B50\u652F\u67B6\u603B\u529F\u7387\u548C\u603B\u6548\u7387");
         const max = Math.floor(baselinePower(m) * c.rotorPower / 100);
         const per = gen * c.rotorEfficiency / 100;
         par2 = Math.max(1, Math.floor(max / per));
         out = Math.floor(per * par2);
-        step("\u8F6C\u5B50", "\u6EE1\u8F6C\u901F\uFF0C\u8D77\u59CB\u4F59\u91CF 0 \xB7 \u4E0A\u9650 " + max + " EU/t");
+        explain && step("\u8F6C\u5B50", "\u6EE1\u8F6C\u901F\uFF0C\u8D77\u59CB\u4F59\u91CF 0 \xB7 \u4E0A\u9650 " + max + " EU/t");
         if (max !== out) p.caution = "\u6DA1\u8F6E\u6309\u9996\u8F6E\u6EE1\u8F6C\u901F\u8BA1\u7B97\uFF0C\u4F59\u91CF\u4F1A\u8DE8\u5468\u671F\u53D8\u5316";
       } else if (id === "gtceu:large_naquadah_reactor" || id === "gtceu:annihilate_generator") {
         let ocOut = gen, ocDur = d, ocs = 0;
@@ -4842,12 +4842,12 @@ var GTL = (() => {
         out = Math.floor(ocOut);
         p.ocCount = ocs;
         p.perfectOcCount = ocs;
-        step("\u53D1\u7535\u8D85\u9891", ocs + " \u6B21 \xB7 \u8F93\u51FA \xD74^" + ocs + " \xB7 \u65F6\u957F " + d + " \u2192 " + duration + " t");
+        explain && step("\u53D1\u7535\u8D85\u9891", ocs + " \u6B21 \xB7 \u8F93\u51FA \xD74^" + ocs + " \xB7 \u65F6\u957F " + d + " \u2192 " + duration + " t");
       } else return fail("\u6B64\u4E13\u7528\u53D1\u7535\u673A\u5C1A\u65E0\u6821\u9A8C\u89C4\u5219\uFF0C\u672A\u8BA1\u53D1\u7535\u91CF");
       if (!par2 || duration < 1 || out > power)
         return fail("\u8F93\u51FA\u9700\u8981 " + out + " EU/t\uFF0C\u5F53\u524D\u4E0A\u9650 " + power + " EU/t");
       p.generatedEUt = out;
-      step("\u8F93\u51FA", out + " EU/t \xB7 \u989D\u5B9A\u4E0A\u9650 " + power + " EU/t");
+      explain && step("\u8F93\u51FA", out + " EU/t \xB7 \u989D\u5B9A\u4E0A\u9650 " + power + " EU/t");
       return finish(duration, par2);
     }
     if (steam) {
@@ -4859,7 +4859,7 @@ var GTL = (() => {
       const ticks2 = !m.multi ? d * (hp ? 1 : 2) : basic ? d * 1.5 : d * (large ? 0.5 : 1) / 2 ** Math.max(0, oc);
       const flow = !m.multi ? base * (hp ? 2 : 1) : basic ? Math.ceil(Math.min(32, Math.ceil(base * 1.33)) * 0.5) : Math.ceil(base * par2 * 0.5 * 3 ** Math.max(0, oc));
       p.auxiliary = { "gtceu:steam": flow * 20 };
-      step("\u84B8\u6C7D", flow + " L/t \xB7 \u4E0D\u5360\u7528\u7535\u7F51");
+      explain && step("\u84B8\u6C7D", flow + " L/t \xB7 \u4E0D\u5360\u7528\u7535\u7F51");
       return finish(ticks2, par2);
     }
     if (!base) {
@@ -4869,7 +4869,7 @@ var GTL = (() => {
         const chance = arcanicOutputChance(embedded);
         p.outputMultiplier = chance;
         p.caution = "\u65E0\u7EBF\u7535\u7F51\u76F4\u4F9B (\u5355\u5E76\u884C Long.MAX EU/t)\uFF0C\u9700\u4F34\u751F\u8FD0\u884C\u4E2D\u7684\u5965\u672F\u661F\u56FE";
-        step(
+        explain && step(
           "\u5965\u6CD5\u6CE8\u5165",
           `\u7EE7\u627F\u661F\u56FE\u5E76\u884C ${formatExactInt(par2)} \xB7 \u5D4C\u5165\u661F\u9635 ${formatExactInt(embedded)} \u2192 \u4EA7\u51FA\u6982\u7387 ${(chance * 100).toFixed(2)}%`
         );
@@ -4880,7 +4880,7 @@ var GTL = (() => {
       return finish(d);
     }
     if (gen) return fail("\u6682\u672A\u6821\u9A8C\u53CC\u5411\u80FD\u91CF\u914D\u65B9");
-    step(
+    explain && step(
       "\u4F9B\u7535",
       (supply?.terms ?? formatExactInt(v) + " V \xD7 " + amps + " A") + " = " + formatExactInt(power) + " EU/t \xB7 \u51C6\u5165 " + getTierName(mt)
     );
@@ -4904,7 +4904,7 @@ var GTL = (() => {
       const baseTemp = Math.floor(coil.temperature / 100);
       const par2 = Math.max(1, Math.trunc(Math.pow(baseTemp, exp)));
       p.actualEUt = UHV_EUT;
-      step(
+      explain && step(
         "\u4E9A\u539F\u5B50\u7F6E\u6362",
         `${cardName} \xB7 (${baseTemp})^${exp} = ${formatExactInt(par2)} \u8DEF \xB7 \u56FA\u5B9A UHV / ${dur} t`
       );
@@ -4916,7 +4916,7 @@ var GTL = (() => {
       const fast = (c.moduleTier ?? 1) >= 2;
       const par2 = fast ? 15552 : Math.max(1, mt * am - 7);
       p.actualEUt = Math.min(power, Math.max(128, getTierVoltage(mt)));
-      step(
+      explain && step(
         "\u65B9\u5757\u8F6C\u6362",
         `${fast ? "\u9AD8\u901F\u8F6C\u6362\u6A21\u62DF\u5361" : "\u5E38\u89C4 / \u8F6C\u6362\u6A21\u62DF\u5361"} \xB7 \u6BCF\u6B21 ${formatExactInt(par2)} \u4E2A / 20 t`
       );
@@ -4943,11 +4943,11 @@ var GTL = (() => {
       if (duration > INT_MAX) return fail("\u6279\u6B21\u8D85\u51FA\u65F6\u957F\u8303\u56F4\uFF0C\u8BF7\u51CF\u5C11\u672C\u8F6E\u4EFD\u6570");
       p.actualEUt = Math.max(1, Math.min(power, Math.floor(total / duration)));
       const pct = Math.round(durMul * 1e3) / 10;
-      step(
+      explain && step(
         "\u592A\u7A7A\u7535\u68AF",
         `${mk2 ? "\u592A\u7A7A\u7535\u68AF MK2" : "\u592A\u7A7A\u7535\u68AF"} ${getTierName(host)}\uFF08\u8017\u65F6/\u8017\u80FD \xD7${pct}%\uFF09 \xB7 \u52A8\u529B\u6A21\u5757 MK${motor}`
       );
-      step(
+      explain && step(
         "\u8FDB\u9636\u5E76\u884C",
         `${mk2 ? "12" : "8"}^${motor - 1} = ${formatExactInt(perThreadPar)}/\u7EBF\u7A0B \xD7 ${threads} \u7EBF\u7A0B \u2192 \u672C\u8F6E ${formatExactInt(batch)} \u8DEF \xB7 ${duration} t`
       );
@@ -4963,7 +4963,7 @@ var GTL = (() => {
       const par2 = Math.min(max, Math.floor(power / base));
       if (par2 < 1) return fail("\u57FA\u7840\u4F9B\u7535\u4E0D\u8DB3");
       p.actualEUt = Math.max(1, Math.floor(base * par2 * multiplier));
-      step("\u751F\u7269\u6A21\u62DF", "\u666E\u901A\u5355\u914D\u65B9 \xB7 " + par2 + " \u8DEF \xB7 \u603B\u529F\u7387 \xD7" + multiplier + " \xB7 \u65F6\u957F \xD7" + time);
+      explain && step("\u751F\u7269\u6A21\u62DF", "\u666E\u901A\u5355\u914D\u65B9 \xB7 " + par2 + " \u8DEF \xB7 \u603B\u529F\u7387 \xD7" + multiplier + " \xB7 \u65F6\u957F \xD7" + time);
       return finish(Math.floor(d * time), par2);
     }
     if (batchMachine(m)) {
@@ -4991,11 +4991,11 @@ var GTL = (() => {
         const dust = c.heatCapacitor ? Number(batch > INT_MAX) : Math.min(INT_MAX, Math.floor(5 * (batch / 524288 + 51 * Math.log(batch)) / Math.max(1, mt - 9)));
         if (dust) p.extraItems = { "kubejs:dust_cryotheum": dust * 20 / duration };
       }
-      step(
+      explain && step(
         "\u6279\u5904\u7406",
         "\u5355\u914D\u65B9 \xB7 \u6709\u7EBF \xB7 " + batch + " \u4EFD / " + (ore ? "\u5E93\u5B58\u9650\u5236" : formatExactInt(limit2)) + " \xB7 \u6700\u77ED " + minTicks + " t"
       );
-      step("\u603B\u80FD\u91CF", formatNumber(total) + " EU \xB7 " + formatNumber(p.actualEUt) + " EU/t");
+      explain && step("\u603B\u80FD\u91CF", formatNumber(total) + " EU \xB7 " + formatNumber(p.actualEUt) + " EU/t");
       return finish(duration, batch);
     }
     if (r.data?.duration_is_total_cwu) {
@@ -5004,7 +5004,7 @@ var GTL = (() => {
         return fail("\u7814\u7A76\u7AD9\u4F9B\u7535\u6216\u6BCF tick \u53EF\u7528\u7B97\u529B\u4E0D\u8DB3");
       p.actualEUt = base;
       p.cwuPerSec = Math.min(total, draw);
-      step("\u7814\u7A76", total + " CWU \xF7 " + draw + " CWU/t \xB7 \u5411\u4E0A\u53D6\u6574");
+      explain && step("\u7814\u7A76", total + " CWU \xF7 " + draw + " CWU/t \xB7 \u5411\u4E0A\u53D6\u6574");
       return finish(Math.ceil(total / draw));
     }
     const isFusion = fusion(m), nano = nanoTier(m), nt = Number(r.data?.nano_forge_tier ?? 1);
@@ -5013,10 +5013,10 @@ var GTL = (() => {
       const start = Number(r.data?.eu_to_start);
       if (!start || h < 1 || h > 16 || start > capacity)
         return fail("\u542F\u52A8\u9700 " + formatNumber(start) + " EU \xB7 \u7F13\u5B58 " + formatNumber(capacity) + " EU");
-      step("\u542F\u52A8", formatExactInt(start) + " EU / " + formatExactInt(capacity) + " EU");
+      explain && step("\u542F\u52A8", formatExactInt(start) + " EU / " + formatExactInt(capacity) + " EU");
     }
     if (nano && nt > nano) return fail("\u9700\u8981 " + nt + " \u9636\u7EB3\u7C73\u953B\u7089");
-    if (nano) step("\u8702\u7FA4", ["", "\u78B3", "\u4E2D\u5B50\u7D20", "\u9F99"][nano] + "\u7EB3\u7C73\u8702\u7FA4 \xD7 " + (c.swarmCount ?? 1));
+    if (nano) explain && step("\u8702\u7FA4", ["", "\u78B3", "\u4E2D\u5B50\u7D20", "\u9F99"][nano] + "\u7EB3\u7C73\u8702\u7FA4 \xD7 " + (c.swarmCount ?? 1));
     const vdf = id === "gtceu:vacuum_drying_furnace";
     const dtpf = id === "gtceu:dimensionally_transcendent_plasma_forge";
     const laserPlant = id === "gtceu:engraving_laser_plant";
@@ -5034,7 +5034,7 @@ var GTL = (() => {
         return fail("\u6052\u661F\u70ED\u80FD\u7194\u70BC\u6A21\u5F0F\u5FC5\u987B\u4F7F\u7528\u8D85\u7EA7\u70ED\u5BB9\u7EBF\u5708 (273K)");
       if (r.t !== "gtceu:stellar_forge" && required > dtpfTemp)
         return fail("\u7EBF\u5708\u6E29\u5EA6\u4E0D\u8DB3\uFF0C\u9700\u8981 " + required + " K\uFF0C\u5F53\u524D\u7B49\u6548 " + dtpfTemp + " K");
-      step("\u8D85\u7EF4\u7089\u6E29", coil.name + " (\u7B49\u6548 " + dtpfTemp + " K)");
+      explain && step("\u8D85\u7EF4\u7089\u6E29", coil.name + " (\u7B49\u6548 " + dtpfTemp + " K)");
     }
     if (ebf && (!required || temp < required))
       return fail("\u7089\u6E29\u4E0D\u8DB3\uFF0C\u9700\u8981 " + required + " K\uFF0C\u5F53\u524D " + temp + " K");
@@ -5060,7 +5060,7 @@ var GTL = (() => {
       p.actualEUt = eu;
       p.adjustedBaseEUt = start;
       p.adjustedBaseDuration = 256;
-      step("\u591A\u91CD\u7194\u7089", par2 + " \u8DEF \xB7 " + eu + " EU/t");
+      explain && step("\u591A\u91CD\u7194\u7089", par2 + " \u8DEF \xB7 " + eu + " EU/t");
       return finish(ticks, par2);
     }
     if (spaceModule(m)) {
@@ -5071,7 +5071,7 @@ var GTL = (() => {
       const durMul = 0.8 ** (host - 8);
       ticks = Math.max(1, Math.floor(d * durMul));
       const pct = Math.round(durMul * 1e3) / 10;
-      step(
+      explain && step(
         "\u592A\u7A7A\u7535\u68AF",
         `${getTierName(host)} \u4E3B\u673A\uFF08\u8017\u65F6 \xD7${pct}%\uFF09 \xB7 \u52A8\u529B\u6A21\u5757 MK${motor}\uFF08\u4E0A\u9650 4^${motor - 1}\uFF09 \u2192 ${ticks} t`
       );
@@ -5086,25 +5086,25 @@ var GTL = (() => {
       const factor2 = Math.max((100 - count * (vibranium ? 1 : 0.5)) / 100, vibranium ? 0.36 : 0.68);
       ticks = Math.max(1, Math.floor(d * factor2));
       if (vibranium) eu = Math.max(1, Math.floor(base * 0.25));
-      step(
+      explain && step(
         "PCB \u5DE5\u5382",
         (vibranium ? "\u632F\u91D1" : "\u91D1") + "\u8702\u7FA4 \xD7 " + count + " \xB7 \u65F6\u957F \xD7" + factor2 + " \xB7 " + eu + " EU/t"
       );
     }
     if (id === "gtceu:suprachronal_assembly_line") ticks = Math.max(1, Math.floor(d * 0.4));
-    if (id === "gtceu:isa_mill") step("\u78E8\u7403", Number(r.data?.grindball) === 2 ? "\u94DD\u78E8\u7403" : "\u7682\u77F3\u78E8\u7403");
-    if (id === "gtceu:dissolving_tank") step("\u6BD4\u4F8B", "\u6309\u914D\u65B9\u6BD4\u4F8B\u914D\u5165\u4E24\u79CD\u6D41\u4F53\uFF0C\u5B9E\u9645\u5E93\u5B58\u6BD4\u4F8B\u9519\u8BEF\u4F1A\u4E22\u4EA7\u7269");
-    if (id === "gtceu:greenhouse") step("\u5149\u7167", "\u6309\u9732\u5929\u5149\u7167 \u2265 13 \u8BA1\u7B97");
+    if (id === "gtceu:isa_mill") explain && step("\u78E8\u7403", Number(r.data?.grindball) === 2 ? "\u94DD\u78E8\u7403" : "\u7682\u77F3\u78E8\u7403");
+    if (id === "gtceu:dissolving_tank") explain && step("\u6BD4\u4F8B", "\u6309\u914D\u65B9\u6BD4\u4F8B\u914D\u5165\u4E24\u79CD\u6D41\u4F53\uFF0C\u5B9E\u9645\u5E93\u5B58\u6BD4\u4F8B\u9519\u8BEF\u4F1A\u4E22\u4EA7\u7269");
+    if (id === "gtceu:greenhouse") explain && step("\u5149\u7167", "\u6309\u9732\u5929\u5149\u7167 \u2265 13 \u8BA1\u7B97");
     if (id === "gtceu:large_arc_smelter" && r.t === "gtceu:lightning_processor") ticks *= 4;
     if (chem || gcym || processing) {
       const factor2 = chem ? 1 - coil.tier * 0.05 : 1;
       eu = Math.max(1, Math.floor(base * (factor2 * (processing ? 0.9 : 0.8))));
       ticks = Math.max(1, Math.floor(ticks * (factor2 * 0.6)));
-      step("\u4FEE\u6B63", base + " \u2192 " + eu + " EU/t \xB7 " + d + " \u2192 " + ticks + " t");
+      explain && step("\u4FEE\u6B63", base + " \u2192 " + eu + " EU/t \xB7 " + d + " \u2192 " + ticks + " t");
     }
     if (ebf) {
       ticks = Math.max(1, Math.floor(ticks * Math.max(0.5, required / temp)));
-      step("\u7089\u6E29", temp + " K \xB7 \u9700\u6C42 " + required + " K \xB7 \u4FEE\u6B63\u540E " + ticks + " t");
+      explain && step("\u7089\u6E29", temp + " K \xB7 \u9700\u6C42 " + required + " K \xB7 \u4FEE\u6B63\u540E " + ticks + " t");
     }
     p.adjustedBaseDuration = ticks;
     p.adjustedBaseEUt = eu;
@@ -5126,7 +5126,7 @@ var GTL = (() => {
       const mk = [491520, 1966080, 7864320, 31457280, 125829120].indexOf(base) + 1;
       if (mk > 0) {
         maxPar = Math.max(1, 2 * (c.robotCount ?? 0));
-        step("\u88C5\u914D\u673A\u5668\u4EBA", "MK" + mk + " \xD7 " + (c.robotCount ?? 0));
+        explain && step("\u88C5\u914D\u673A\u5668\u4EBA", "MK" + mk + " \xD7 " + (c.robotCount ?? 0));
       }
     } else if (nano) maxPar = Math.min(64, c.swarmCount ?? 1) * 2 ** (nano - nt);
     else if (processing) maxPar = Math.max(1, 4 * mt - 1);
@@ -5135,13 +5135,13 @@ var GTL = (() => {
     const powerCap = Math.floor(budget / eu);
     const par = Math.max(1, Math.min(maxPar, powerCap, stock));
     if (maxPar > 1 || stock < Infinity)
-      step("\u5E76\u884C\u9650\u5236", "\u673A\u5668 " + maxPar + " \xB7 \u4F9B\u7535 " + powerCap + (stock < Infinity ? " \xB7 \u6BCF\u6279 " + stock : "") + " \u2192 " + par);
+      explain && step("\u5E76\u884C\u9650\u5236", "\u673A\u5668 " + maxPar + " \xB7 \u4F9B\u7535 " + powerCap + (stock < Infinity ? " \xB7 \u6BCF\u6279 " + stock : "") + " \u2192 " + par);
     eu *= par;
-    if (par > 1) step("\u5E76\u884C", par + " \u8DEF \xB7 \u8D85\u9891\u524D " + formatExactInt(eu) + " EU/t");
+    if (par > 1) explain && step("\u5E76\u884C", par + " \u8DEF \xB7 \u8D85\u9891\u524D " + formatExactInt(eu) + " EU/t");
     if (fixedDurMulti) {
       p.actualEUt = eu;
       p.cwuPerSec *= par;
-      step("\u56FA\u5B9A\u65F6\u957F", "\u6B64\u673A\u578B\u8D85\u9891\u4E0D\u7F29\u51CF\u8017\u65F6 \xB7 " + formatExactInt(eu) + " EU/t \xB7 " + ticks + " t");
+      explain && step("\u56FA\u5B9A\u65F6\u957F", "\u6B64\u673A\u578B\u8D85\u9891\u4E0D\u7F29\u51CF\u8017\u65F6 \xB7 " + formatExactInt(eu) + " EU/t \xB7 " + ticks + " t");
       return finish(ticks, par, 1);
     }
     const recipeOC = getTierForVoltage(eu);
@@ -5163,30 +5163,30 @@ var GTL = (() => {
     eu = Math.floor(eu * Math.min(1, INT_MAX / sub));
     sub = Math.min(sub, INT_MAX);
     ticks = Math.max(1, Math.floor(ticks));
-    step("\u8D85\u9891", p.ocCount + " \u6B21 \xB7 \u529F\u7387 \xD7" + factor + " / \u65F6\u95F4 \xF7" + speed + " \xB7 Subtick \xD7" + sub);
+    explain && step("\u8D85\u9891", p.ocCount + " \u6B21 \xB7 \u529F\u7387 \xD7" + factor + " / \u65F6\u95F4 \xF7" + speed + " \xB7 Subtick \xD7" + sub);
     if (ebf) {
       const reductions = Math.floor((temp - required) / 900);
       let mul = 1;
       for (let i = 0; i < reductions; i++) mul *= 0.95;
       eu = Math.max(1, Math.floor(eu * mul));
       beforeSub = Math.max(1, Math.floor(beforeSub * mul));
-      step("\u7089\u6E29\u8282\u80FD", "\u8D85\u9891\u540E \xD7 0.95 ^ " + reductions);
+      explain && step("\u7089\u6E29\u8282\u80FD", "\u8D85\u9891\u540E \xD7 0.95 ^ " + reductions);
     }
     if (sub > 1 && par * sub > stock) {
       const applied = Math.floor(stock / par);
       const extra = Math.ceil(Math.log(applied) / Math.log(speed));
       eu = applied === 1 ? beforeSub : Math.round(factor ** extra * beforeSub * applied / sub);
-      step("\u6BCF\u6279\u9650\u5236", "Subtick \xD7" + sub + " \u2192 \xD7" + applied + " \xB7 " + stock + " \u5957\u53EF\u7528");
+      explain && step("\u6BCF\u6279\u9650\u5236", "Subtick \xD7" + sub + " \u2192 \xD7" + applied + " \xB7 " + stock + " \u5957\u53EF\u7528");
       sub = applied;
     }
-    if (cracker) step("\u88C2\u5316\u8282\u80FD", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + " \xB7 \u8D85\u9891\u540E EU/t \xD7 " + Math.max(0, 100 - coil.tier * 10) + "% \xB7 \u6700\u5C11 1 EU/t");
-    if (pyro) step("\u70ED\u89E3\u8017\u65F6", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + (coil.tier ? " \xB7 \xD7 2 \xF7 " + (coil.tier + 1) : " \xB7 \xD7 4 \xF7 3"));
+    if (cracker) explain && step("\u88C2\u5316\u8282\u80FD", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + " \xB7 \u8D85\u9891\u540E EU/t \xD7 " + Math.max(0, 100 - coil.tier * 10) + "% \xB7 \u6700\u5C11 1 EU/t");
+    if (pyro) explain && step("\u70ED\u89E3\u8017\u65F6", "\u7EBF\u5708\u7B49\u7EA7 " + coil.tier + (coil.tier ? " \xB7 \xD7 2 \xF7 " + (coil.tier + 1) : " \xB7 \xD7 4 \xF7 3"));
     if (cracker) eu = Math.max(1, Math.floor(eu * (1 - coil.tier * 0.1)));
     if (pyro)
       ticks = Math.max(1, Math.floor(coil.tier === 0 ? ticks * 4 / 3 : ticks * 2 / (coil.tier + 1)));
     p.actualEUt = eu;
     p.cwuPerSec *= par * sub;
-    step("\u5355\u53F0", formatExactInt(eu) + " EU/t \xB7 " + ticks + " t");
+    explain && step("\u5355\u53F0", formatExactInt(eu) + " EU/t \xB7 " + ticks + " t");
     return finish(ticks, par, sub);
   }
 
@@ -10178,7 +10178,7 @@ var GTL = (() => {
     }
     return base.basis.pinnedNodeIds.every((id) => close(next.nodes[id].utilization, 1));
   }
-  function optimizeMachine(plan, ds, base, id, count, exact) {
+  function optimizeMachine(plan, ds, base, id, count, exact, line) {
     if (!Number.isSafeInteger(count) || count < 1) throw Error("\u8BF7\u8F93\u5165\u6B63\u6574\u6570\u53F0\u6570");
     if (base.solveMode !== "balance") throw Error("\u8BF7\u5207\u56DE\u76EE\u6807\u914D\u5E73\u6A21\u5F0F");
     if (base.basis.kind === "preview") throw Error("\u8BF7\u5148\u9501\u5B9A\u672B\u7AEF\u673A\u5668\u6EE1\u8F7D\u53F0\u6570\uFF0C\u6216\u8BBE\u7F6E\u76EE\u6807\u4EA7\u91CF");
@@ -10191,7 +10191,7 @@ var GTL = (() => {
     const rules = hatchRules(m, r);
     if (!m || !r || fixedTier(m) || !rules.energyMax || !old.physics.actualEUt || old.physics.generatedEUt)
       throw Error("\u4EC5\u652F\u6301\u53EF\u8C03\u80FD\u6E90\u4ED3\u7684\u8017\u7535\u591A\u65B9\u5757\u673A\u5668");
-    if (getConfiguredHatches(cfg, "laser").length || getLinkedHatches(cfg, "laser").length)
+    if (!line && (getConfiguredHatches(cfg, "laser").length || getLinkedHatches(cfg, "laser").length))
       throw Error("\u5DF2\u88C5\u6FC0\u5149\u9776\u4ED3\uFF0C\u6682\u4E0D\u652F\u6301\u6DF7\u5408\u4F9B\u7535\u4F18\u5316");
     const demand = old.physics.craftsPerSec * old.machineCount;
     const tier = plan.maxTier ?? 14, catalog = getHatchCatalog(ds.catalog);
@@ -10199,42 +10199,68 @@ var GTL = (() => {
     const limits = m.supportsParallelHatch && structures[m.id]?.[5] ? PARALLEL_PRESETS.filter((n) => n <= Math.max(1, 4 ** (tier - 2)) && (n === 1 || tier >= 5)) : [cfg.parallelLimit];
     if (Object.keys(validParts(ds.catalog, m, cfg, r)).some((k) => k.startsWith("maintenance"))) throw Error("\u8BF7\u5148\u4FEE\u6B63\u7EF4\u62A4\u4ED3\u914D\u7F6E");
     const current = getConfiguredHatches(cfg, "energy");
-    const order = (a, b) => (close(a.average, b.average) ? 0 : a.average - b.average) || a.peak - b.peak || a.limit - b.limit || a.changes - b.changes || a.slots - b.slots || a.tier - b.tier || a.power - b.power || a.peak - b.peak;
+    const laserSlots = getConfiguredHatches(cfg, "laser");
+    const motor = cfg.moduleTier ?? 1;
+    const motors = line?.motors && spaceModule(m) ? Array.from({ length: 8 - motor }, (_, i) => motor + i) : [motor];
+    const boosted = [...r.ii ?? [], ...r.fi ?? [], ...r.io ?? [], ...r.fo ?? []].filter((x) => x.b);
+    const original = old.physics;
+    const laserOptions = catalog.laser.filter((h) => h.tier <= tier && rules.allows(h, 1));
+    const order = (a, b) => (line ? a.required - b.required : 0) || (close(a.average, b.average) ? 0 : a.average - b.average) || a.peak - b.peak || a.motor - b.motor || a.limit - b.limit || a.changes - b.changes || a.slots - b.slots || a.tier - b.tier || a.power - b.power || a.peak - b.peak;
     const candidates = /* @__PURE__ */ new Map();
     let tested = 0, minCount = Infinity;
     const supplies = /* @__PURE__ */ new Map();
-    function register(parts) {
-      if (!rules.allowsSet("energy", parts.map((opt) => ({ opt, count: 1 })))) return;
+    function register(parts, laserParts = []) {
       const slots = parts.map((h) => ({ id: h.id, count: 1 }));
-      const supplyPatch = { ...buildHatchPatch("energy", slots), ...buildLinkedPatch("energy", slots) };
-      const supply = linkedPower({ ...cfg, ...supplyPatch });
+      const patch = {
+        ...buildHatchPatch("energy", slots),
+        ...buildLinkedPatch("energy", slots),
+        ...line ? { ...buildHatchPatch("laser", laserParts), ...buildLinkedPatch("laser", laserParts) } : {}
+      };
+      const supply = linkedPower({ ...cfg, ...patch });
+      if (!supply || supply.tier > tier) return;
       const key2 = [supply.tier, supply.count, supply.amps, supply.power].join("/");
-      if (!supplies.has(key2) || sameHatchSlots(current, slots)) supplies.set(key2, parts);
+      const changed = Number(!sameHatchSlots(current, slots)) + Number(!sameHatchSlots(laserSlots, laserParts));
+      const energy = [...parts.map((h) => h.name), ...laserParts.map((h) => (h.count > 1 ? h.count + "\xD7" : "") + catalog.byId.get(h.id)?.name)].join(" + ");
+      const prev = supplies.get(key2);
+      if (prev && prev.changed <= changed) return;
+      supplies.set(key2, {
+        patch: { ...patch, voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count },
+        energy,
+        power: supply.power,
+        tier: supply.tier,
+        changed,
+        slots: parts.length + laserParts.reduce((n, h) => n + h.count, 0)
+      });
     }
-    function evaluate(parts) {
-      const slots = parts.map((h) => ({ id: h.id, count: 1 }));
-      const supplyPatch = { ...buildHatchPatch("energy", slots), ...buildLinkedPatch("energy", slots) };
-      const supply = linkedPower({ ...cfg, ...supplyPatch });
-      const energy = parts.map((h) => h.name).join(" + ");
-      const changed = Number(!sameHatchSlots(current, slots));
-      for (const limit of limits) {
-        const patch = { ...supplyPatch, voltageTier: supply.tier, amps: supply.amps, hatchCount: supply.count, parallelLimit: limit };
-        const phys = computeMachinePhysics(r, m, { ...cfg, ...patch });
+    const canKeepLaser = line && laserSlots.length && laserSlots.every((x) => (catalog.byId.get(x.id)?.tier ?? 99) <= tier) && !Object.keys(validParts(ds.catalog, m, cfg, r)).some((k) => k.startsWith("laser"));
+    function registerEnergy(parts) {
+      if (!rules.allowsSet("energy", parts.map((opt) => ({ opt, count: 1 })))) return;
+      register(parts);
+      if (canKeepLaser) register(parts, laserSlots);
+    }
+    function evaluate(supply) {
+      for (const mk of motors) for (const limit of limits) {
+        const patch = { ...supply.patch, parallelLimit: limit, ...mk !== motor ? { moduleTier: mk } : {} };
+        const phys = computeMachinePhysics(r, m, { ...cfg, ...patch }, false);
         tested++;
         if (!phys.valid || !(phys.craftsPerSec > 0) || !(phys.actualEUt > 0) || phys.actualEUt > supply.power) continue;
+        if (line && ((phys.outputMultiplier ?? 1) !== (original.outputMultiplier ?? 1) || boosted.some((x) => !close(effectiveIngredientAmount(x, phys.chanceBoostTiers), effectiveIngredientAmount(x, original.chanceBoostTiers))))) continue;
         const needed = Math.max(1, Math.ceil(demand / phys.craftsPerSec - 1e-8));
+        if (line?.noIncrease && demand / phys.craftsPerSec * phys.actualEUt > old.totalEUt * (1 + 1e-9) + 1e-7) continue;
         minCount = Math.min(minCount, needed);
         if (needed > count || exact && needed !== count) continue;
         const ph = limit > 1 ? parallelHatch(limit) : null;
         const choice = {
           patch,
-          energy,
+          energy: supply.energy,
           limit,
+          motor: mk,
+          required: needed,
           parallel: ph ? ds.getResourceName("item", ph) : "\u65E0\u9700\u5E76\u884C\u4ED3",
           power: supply.power,
           tier: supply.tier,
-          slots: parts.length,
-          changes: changed + Number(limit !== cfg.parallelLimit),
+          slots: supply.slots,
+          changes: supply.changed + Number(limit !== cfg.parallelLimit) + Number(mk !== motor),
           peak: phys.actualEUt,
           speed: phys.craftsPerSec,
           average: demand / phys.craftsPerSec * phys.actualEUt
@@ -10245,25 +10271,30 @@ var GTL = (() => {
       }
     }
     for (const [i, h] of options.entries()) {
-      register([h]);
-      if (rules.energyMax >= 2) for (let j = i; j < options.length; j++) register([h, options[j]]);
+      registerEnergy([h]);
+      if (rules.energyMax >= 2) for (let j = i; j < options.length; j++) registerEnergy([h, options[j]]);
     }
-    for (const parts of supplies.values()) evaluate(parts);
+    if (line && rules.laserMax) {
+      for (const h of laserOptions) register([], [{ id: h.id, count: 1 }]);
+      if (canKeepLaser) register([], laserSlots);
+    }
+    for (const supply of supplies.values()) evaluate(supply);
     const choices = [], seen = /* @__PURE__ */ new Set();
     let checked = 0;
     for (const c of [...candidates.values()].sort(order)) {
       if (checked >= 64) break;
       if (seen.has(c.limit) || choices.some((x) => x.limit < c.limit && x.peak <= c.peak && x.changes <= c.changes)) continue;
+      if (line && c.required === old.ceilMachineCount && c.average >= old.totalEUt - Math.max(1e-7, old.totalEUt * 1e-10) && (current.length || laserSlots.length || c.average > old.totalEUt + 1e-7)) break;
       const data = { ...cfg, ...c.patch };
       if (Object.keys(validParts(ds.catalog, m, data, r)).length) continue;
       const nodes = plan.nodes.map((n) => n.id === id ? { ...n, data } : n);
       const next = solveProductionPlan({ ...plan, nodes }, { recipesById: ds.recipesById, machinesById: ds.machinesById, getResourceName: (kind, key2) => ds.getResourceName(kind, key2) });
       checked++;
       const z = next.nodes[id];
-      if (!z || !preservesLine(base, next) || z.ceilMachineCount > count || exact && z.ceilMachineCount !== count) continue;
+      if (!z || !preservesLine(base, next) || z.ceilMachineCount !== c.required || z.ceilMachineCount > count || exact && z.ceilMachineCount !== count) continue;
       choices.push({ ...c, average: z.totalEUt, utilization: z.utilization, needed: z.ceilMachineCount, line: next.totalEUtConsumed });
       seen.add(c.limit);
-      if (choices.length === 4) break;
+      if (line || choices.length === 4) break;
     }
     return {
       choices,
@@ -10272,6 +10303,7 @@ var GTL = (() => {
       count,
       exact,
       demand,
+      minCount,
       baseline: old.totalEUt,
       before: old.ceilMachineCount,
       basis: base.basis.detail,
@@ -10279,7 +10311,133 @@ var GTL = (() => {
     };
   }
 
+  // core/engine/lineOptimizer.ts
+  function solve2(plan, ds) {
+    return solveProductionPlan(plan, {
+      recipesById: ds.recipesById,
+      machinesById: ds.machinesById,
+      getResourceName: (kind, id) => ds.getResourceName(kind, id)
+    });
+  }
+  function startLine(plan, ds, base, motors, missing, noIncrease = false) {
+    if (base.solveMode !== "balance") throw Error("\u8BF7\u5207\u56DE\u914D\u5E73\u6A21\u5F0F\u540E\u518D\u4F18\u5316");
+    if (base.basis.kind === "preview") throw Error("\u8BF7\u5148\u9501\u5B9A\u672B\u7AEF\u673A\u5668\u6EE1\u8F7D\u53F0\u6570\u6216\u8BBE\u7F6E\u4EA7\u91CF\u76EE\u6807");
+    if (!preservesLine(base, base)) throw Error("\u539F\u65B9\u6848\u6709\u914D\u5E73\u7F3A\u53E3\u6216\u9501\u5B9A\u672A\u6EE1\u8DB3\uFF0C\u8BF7\u5148\u68C0\u67E5\u8BCA\u65AD");
+    const machines = plan.nodes.filter((n) => n.data.nodeType === "machine");
+    if (!machines.length) throw Error("\u5F53\u524D\u65B9\u6848\u6CA1\u6709\u673A\u5668");
+    for (const n of machines) {
+      if (n.data.nodeType !== "machine") continue;
+      const z = base.nodes[n.id];
+      if (!z || missing.has(n.data.recipeId)) throw Error("\u5F53\u524D\u65B9\u6848\u6709\u7F3A\u5931\u914D\u65B9\uFF0C\u8BF7\u5148\u68C0\u67E5\u8BCA\u65AD");
+      if (n.data.pinnedCount != null && (!z.physics.valid || Math.abs(z.machineCount - n.data.pinnedCount) > 1e-6))
+        throw Error("\u539F\u65B9\u6848\u7684\u6EE1\u8F7D\u9501\u5B9A\u672A\u6EE1\u8DB3");
+    }
+    const patches = /* @__PURE__ */ new Map();
+    const rows = [];
+    let current = plan, sol = base, tested = 0, checked = 0, done = false;
+    function step() {
+      if (done) throw Error("\u672C\u6B21\u8BD5\u7B97\u5DF2\u7ECF\u5B8C\u6210");
+      const n = machines[rows.length], d = n.data;
+      if (d.nodeType !== "machine") throw Error("\u5DE5\u5E8F\u72B6\u6001\u5DF2\u53D8\u5316");
+      const z = base.nodes[n.id], m = ds.machinesById.get(d.machineId), recipe = ds.recipesById.get(d.recipeId);
+      const linked = Object.keys(z.outputRates).filter((k) => k !== "power" && base.resources.some((x) => x.key === k && x.consumedPerSec > 0));
+      const product = linked.length ? linked.map((k) => ds.getResourceName(k.startsWith("fluid:") ? "fluid" : "item", k.slice(k.indexOf(":") + 1))).join(" / ") : recipe?.io?.[0] ? ds.getResourceName("item", recipe.io[0].id) : recipe?.fo?.[0] ? ds.getResourceName("fluid", recipe.fo[0].id) : d.recipeId;
+      const oldParts = ["energy", "laser"].flatMap((cat) => getConfiguredHatches(d, cat)).map((h) => ds.getResourceName("item", h.id) + (h.count > 1 ? " \xD7" + h.count : "")).join(" + ");
+      const row = {
+        id: n.id,
+        name: d.customLabel || m?.n || d.machineId,
+        product,
+        reason: "",
+        before: z.ceilMachineCount,
+        after: z.ceilMachineCount,
+        avgBefore: z.totalEUt,
+        avgAfter: z.totalEUt,
+        load: z.utilization,
+        changed: false,
+        pinned: d.pinnedCount != null,
+        energy: "",
+        parallel: "",
+        upgrade: "",
+        oldParts: (oldParts || "\u624B\u52A8\u4F9B\u7535") + " \xB7 \u5E76\u884C " + d.parallelLimit
+      };
+      if (row.pinned) row.reason = "\u6EE1\u8F7D\u9501\u5B9A\uFF0C\u5168\u90E8\u53C2\u6570\u4FDD\u7559";
+      else if (!z.physics.valid) row.reason = "\u539F\u914D\u7F6E\u65E0\u6548\uFF0C\u4FDD\u7559\u5E76\u68C0\u67E5\u8BCA\u65AD";
+      else if (!z.ceilMachineCount) row.reason = "\u672A\u53C2\u4E0E\u751F\u4EA7\uFF0C\u4FDD\u7559\u539F\u914D\u7F6E";
+      else if (!z.physics.actualEUt || z.physics.generatedEUt) row.reason = "\u975E\u8017\u7535\u5DE5\u5E8F\uFF0C\u4FDD\u7559\u539F\u914D\u7F6E";
+      else {
+        let result;
+        try {
+          result = optimizeMachine(current, ds, sol, n.id, z.ceilMachineCount, false, { motors, noIncrease });
+        } catch (err) {
+          const msg = String(err.message);
+          if (!["\u4EC5\u652F\u6301\u53EF\u8C03\u80FD\u6E90\u4ED3\u7684\u8017\u7535\u591A\u65B9\u5757\u673A\u5668", "\u8BF7\u5148\u4FEE\u6B63\u7EF4\u62A4\u4ED3\u914D\u7F6E"].includes(msg)) throw err;
+          row.reason = msg;
+        }
+        if (result) {
+          tested += result.tested;
+          checked += result.checked;
+          const best = result.choices[0];
+          if (best) {
+            const proposal = { ...current, nodes: current.nodes.map((x) => x.id === n.id ? { ...x, data: { ...d, ...best.patch } } : x) };
+            const trial = solve2(proposal, ds);
+            if (preservesLine(base, trial)) {
+              current = proposal;
+              sol = trial;
+              patches.set(n.id, best.patch);
+              row.changed = true;
+              row.energy = best.energy;
+              row.parallel = spaceModule(m) ? "\u52A8\u529B\u6A21\u5757 MK" + best.motor : best.parallel + " \xB7 " + best.limit;
+              if (best.patch.moduleTier) row.upgrade = "\u52A8\u529B\u6A21\u5757 MK" + (d.moduleTier ?? 1) + " \u2192 MK" + best.motor;
+              row.after = best.needed;
+              row.reason = best.needed === 1 ? "\u5355\u53F0\u53EF\u6EE1\u8DB3\u4EA7\u91CF" : "\u53EF\u884C\u7EC4\u5408\u81F3\u5C11\u9700 " + best.needed + " \u53F0";
+            } else row.reason = "\u8054\u5408\u914D\u5E73\u6539\u53D8\u4E86\u7269\u6599\u6D41\u91CF\uFF0C\u4FDD\u7559\u539F\u914D\u7F6E";
+          } else if (result.checked >= 64) row.reason = "\u590D\u6838\u8FBE\u5230\u4E0A\u9650\uFF0C\u4FDD\u7559\u539F\u914D\u7F6E";
+          else if (!Number.isFinite(result.minCount)) row.reason = "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u4F9B\u7535\u7EC4\u5408\uFF0C\u4FDD\u7559\u539F\u914D\u7F6E";
+          else row.reason = z.ceilMachineCount === 1 ? "\u5DF2\u4E3A 1 \u53F0\uFF0C\u672A\u627E\u5230\u66F4\u7701\u7535\u7684\u7EC4\u5408" : "\u672A\u627E\u5230\u53EF\u51CF\u53F0\u6216\u7701\u7535\u7684\u7EC4\u5408";
+          if (row.after > 1 && spaceModule(m) && !motors) row.reason = "\u4FDD\u7559\u73B0\u6709\u52A8\u529B\u6A21\u5757\uFF0C\u4ECD\u9700 " + row.after + " \u53F0";
+          if (row.after > 1 && noIncrease) row.reason = "\u9650\u5236\u5DE5\u5E8F\u8017\u7535\u4E0D\u589E\u52A0\uFF0C\u4ECD\u9700 " + row.after + " \u53F0";
+        }
+      }
+      rows.push(row);
+      if (rows.length < machines.length) return { done: false, finished: rows.length, total: machines.length, tested, name: row.name };
+      if (noIncrease && sol.totalEUtConsumed > base.totalEUtConsumed * (1 + 1e-8) + 1e-6) throw Error("\u6574\u7EBF\u8017\u7535\u5347\u9AD8\uFF0C\u5DF2\u4FDD\u7559\u539F\u65B9\u6848");
+      if (!preservesLine(base, sol)) throw Error("\u6574\u7EBF\u590D\u6838\u672A\u901A\u8FC7\uFF0C\u5DF2\u4FDD\u7559\u539F\u65B9\u6848");
+      for (const r of rows) {
+        const after = sol.nodes[r.id];
+        if (after.ceilMachineCount !== r.after) throw Error("\u5DE5\u5E8F\u53F0\u6570\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u590D\u6838\u8FDE\u7EBF");
+        r.load = after.utilization;
+        r.avgAfter = after.totalEUt;
+      }
+      done = true;
+      return {
+        done,
+        rows,
+        tested,
+        checked,
+        motors,
+        noIncrease,
+        changed: patches.size,
+        basis: base.basis.detail,
+        before: base.totalMachineCount,
+        after: sol.totalMachineCount,
+        avgBefore: base.totalEUtConsumed,
+        avgAfter: sol.totalEUtConsumed,
+        peakBefore: base.peakEUt,
+        peakAfter: sol.peakEUt,
+        single: rows.filter((r) => !r.pinned && r.after === 1).length,
+        multi: rows.filter((r) => !r.pinned && r.after > 1).length,
+        upgrades: rows.filter((r) => r.upgrade).length,
+        raised: rows.filter((r) => r.avgAfter > r.avgBefore * 1.000001 + 1e-6).length
+      };
+    }
+    return { step, total: machines.length, edits() {
+      if (!done || !patches.size) throw Error("\u6682\u65E0\u53EF\u4EE5\u5E94\u7528\u7684\u6574\u7EBF\u63A8\u8350");
+      return patches;
+    } };
+  }
+
   // core/entry.ts
+  var lineJob;
   var optimization;
   var serial = 0;
   var readExpansion = createExpansionReader();
@@ -10287,6 +10445,7 @@ var GTL = (() => {
   var worldCounts = /* @__PURE__ */ new Map();
   function resetWorldRecipes(ids2) {
     optimization = void 0;
+    lineJob = void 0;
     missingIds = new Set(ids2);
     worldCounts.clear();
   }
@@ -10537,7 +10696,25 @@ var GTL = (() => {
   function dispatch(op, a) {
     const s = usePlannerStore.getState(), p = active(), ds = s.dataset;
     if (op === "view") return view();
+    if (op === "startLine") {
+      lineJob = void 0;
+      optimization = void 0;
+      if (s.expansionPreview) throw Error("\u8BF7\u5148\u53D6\u6D88\u6269\u4EA7\u9884\u89C8\uFF0C\u518D\u4F18\u5316\u539F\u65B9\u6848");
+      const job = startLine(p, ds, s.solveResult, a[0] !== false, missingIds, a[1] === true);
+      lineJob = { plan: p, token: ++serial, job };
+      return { token: serial, total: job.total, finished: 0, done: false };
+    }
+    if (op === "stepLine" || op === "applyLine") {
+      if (!lineJob || lineJob.plan !== p || lineJob.token !== a[0] || s.expansionPreview)
+        throw Error("\u65B9\u6848\u6216\u914D\u65B9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u4F18\u5316\u6574\u7EBF");
+      if (op === "stepLine") return { token: lineJob.token, ...lineJob.job.step() };
+      const patches = lineJob.job.edits();
+      lineJob = void 0;
+      s.applyHatches(patches);
+      return view();
+    }
     if (op === "optimizeMachine") {
+      lineJob = void 0;
       optimization = void 0;
       if (s.expansionPreview) throw Error("\u8BF7\u5148\u53D6\u6D88\u6269\u4EA7\u9884\u89C8\uFF0C\u518D\u4F18\u5316\u539F\u65B9\u6848");
       const [id, count, exact] = a;

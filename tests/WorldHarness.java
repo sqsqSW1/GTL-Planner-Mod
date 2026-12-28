@@ -127,7 +127,23 @@ public class WorldHarness {
             case 257 -> press(b,"查看配置与节电量");
             case 258 -> press(b,"确认应用所选配仓");
             case 259 -> {var node=b.boxes.values().iterator().next();check(BoardScreen.num(node.z,"ceilMachineCount")==1&&BoardScreen.num(node.d,"parallelLimit")==65536,"one optimized tower");b.action("undo");}
-            case 260 -> {check(BoardScreen.num(b.boxes.values().iterator().next().z,"ceilMachineCount")==7,"optimizer undo");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            case 260 -> {check(BoardScreen.num(b.boxes.values().iterator().next().z,"ceilMachineCount")==7,"optimizer undo");press(b,"整线优化");}
+            case 261 -> {check(b.title.contains("预览"),"line preview");press(b,"确认整线配置");}
+            case 262 -> press(b,"写入整线配置");
+            case 263 -> {check(BoardScreen.num(b.solve,"totalMachineCount")==1,"one tower");b.action("undo");}
+            case 264 -> {
+                check(BoardScreen.num(b.solve,"totalMachineCount")==7,"line undo");
+                File example=new File("qa-line.json");
+                if(example.isFile())b.action("file",example.getAbsolutePath());
+                else {System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            }
+            case 265 -> {check(b.boxes.size()==11,"extended fixture");b.m_7933_(GLFW_KEY_O,0,0);}
+            case 266 -> {check(b.title.contains("预览"),"pinned line preview");press(b,"查看工序配置");}
+            case 267 -> {check(b.title.contains("培养缸"),"pin detail");b.rows.get(b.rows.size()-1).click().run();}
+            case 268 -> press(b,"确认整线配置");
+            case 269 -> press(b,"写入整线配置");
+            case 270 -> {check(BoardScreen.num(b.solve,"totalMachineCount")==11,"all 11 steps single");b.action("undo");}
+            case 271 -> {check(BoardScreen.num(b.solve,"totalMachineCount")==39,"restore original 39");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
         }
         stage++;
     }

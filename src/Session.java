@@ -11,14 +11,14 @@ final class Session {
     static final Path DIR=FMLPaths.GAMEDIR.get().resolve("gtl-planner");
     static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r,"GTL Planner / Solver");th.setDaemon(false);return th;});
     private static final java.util.Set<String> READ_ONLY=java.util.Set.of(
-        "optimizeMachine","view","search","recipeIndex","recipePage","recipeDetail","recipeAlts","recipes","machines","hatches","coils","export",
+        "startLine","stepLine","optimizeMachine","view","search","recipeIndex","recipePage","recipeDetail","recipeAlts","recipes","machines","hatches","coils","export",
         "openExpansionPreview","closeExpansionPreview","setPreviewTarget","setPreviewBuiltCount",
         "fillPreviewBuiltCounts","selectExpansionCandidate","setExpansionFilter","setExpansionFocusNode","setExpansionOperatingView"
     );
     private static RuntimeEngine engine;
     private static WorldRecipes applied;
     private static final java.util.Set<String> CATALOG=java.util.Set.of(
-        "optimizeMachine","applyOptimization","view","add","search","recipeIndex","recipes","recipePage","recipeDetail","recipeAlts"
+        "startLine","applyLine","optimizeMachine","applyOptimization","view","add","search","recipeIndex","recipes","recipePage","recipeDetail","recipeAlts"
     );
     private static PlanFiles files;
     static{

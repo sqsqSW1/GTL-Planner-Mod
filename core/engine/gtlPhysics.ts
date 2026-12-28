@@ -386,6 +386,7 @@ export function computeMachinePhysics(
   r: CatalogRecipe,
   m: CatalogMachine | undefined,
   c: MachineNodeConfig,
+  explain = true,
 ): MachinePhysicsResult {
   if (m) m = machineRules(m);
   const base = r.eu || 0,
@@ -436,7 +437,7 @@ export function computeMachinePhysics(
     steps,
   };
   const fail = (msg: string) => {
-    step('不可运行', msg);
+    explain && step('不可运行', msg);
     return { ...p, valid: false, error: msg, actualEUt: 0, generatedEUt: 0, craftsPerSec: 0 };
   };
   const finish = (ticks: number, parallel = 1, sub = 1) => {
@@ -445,7 +446,7 @@ export function computeMachinePhysics(
     p.subtickParallel = sub;
     p.totalParallel = parallel * sub;
     p.craftsPerSec = (20 * p.totalParallel) / p.actualDuration;
-    step(
+    explain && step(
       '产率',
       p.totalParallel + ' × 20 ÷ ' + p.actualDuration + ' t = ' + formatNumber(p.craftsPerSec, 5) + ' 次/s',
     );
@@ -479,7 +480,7 @@ export function computeMachinePhysics(
   if ((r.ii ?? []).some((i) => i.id.startsWith('#'))) return fail('未解析原料标签，无法确认配方可用');
   if (r.ii?.some((i) => i.inferred)) p.caution = '部分标签按物品目录推断，请核对游戏内 JEI';
   if (maintMul !== 1) {
-    step(
+    explain && step(
       '维护仓耗时',
       rawD + ' t × ' + formatNumber(maintMul, 4) + ' (' + formatNumber(1 / maintMul, 2) + '×) → ' + d + ' t',
     );
@@ -487,10 +488,10 @@ export function computeMachinePhysics(
   if (multiOnlyLaser(m) && amps < 256) return fail('需要激光仓，请设置对应总安培');
   if (profile === 'crafting' || r.t === 'minecraft:crafting' || r.t === 'minecraft:smelting') {
     if (r.t === 'minecraft:campfire_cooking') {
-      step('营火', '点燃时四个烹饪槽同时工作，未计人工补料');
+      explain && step('营火', '点燃时四个烹饪槽同时工作，未计人工补料');
       return finish(d, 4);
     }
-    step('无电力', '按数据库的单次时长估计，未计人工操作和燃料');
+    explain && step('无电力', '按数据库的单次时长估计，未计人工操作和燃料');
     return finish(d);
   }
   if (gen && !base) {
@@ -511,7 +512,7 @@ export function computeMachinePhysics(
       par = Math.floor((v * a) / gen);
       duration = Math.floor((d * eff) / 100);
       out = par * gen;
-      step('发电', a + ' A · ' + eff + '% · ' + d + ' → ' + duration + ' t');
+      explain && step('发电', a + ' A · ' + eff + '% · ' + d + ' → ' + duration + ' t');
     } else if (combustion(m)) {
       const extreme = id.includes('extreme'),
         boost = !!c.oxygenBoost;
@@ -520,14 +521,14 @@ export function computeMachinePhysics(
       out = Math.floor(par * gen * (boost ? (extreme ? 2 : 1.5) : 1));
       p.auxiliary = { 'gtceu:lubricant': 20 / 72 };
       if (boost) p.auxiliary[extreme ? 'gtceu:liquid_oxygen' : 'gtceu:oxygen'] = extreme ? 80 : 20;
-      step('内燃', boost ? '增压 · 耗双倍燃料' : '常规 · 每 72 tick 耗 1 L 润滑油');
+      explain && step('内燃', boost ? '增压 · 耗双倍燃料' : '常规 · 每 72 tick 耗 1 L 润滑油');
     } else if (turbine(m) && baselinePower(m)) {
       if (!c.rotorPower || !c.rotorEfficiency) return fail('请在调节器填写转子支架总功率和总效率');
       const max = Math.floor((baselinePower(m) * c.rotorPower) / 100);
       const per = (gen * c.rotorEfficiency) / 100;
       par = Math.max(1, Math.floor(max / per));
       out = Math.floor(per * par);
-      step('转子', '满转速，起始余量 0 · 上限 ' + max + ' EU/t');
+      explain && step('转子', '满转速，起始余量 0 · 上限 ' + max + ' EU/t');
       if (max !== out) p.caution = '涡轮按首轮满转速计算，余量会跨周期变化';
     } else if (id === 'gtceu:large_naquadah_reactor' || id === 'gtceu:annihilate_generator') {
       // GTLRecipeModifiers.standardOverclocking: up to 16 perfect generator OCs (out *= 4, duration /= 4 while >= 1t)
@@ -543,12 +544,12 @@ export function computeMachinePhysics(
       out = Math.floor(ocOut);
       p.ocCount = ocs;
       p.perfectOcCount = ocs;
-      step('发电超频', ocs + ' 次 · 输出 ×4^' + ocs + ' · 时长 ' + d + ' → ' + duration + ' t');
+      explain && step('发电超频', ocs + ' 次 · 输出 ×4^' + ocs + ' · 时长 ' + d + ' → ' + duration + ' t');
     } else return fail('此专用发电机尚无校验规则，未计发电量');
     if (!par || duration < 1 || out > power)
       return fail('输出需要 ' + out + ' EU/t，当前上限 ' + power + ' EU/t');
     p.generatedEUt = out;
-    step('输出', out + ' EU/t · 额定上限 ' + power + ' EU/t');
+    explain && step('输出', out + ' EU/t · 额定上限 ' + power + ' EU/t');
     return finish(duration, par);
   }
   if (steam) {
@@ -570,7 +571,7 @@ export function computeMachinePhysics(
         ? Math.ceil(Math.min(32, Math.ceil(base * 1.33)) * 0.5)
         : Math.ceil(base * par * 0.5 * 3 ** Math.max(0, oc));
     p.auxiliary = { 'gtceu:steam': flow * 20 };
-    step('蒸汽', flow + ' L/t · 不占用电网');
+    explain && step('蒸汽', flow + ' L/t · 不占用电网');
     return finish(ticks, par);
   }
   if (!base) {
@@ -580,7 +581,7 @@ export function computeMachinePhysics(
       const chance = arcanicOutputChance(embedded);
       p.outputMultiplier = chance;
       p.caution = '无线电网直供 (单并行 Long.MAX EU/t)，需伴生运行中的奥术星图';
-      step(
+      explain && step(
         '奥法注入',
         `继承星图并行 ${formatExactInt(par)} · 嵌入星阵 ${formatExactInt(embedded)} → 产出概率 ${(chance * 100).toFixed(2)}%`,
       );
@@ -591,7 +592,7 @@ export function computeMachinePhysics(
     return finish(d);
   }
   if (gen) return fail('暂未校验双向能量配方');
-  step(
+  explain && step(
     '供电',
     (supply?.terms ?? (formatExactInt(v) + ' V × ' + amps + ' A')) + ' = ' + formatExactInt(power) + ' EU/t · 准入 ' + getTierName(mt),
   );
@@ -616,7 +617,7 @@ export function computeMachinePhysics(
     const baseTemp = Math.floor(coil.temperature / 100);
     const par = Math.max(1, Math.trunc(Math.pow(baseTemp, exp)));
     p.actualEUt = UHV_EUT;
-    step(
+    explain && step(
       '亚原子置换',
       `${cardName} · (${baseTemp})^${exp} = ${formatExactInt(par)} 路 · 固定 UHV / ${dur} t`,
     );
@@ -632,7 +633,7 @@ export function computeMachinePhysics(
     const fast = (c.moduleTier ?? 1) >= 2;
     const par = fast ? 15552 : Math.max(1, mt * am - 7);
     p.actualEUt = Math.min(power, Math.max(128, getTierVoltage(mt)));
-    step(
+    explain && step(
       '方块转换',
       `${fast ? '高速转换模拟卡' : '常规 / 转换模拟卡'} · 每次 ${formatExactInt(par)} 个 / 20 t`,
     );
@@ -662,11 +663,11 @@ export function computeMachinePhysics(
     if (duration > INT_MAX) return fail('批次超出时长范围，请减少本轮份数');
     p.actualEUt = Math.max(1, Math.min(power, Math.floor(total / duration)));
     const pct = Math.round(durMul * 1000) / 10;
-    step(
+    explain && step(
       '太空电梯',
       `${mk2 ? '太空电梯 MK2' : '太空电梯'} ${getTierName(host)}（耗时/耗能 ×${pct}%） · 动力模块 MK${motor}`,
     );
-    step(
+    explain && step(
       '进阶并行',
       `${mk2 ? '12' : '8'}^${motor - 1} = ${formatExactInt(perThreadPar)}/线程 × ${threads} 线程 → 本轮 ${formatExactInt(batch)} 路 · ${duration} t`,
     );
@@ -683,7 +684,7 @@ export function computeMachinePhysics(
     const par = Math.min(max, Math.floor(power / base));
     if (par < 1) return fail('基础供电不足');
     p.actualEUt = Math.max(1, Math.floor(base * par * multiplier));
-    step('生物模拟', '普通单配方 · ' + par + ' 路 · 总功率 ×' + multiplier + ' · 时长 ×' + time);
+    explain && step('生物模拟', '普通单配方 · ' + par + ' 路 · 总功率 ×' + multiplier + ' · 时长 ×' + time);
     return finish(Math.floor(d * time), par);
   }
   if (batchMachine(m)) {
@@ -723,7 +724,7 @@ export function computeMachinePhysics(
         : Math.min(INT_MAX, Math.floor((5 * (batch / 524288 + 51 * Math.log(batch))) / Math.max(1, mt - 9)));
       if (dust) p.extraItems = { 'kubejs:dust_cryotheum': (dust * 20) / duration };
     }
-    step(
+    explain && step(
       '批处理',
       '单配方 · 有线 · ' +
         batch +
@@ -733,7 +734,7 @@ export function computeMachinePhysics(
         minTicks +
         ' t',
     );
-    step('总能量', formatNumber(total) + ' EU · ' + formatNumber(p.actualEUt) + ' EU/t');
+    explain && step('总能量', formatNumber(total) + ' EU · ' + formatNumber(p.actualEUt) + ' EU/t');
     return finish(duration, batch);
   }
   if (r.data?.duration_is_total_cwu) {
@@ -743,7 +744,7 @@ export function computeMachinePhysics(
       return fail('研究站供电或每 tick 可用算力不足');
     p.actualEUt = base;
     p.cwuPerSec = Math.min(total, draw);
-    step('研究', total + ' CWU ÷ ' + draw + ' CWU/t · 向上取整');
+    explain && step('研究', total + ' CWU ÷ ' + draw + ' CWU/t · 向上取整');
     return finish(Math.ceil(total / draw));
   }
   const isFusion = fusion(m),
@@ -755,10 +756,10 @@ export function computeMachinePhysics(
     const start = Number(r.data?.eu_to_start);
     if (!start || h < 1 || h > 16 || start > capacity)
       return fail('启动需 ' + formatNumber(start) + ' EU · 缓存 ' + formatNumber(capacity) + ' EU');
-    step('启动', formatExactInt(start) + ' EU / ' + formatExactInt(capacity) + ' EU');
+    explain && step('启动', formatExactInt(start) + ' EU / ' + formatExactInt(capacity) + ' EU');
   }
   if (nano && nt > nano) return fail('需要 ' + nt + ' 阶纳米锻炉');
-  if (nano) step('蜂群', ['', '碳', '中子素', '龙'][nano] + '纳米蜂群 × ' + (c.swarmCount ?? 1));
+  if (nano) explain && step('蜂群', ['', '碳', '中子素', '龙'][nano] + '纳米蜂群 × ' + (c.swarmCount ?? 1));
   const vdf = id === 'gtceu:vacuum_drying_furnace';
   const dtpf = id === 'gtceu:dimensionally_transcendent_plasma_forge';
   const laserPlant = id === 'gtceu:engraving_laser_plant';
@@ -782,7 +783,7 @@ export function computeMachinePhysics(
       return fail('恒星热能熔炼模式必须使用超级热容线圈 (273K)');
     if (r.t !== 'gtceu:stellar_forge' && required > dtpfTemp)
       return fail('线圈温度不足，需要 ' + required + ' K，当前等效 ' + dtpfTemp + ' K');
-    step('超维炉温', coil.name + ' (等效 ' + dtpfTemp + ' K)');
+    explain && step('超维炉温', coil.name + ' (等效 ' + dtpfTemp + ' K)');
   }
   if (ebf && (!required || temp < required))
     return fail('炉温不足，需要 ' + required + ' K，当前 ' + temp + ' K');
@@ -829,7 +830,7 @@ export function computeMachinePhysics(
     p.actualEUt = eu;
     p.adjustedBaseEUt = start;
     p.adjustedBaseDuration = 256;
-    step('多重熔炉', par + ' 路 · ' + eu + ' EU/t');
+    explain && step('多重熔炉', par + ' 路 · ' + eu + ' EU/t');
     return finish(ticks, par);
   }
   if (spaceModule(m)) {
@@ -841,7 +842,7 @@ export function computeMachinePhysics(
     const durMul = 0.8 ** (host - 8);
     ticks = Math.max(1, Math.floor(d * durMul));
     const pct = Math.round(durMul * 1000) / 10;
-    step(
+    explain && step(
       '太空电梯',
       `${getTierName(host)} 主机（耗时 ×${pct}%） · 动力模块 MK${motor}（上限 4^${motor - 1}） → ${ticks} t`,
     );
@@ -856,25 +857,25 @@ export function computeMachinePhysics(
     const factor = Math.max((100 - count * (vibranium ? 1 : 0.5)) / 100, vibranium ? 0.36 : 0.68);
     ticks = Math.max(1, Math.floor(d * factor));
     if (vibranium) eu = Math.max(1, Math.floor(base * 0.25));
-    step(
+    explain && step(
       'PCB 工厂',
       (vibranium ? '振金' : '金') + '蜂群 × ' + count + ' · 时长 ×' + factor + ' · ' + eu + ' EU/t',
     );
   }
   if (id === 'gtceu:suprachronal_assembly_line') ticks = Math.max(1, Math.floor(d * 0.4));
-  if (id === 'gtceu:isa_mill') step('磨球', Number(r.data?.grindball) === 2 ? '铝磨球' : '皂石磨球');
-  if (id === 'gtceu:dissolving_tank') step('比例', '按配方比例配入两种流体，实际库存比例错误会丢产物');
-  if (id === 'gtceu:greenhouse') step('光照', '按露天光照 ≥ 13 计算');
+  if (id === 'gtceu:isa_mill') explain && step('磨球', Number(r.data?.grindball) === 2 ? '铝磨球' : '皂石磨球');
+  if (id === 'gtceu:dissolving_tank') explain && step('比例', '按配方比例配入两种流体，实际库存比例错误会丢产物');
+  if (id === 'gtceu:greenhouse') explain && step('光照', '按露天光照 ≥ 13 计算');
   if (id === 'gtceu:large_arc_smelter' && r.t === 'gtceu:lightning_processor') ticks *= 4;
   if (chem || gcym || processing) {
     const factor = chem ? 1 - coil.tier * 0.05 : 1;
     eu = Math.max(1, Math.floor(base * (factor * (processing ? 0.9 : 0.8))));
     ticks = Math.max(1, Math.floor(ticks * (factor * 0.6)));
-    step('修正', base + ' → ' + eu + ' EU/t · ' + d + ' → ' + ticks + ' t');
+    explain && step('修正', base + ' → ' + eu + ' EU/t · ' + d + ' → ' + ticks + ' t');
   }
   if (ebf) {
     ticks = Math.max(1, Math.floor(ticks * Math.max(0.5, required / temp)));
-    step('炉温', temp + ' K · 需求 ' + required + ' K · 修正后 ' + ticks + ' t');
+    explain && step('炉温', temp + ' K · 需求 ' + required + ' K · 修正后 ' + ticks + ' t');
   }
   p.adjustedBaseDuration = ticks;
   p.adjustedBaseEUt = eu;
@@ -896,7 +897,7 @@ export function computeMachinePhysics(
     const mk = [491520, 1966080, 7864320, 31457280, 125829120].indexOf(base) + 1;
     if (mk > 0) {
       maxPar = Math.max(1, 2 * (c.robotCount ?? 0));
-      step('装配机器人', 'MK' + mk + ' × ' + (c.robotCount ?? 0));
+      explain && step('装配机器人', 'MK' + mk + ' × ' + (c.robotCount ?? 0));
     }
   } else if (nano) maxPar = Math.min(64, c.swarmCount ?? 1) * 2 ** (nano - nt);
   else if (processing) maxPar = Math.max(1, 4 * mt - 1);
@@ -905,13 +906,13 @@ export function computeMachinePhysics(
   const powerCap = Math.floor(budget / eu);
   const par = Math.max(1, Math.min(maxPar, powerCap, stock));
   if (maxPar > 1 || stock < Infinity)
-    step('并行限制', '机器 ' + maxPar + ' · 供电 ' + powerCap + (stock < Infinity ? ' · 每批 ' + stock : '') + ' → ' + par);
+    explain && step('并行限制', '机器 ' + maxPar + ' · 供电 ' + powerCap + (stock < Infinity ? ' · 每批 ' + stock : '') + ' → ' + par);
   eu *= par;
-  if (par > 1) step('并行', par + ' 路 · 超频前 ' + formatExactInt(eu) + ' EU/t');
+  if (par > 1) explain && step('并行', par + ' 路 · 超频前 ' + formatExactInt(eu) + ' EU/t');
   if (fixedDurMulti) {
     p.actualEUt = eu;
     p.cwuPerSec *= par;
-    step('固定时长', '此机型超频不缩减耗时 · ' + formatExactInt(eu) + ' EU/t · ' + ticks + ' t');
+    explain && step('固定时长', '此机型超频不缩减耗时 · ' + formatExactInt(eu) + ' EU/t · ' + ticks + ' t');
     return finish(ticks, par, 1);
   }
   const recipeOC = getTierForVoltage(eu);
@@ -944,14 +945,14 @@ export function computeMachinePhysics(
   eu = Math.floor(eu * Math.min(1, INT_MAX / sub));
   sub = Math.min(sub, INT_MAX);
   ticks = Math.max(1, Math.floor(ticks));
-  step('超频', p.ocCount + ' 次 · 功率 ×' + factor + ' / 时间 ÷' + speed + ' · Subtick ×' + sub);
+  explain && step('超频', p.ocCount + ' 次 · 功率 ×' + factor + ' / 时间 ÷' + speed + ' · Subtick ×' + sub);
   if (ebf) {
     const reductions = Math.floor((temp - required) / 900);
     let mul = 1;
     for (let i = 0; i < reductions; i++) mul *= 0.95;
     eu = Math.max(1, Math.floor(eu * mul));
     beforeSub = Math.max(1, Math.floor(beforeSub * mul));
-    step('炉温节能', '超频后 × 0.95 ^ ' + reductions);
+    explain && step('炉温节能', '超频后 × 0.95 ^ ' + reductions);
   }
   // GTLCore RecipeModifierListMixin recalculates energy when only part of
   // the requested sub-tick multiplier can fit in one inventory transaction.
@@ -959,16 +960,16 @@ export function computeMachinePhysics(
     const applied = Math.floor(stock / par);
     const extra = Math.ceil(Math.log(applied) / Math.log(speed));
     eu = applied === 1 ? beforeSub : Math.round(factor ** extra * beforeSub * applied / sub);
-    step('每批限制', 'Subtick ×' + sub + ' → ×' + applied + ' · ' + stock + ' 套可用');
+    explain && step('每批限制', 'Subtick ×' + sub + ' → ×' + applied + ' · ' + stock + ' 套可用');
     sub = applied;
   }
-  if (cracker) step('裂化节能', '线圈等级 ' + coil.tier + ' · 超频后 EU/t × ' + Math.max(0, 100 - coil.tier * 10) + '% · 最少 1 EU/t');
-  if (pyro) step('热解耗时', '线圈等级 ' + coil.tier + (coil.tier ? ' · × 2 ÷ ' + (coil.tier + 1) : ' · × 4 ÷ 3'));
+  if (cracker) explain && step('裂化节能', '线圈等级 ' + coil.tier + ' · 超频后 EU/t × ' + Math.max(0, 100 - coil.tier * 10) + '% · 最少 1 EU/t');
+  if (pyro) explain && step('热解耗时', '线圈等级 ' + coil.tier + (coil.tier ? ' · × 2 ÷ ' + (coil.tier + 1) : ' · × 4 ÷ 3'));
   if (cracker) eu = Math.max(1, Math.floor(eu * (1 - coil.tier * 0.1)));
   if (pyro)
     ticks = Math.max(1, Math.floor(coil.tier === 0 ? (ticks * 4) / 3 : (ticks * 2) / (coil.tier + 1)));
   p.actualEUt = eu;
   p.cwuPerSec *= par * sub;
-  step('单台', formatExactInt(eu) + ' EU/t · ' + ticks + ' t');
+  explain && step('单台', formatExactInt(eu) + ' EU/t · ' + ticks + ' t');
   return finish(ticks, par, sub);
 }
