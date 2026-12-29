@@ -59,7 +59,7 @@ public final class BoardScreen extends Screen {
         pendingOpenBom=false;
         f_96541_.m_91152_(next);
     }
-    public void m_7861_(){revision++;pan.stopPan();drag=null;link=null;}
+    public void m_7861_(){revision++;cancelSelection();pan.stopPan();link=null;}
     int uiQuarters; // zero follows the current Minecraft GUI scale
     RecipeDetailView detailView;
     protected void m_7856_(){
@@ -71,13 +71,13 @@ public final class BoardScreen extends Screen {
         int gui=(int)Math.round(f_96541_.m_91268_().m_85449_());
         viewport=BoardViewportTransform.fit(f_96543_,f_96544_,gui,uiQuarters);
         w=viewport.getVirtualWidth();h=viewport.getVirtualHeight();
-        hits.clear();pan.stopPan();link=null;
+        cancelSelection();hits.clear();pan.stopPan();link=null;
         if(hasViewport&&oldW>0){px+=(w-oldW)*.5;py+=(h-oldH)*.5;}
         else if(state!=null)fit();
         if(title!=null)geometry();
     }
     void changeUiScale(int delta){
-        if(drag!=null)return;
+        if(selection.active)return;
         int next=Math.max(4,Math.min(viewport.maxQuarters,viewport.quarters+delta));
         if(delta!=0&&(viewport.maxQuarters<4||next==viewport.quarters)){
             notice(delta<0?"已达到最小界面比例":"当前窗口已达到最大界面比例");return;
@@ -94,7 +94,8 @@ public final class BoardScreen extends Screen {
     final Map<String,ItemStack> stacks=new HashMap<>();
     final List<Hit> hits=new ArrayList<>();
     final LinkedHashMap<String,Box> boxes=new LinkedHashMap<>();
-    final Set<String> selected=new LinkedHashSet<>();
+    final CanvasSelection selection=new CanvasSelection();
+    final Set<String> selected=selection.ids;
     final Set<String> upstreamNodes=new HashSet<>();
     final Set<String> downstreamNodes=new HashSet<>();
     final Map<String,Set<String>> materialNodes=new HashMap<>();
@@ -136,7 +137,7 @@ public final class BoardScreen extends Screen {
     long until,menuTipSince;
     String lastMenuTip="";
     volatile long revision;
-    double px,py,zoom=1,dx,dy;
+    double px,py,zoom=1;
     JsonObject state,plan,solve,expansion;
     String message="",title,drag,hoverKey="",lastHoverKey="",hoverWire="",filter="",tip="";
     WireSpatialIndex.IndexedWire hoverWireObj;
@@ -158,7 +159,7 @@ public final class BoardScreen extends Screen {
     EditBox input;
     Consumer<String> submit;
     Screen returnScreen;
-    boolean showLeft=true,moved,wiresDirty=true,adjacencyDirty=true,hasViewport,pendingOpenBom,pendingOpenExpansion;
+    boolean showLeft=true,wiresDirty=true,adjacencyDirty=true,hasViewport,pendingOpenBom,pendingOpenExpansion;
     int expansionTab=0,savedExpansionScroll=0;
     int dashTab=0,dashOutFilter=0,dashInFilter=0,dashPieMode=0,dashSpeedMode=0;
     final UiCharts.DonutCache dashDonut=new UiCharts.DonutCache(),dashDonut2=new UiCharts.DonutCache(),inlineDonut=new UiCharts.DonutCache();
@@ -436,7 +437,7 @@ public final class BoardScreen extends Screen {
     }
     void localFocus(int depth){
         if(depth==0){resetFocus();return;}
-        if(selected.isEmpty()&&roots.isEmpty()){notice("先选中机器，可按住 Shift 多选，再点聚焦");return;}
+        if(selected.isEmpty()&&roots.isEmpty()){notice("先框选机器或按 Ctrl / Shift 多选，再点聚焦");return;}
         if(focusDepth==0){restoreX=px;restoreY=py;restoreZoom=zoom;}
         if(!selected.isEmpty())roots=Set.copyOf(selected);
         focusDepth=depth;
@@ -495,6 +496,8 @@ public final class BoardScreen extends Screen {
             if(v.has("error")){notice(s(v,"error"));return;}
             boolean reset=state==null||!s(plan,"id").equals(s(o(v,"plan"),"id"))||op.equals("autoArrange");
             if(reset){resetFocus();bomIncrementalOverride=null;}
+            cancelSelection();
+            if(plan!=null&&!s(plan,"id").equals(s(o(v,"plan"),"id")))selected.clear();
             state=v;plan=o(v,"plan");solve=o(v,"solve");expansion=o(v,"expansion");boxes.clear();
             String newest=null;
             for(var n:arr(plan,"nodes")){Box box=new Box(n.getAsJsonObject(),state);boxes.put(box.id,box);newest=box.id;}
@@ -571,6 +574,7 @@ public final class BoardScreen extends Screen {
     }
     void closeDropdown(){activeDropdown=null;dropdownTitle="";dropdownItems.clear();dropdownScroll=0;ddSlotIdx=0;ddAddingGroup=false;}
     void closePanel(){
+        cancelSelection();
         if(input!=null)m_7522_(null);
         if(panelMode==PanelMode.SEARCH)searchScroll=scroll;
         altPicker=null;recipePickedInputs.clear();
@@ -739,6 +743,10 @@ public final class BoardScreen extends Screen {
             (boxes.size()+" 节点 · "+arr(plan,"edges").size()+" 连线 · 已保存"));
         String hint=System.currentTimeMillis()<until?message:status;
         int statusCol=System.currentTimeMillis()<until?GOLD:unsaved?RED:(expPrev||capMode)?AMBER:MUTED;
+        if(title==null&&pending==0&&!unsaved&&(selection.active||selected.size()>1)){
+            hint="已选 "+selected.size()+" 张 · "+(selection.framing?"向右完整框选，向左相交选择":drag!=null?"整组移动 · Esc 取消":"拖动卡片整组移动 · Ctrl / Shift 增减");
+            statusCol=TEAL;
+        }
         int dotCol=pending>0?GOLD:unsaved?RED:warnCnt>0?GOLD:TEAL;
         fill(8,h-11,12,h-7,dotCol);
         // Quiet clickable solver status chips on right of footer
@@ -1269,7 +1277,7 @@ public final class BoardScreen extends Screen {
         }
         var pose=g.m_280168_();
         g.m_280588_((int)viewport.toRawX(l),(int)viewport.toRawY(TOP),(int)viewport.toRawX(w),(int)viewport.toRawY(bottom()));
-        if(wiresDirty && (drag==null||wires.allWires().size()<=24))rebuildWires();
+        if(wiresDirty && (drag==null||(selected.size()==1&&wires.allWires().size()<=24)))rebuildWires();
         if(adjacencyDirty)refreshAdjacency();
 
         boolean hasSelection=!selected.isEmpty();
@@ -1278,7 +1286,7 @@ public final class BoardScreen extends Screen {
 
         hoverWire="";hoverWireObj=null;branches=List.of();
         double cmx=toCanvasX(mx),cmy=toCanvasY(my);
-        if(title==null&&drag==null&&link==null&&!pan.isPanning()&&mx>=l&&my>=TOP&&my<bottom()&&!isOverBox(cmx,cmy)){
+        if(title==null&&!selection.active&&link==null&&!pan.isPanning()&&mx>=l&&my>=TOP&&my<bottom()&&!isOverBox(cmx,cmy)){
             double pickRadius=Math.min(24.0,Math.max(4.5/zoom,3.0));
             hoverWireObj=wires.findNearest(
                 cmx,cmy,pickRadius,
@@ -1350,6 +1358,11 @@ public final class BoardScreen extends Screen {
             if(x>w||x+a<l||y>bottom()||y+height<TOP)continue;
             pose.m_85836_();pose.m_85837_(x,y,0);pose.m_85841_((float)zoom,(float)zoom,1);
             drawBox(b,x,y,a,height,activeMat,anyFocus);pose.m_85849_();
+            if(selected.contains(b.id)){
+                int end=x+a+1,base=y+height+1;
+                fill(x-1,y-1,end,y+1,TEAL);fill(x-1,base-2,end,base,TEAL);
+                fill(x-1,y,x+1,base,TEAL);fill(end-2,y,end,base,TEAL);
+            }
         }
         if(link!=null){
             int ax=link.x+link.w,ay=link.y+link.h/2,bend=(ax+mx)/2,c=color(link.key);
@@ -1392,6 +1405,7 @@ public final class BoardScreen extends Screen {
                 }
             }
         }
+        drawSelection();
         g.m_280618_();
     }
     void poseMini(String id,int height){
@@ -1488,7 +1502,7 @@ public final class BoardScreen extends Screen {
             if(!s(z,"statusMessage").isEmpty()||!s(ph,"error").isEmpty())mt.append("\n").append(s(z,"statusMessage")).append(" ").append(s(ph,"error"));
             machineTip=mt.toString();
         }
-        String help=title+(note?"\n"+s(d,"body"):"")+machineTip+"\n右键设置 / 配仓 / 已建台数  ·  拖动卡片";
+        String help=title+(note?"\n"+s(d,"body"):"")+machineTip+"\n右键设置 / 配仓 / 已建台数  ·  拖动卡片\n空白处左键框选 · Ctrl / Shift 多选 · 拖动标题整组移动";
         Hit card=hit(x,y,a,height,help,null,()->configure(b),null,b.id,false);
         if(zoom<.35){
             int dispT=machine?(expCard?(int)num(expNode,"voltageTier"):(int)num(d,"voltageTier")):0;
@@ -1709,7 +1723,7 @@ public final class BoardScreen extends Screen {
         lastHoverKey=hoverKey;
         boolean delay=title!=null&&(panelMode==PanelMode.LIST||activeDropdown!=null);
         if(!delay||!tip.equals(lastMenuTip)){lastMenuTip=delay?tip:"";menuTipSince=System.nanoTime();}
-        if((!delay||System.nanoTime()-menuTipSince>320_000_000L)&&!tip.isEmpty()&&drag==null&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH||panelMode==PanelMode.LIST||altPicker!=null)){
+        if((!delay||System.nanoTime()-menuTipSince>320_000_000L)&&!tip.isEmpty()&&!selection.active&&link==null&&!pan.isPanning()&&(input==null||panelMode==PanelMode.SEARCH||panelMode==PanelMode.LIST||altPicker!=null)){
             List<String> lines=new ArrayList<>();int max=Math.min(340,w-22);
             for(String line:tip.split("\n")){
                 while(width(line)>max&&lines.size()<7){String part=f_96547_.m_92834_(line,max);lines.add(part);line=line.substring(part.length());}
@@ -4963,14 +4977,15 @@ public final class BoardScreen extends Screen {
         text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.9.0   /   快捷操作");
+        menu("GTL Planner  0.10.0   /   快捷操作");
         card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
         card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
         card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);
         card(ACTION,"建造清单","部件与订单","B",TEAL,"",this::bom,"ui:bom",null,-1);
         section("画布与配方");
         guide("ui:folder","打开与保存","Ctrl+P","每次修改自动保存视角与方案，Ctrl+S 保存，Ctrl+Z/Y 撤销与重做。");
-        guide("ui:focus","移动与定位","Home","中键平移，滚轮缩放画布。Home 查看全图，Ctrl+F 定位节点，右键主干选分支。");
+        guide("ui:box","框选与移动","Ctrl+A","空白处左键向右框全包，向左框相交。Ctrl 或 Shift 点选增减，拖动标题整组移动。");
+        guide("ui:focus","移动与定位","Home","中键或空格加左键平移。滚轮缩放，Home 查看全图，Ctrl+F 定位节点。");
         guide("ui:fit","界面缩放","Ctrl±","Ctrl+加减号调整规划器缩放，Ctrl+0 自动适配，列表按 PgUp/PgDn 翻页。");
         guide("ui:search","搜索配方","F","按 Page Up / Down 翻页。配方顶部 < > 切换机器类别组，点卡片右侧查看全部槽位。");
         guide("ui:book","原生 JEI","R / U","悬停物料或槽位，按 R 查配方、U 查用途。搜索框内加按 Alt。");
@@ -4990,6 +5005,83 @@ public final class BoardScreen extends Screen {
     public void m_7400_(List<Path> paths){
         if(state!=null&&paths.size()==1&&paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".json"))action("file",paths.get(0).toString());
     }
+    void beginSelection(String card,double x,double y,boolean extend){
+        selection.begin(card,x,y,extend);
+        drag=card;adjacencyDirty=true;
+        hoverWire="";hoverWireObj=null;branches=List.of();
+    }
+    void trackSelection(double x,double y){
+        if(!selection.active)return;
+        int oldX=selection.offsetX,oldY=selection.offsetY;
+        if(selection.framing){
+            x=Math.max(left(),Math.min(w,x));
+            y=Math.max(TOP,Math.min(bottom(),y));
+        }
+        if(!selection.track(x,y,zoom))return;
+        if(selection.framing){
+            List<String> inside=new ArrayList<>();
+            for(Box n:boxes.values()){
+                if(shown(n.id)&&selection.includes(sx(n.x),sy(n.y),sx(n.x+n.width),sy(n.y+n.height)))inside.add(n.id);
+            }
+            selection.setFrame(inside);
+            adjacencyDirty=true;
+        }else if(oldX!=selection.offsetX||oldY!=selection.offsetY){
+            translateCards(selection.offsetX-oldX,selection.offsetY-oldY);
+        }
+    }
+    void translateCards(int vx,int vy){
+        for(String id:selected){
+            Box n=boxes.get(id);
+            if(n!=null){n.x+=vx;n.y+=vy;}
+        }
+        wiresDirty=true;
+    }
+    void cancelSelection(){
+        if(!selection.active)return;
+        if(!selection.framing)translateCards(-selection.offsetX,-selection.offsetY);
+        selection.finish(true);drag=null;adjacencyDirty=true;
+    }
+    void finishSelection(){
+        List<Object> positions=new ArrayList<>();
+        if(!selection.framing&&(selection.offsetX!=0||selection.offsetY!=0)){
+            for(String id:selected){
+                Box n=boxes.get(id);
+                if(n==null)continue;
+                JsonObject original=o(n.n,"position");
+                double x=num(original,"x")+2.0*selection.offsetX,y=num(original,"y")+2.0*selection.offsetY;
+                if(Math.abs(x)>1000000||Math.abs(y)>1000000){
+                    cancelSelection();notice("移动超出画布范围，已还原");return;
+                }
+                positions.add(Map.of("id",id,"position",Map.of("x",x,"y",y)));
+            }
+        }
+        selection.finish(false);drag=null;adjacencyDirty=true;
+        if(!positions.isEmpty())action("move",positions);
+    }
+    void drawSelection(){
+        if(selection.framing&&selection.travelled){
+            int x=(int)Math.round(Math.min(selection.startX,selection.endX));
+            int y=(int)Math.round(Math.min(selection.startY,selection.endY));
+            int a=(int)Math.round(Math.abs(selection.endX-selection.startX));
+            int b=(int)Math.round(Math.abs(selection.endY-selection.startY));
+            int ink=selection.crossing()?TEAL:BLUE;
+            if(a>2&&b>2){
+                fill(x+1,y+1,x+a-1,y+b-1,(ink&0xffffff)|0x21000000);
+                fill(x,y,x+a,y+1,ink);fill(x,y+b-1,x+a,y+b,ink);
+                fill(x,y+1,x+1,y+b-1,ink);fill(x+a-1,y+1,x+a,y+b-1,ink);
+            }
+            String label=(selection.crossing()?"相交选择":"完整框选")+"  ·  "+selected.size()+" 张";
+            int bw=width(label)+12;
+            int bx=Math.max(left()+2,Math.min(w-bw-2,(int)selection.endX+8));
+            int by=Math.max(TOP+2,Math.min(bottom()-20,(int)selection.endY-21));
+            box(bx,by,bw,17,ink,0xf009151e);text(label,bx+6,by+5,ink);
+        }
+    }
+    void selectVisible(){
+        selected.clear();
+        for(String id:boxes.keySet())if(shown(id))selected.add(id);
+        adjacencyDirty=true;
+    }
     public boolean m_6375_(double rawX,double rawY,int button){
         double x=viewport.toVirtualX(rawX),y=viewport.toVirtualY(rawY);
         if(input!=null&&input.m_6375_(x,y,button))return true;
@@ -5007,49 +5099,44 @@ public final class BoardScreen extends Screen {
             else if(x<modalX||x>modalX+modalWidth||y<modalY||y>modalY+modalHeight)closePanel();
             return true;
         }
-        if(button==2){pan.startPan(x,y);return true;}
+        if(selection.active||link!=null||pan.isPanning())return true;
+        boolean canvas=x>=left()&&x<w&&y>=TOP&&y<bottom();
+        if(button==2||(button==0&&canvas&&glfwGetKey(f_96541_.m_91268_().m_85439_(),GLFW_KEY_SPACE)==GLFW_PRESS)){
+            pan.startPan(x,y);return true;
+        }
+        boolean extend=m_96637_()||m_96638_();
         if(t!=null){
             if(button==1&&t.right!=null){t.right.run();return true;}
-            if(button==0&&t.node!=null){
-                if(t.key!=null){
+            if(button==0&&t.node!=null&&canvas){
+                if(t.key!=null&&!extend){
                     if(t.output)link=t;
                     else if(t.left!=null)t.left.run();
                     return true;
                 }
-                if(m_96638_()&&selected.contains(t.node)){selected.remove(t.node);adjacencyDirty=true;return true;}
-                if(!selected.contains(t.node)&&!m_96638_())selected.clear();
-                selected.add(t.node);adjacencyDirty=true;drag=t.node;moved=false;dx=x;dy=y;return true;
+                beginSelection(t.node,x,y,extend);return true;
             }
             if(button==0&&t.left!=null){t.left.run();return true;}
         }
-        if(x>=left()&&y>=TOP&&y<bottom()){
+        if(canvas){
             if(button==1&&!hoverWire.isEmpty()){if(branches.size()>1)chooseBranch();else action("deleteEdge",hoverWire);return true;}
-            if(focusDepth==0&&!selected.isEmpty()){selected.clear();adjacencyDirty=true;}
-            pan.startPan(x,y);
+            if(button==0)beginSelection(null,x,y,extend);
+            else if(button==1)pan.startPan(x,y);
         }
         return true;
     }
     public boolean m_7979_(double a,double b,int button,double rx,double ry){
         double x=viewport.toVirtualX(a),y=viewport.toVirtualY(b);
         if(pan.handleMouseDragged(x,y,button,this))return true;
-        if(drag!=null){
-            int vx=(int)Math.round((x-dx)/zoom),vy=(int)Math.round((y-dy)/zoom);
-            dx+=vx*zoom;dy+=vy*zoom;moved|=vx!=0||vy!=0;
-            if(vx!=0||vy!=0){
-                for(String id:selected){Box n=boxes.get(id);if(n!=null){n.x+=vx;n.y+=vy;}}
-                wiresDirty=true;
-            }
-        }
+        if(button==0)trackSelection(x,y);
         return true;
     }
     public boolean m_6348_(double a,double b,int button){
         pan.stopPan();
-        if(drag!=null&&moved){
-            List<Object> positions=new ArrayList<>();
-            for(String id:selected){Box n=boxes.get(id);if(n!=null)positions.add(Map.of("id",id,"position",Map.of("x",2*n.x,"y",2*n.y)));}
-            action("move",positions);
+        if(button!=0)return true;
+        if(selection.active){
+            trackSelection(viewport.toVirtualX(a),viewport.toVirtualY(b));
+            finishSelection();return true;
         }
-        drag=null;
         if(link!=null){
             Hit from=link;link=null; Hit to=at(viewport.toVirtualX(a),viewport.toVirtualY(b));
             if(to!=null&&Objects.equals(from.node,to.node)&&Objects.equals(from.key,to.key)&&to.output){from.left.run();return true;}
@@ -5060,6 +5147,7 @@ public final class BoardScreen extends Screen {
         return true;
     }
     public boolean m_6050_(double x,double y,double delta){
+        if(selection.active||link!=null)return true;
         int dir=delta>0?-1:1;
         if(altPicker!=null){altPicker.scroll+=dir;return true;}
         if(detailView!=null){detailView.wheel(viewport.toVirtualX(x),dir);return true;}
@@ -5070,6 +5158,10 @@ public final class BoardScreen extends Screen {
     }
     public boolean m_5534_(char c,int mods){return input!=null&&input.m_5534_(c,mods);}
     public boolean m_7933_(int key,int scan,int mods){
+        if(selection.active||link!=null){
+            if(key==GLFW_KEY_ESCAPE){cancelSelection();link=null;}
+            return true;
+        }
         if((mods&GLFW_MOD_CONTROL)!=0){
             if(key==GLFW_KEY_EQUAL||key==GLFW_KEY_KP_ADD){changeUiScale(1);return true;}
             if(key==GLFW_KEY_MINUS||key==GLFW_KEY_KP_SUBTRACT){changeUiScale(-1);return true;}
@@ -5114,6 +5206,7 @@ public final class BoardScreen extends Screen {
         }
         if(title!=null){if(key==GLFW_KEY_DOWN)scroll++;if(key==GLFW_KEY_UP)scroll--;return true;}
         switch(key){
+            case GLFW_KEY_A->{if((mods&GLFW_MOD_CONTROL)!=0||m_96637_())selectVisible();else return super.m_7933_(key,scan,mods);}
             case GLFW_KEY_HOME->{resetFocus();fit();}
             case GLFW_KEY_G->toggleBus();
             case GLFW_KEY_L->localFocus((focusDepth+1)%3);

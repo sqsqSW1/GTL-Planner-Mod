@@ -9643,11 +9643,22 @@ var GTL = (() => {
         const { plans, activePlanId } = get();
         const cur = plans.find((p) => p.id === activePlanId);
         if (!cur) return;
-        const nextNodes = applyNodeChanges(changes, cur.nodes);
-        const nextPlan = { ...cur, nodes: nextNodes };
+        const positions = /* @__PURE__ */ new Map();
+        for (const change of changes) {
+          if (change.type === "position" && change.position) positions.set(change.id, change.position);
+        }
+        let changed = false;
+        const nextNodes = cur.nodes.map((node) => {
+          const pos = positions.get(node.id);
+          if (!pos || node.position.x === pos.x && node.position.y === pos.y) return node;
+          changed = true;
+          return { ...node, position: pos };
+        });
+        if (!changed) return;
+        const nextPlan = { ...cur, nodes: nextNodes, updatedAt: Date.now() };
         const nextPlans = plans.map((p) => p.id === activePlanId ? nextPlan : p);
         if (hasDragEnd) persistPlans(nextPlans, activePlanId);
-        set({ plans: nextPlans });
+        set({ plans: nextPlans, ...hasDragEnd ? { past: [...get().past.slice(-39), cur], future: [] } : {} });
       },
       onEdgesChange: (changes) => {
         const hasRemove = changes.some((c) => c.type === "remove");
@@ -10973,7 +10984,7 @@ var GTL = (() => {
       const res = s.importPlanJson(a[0]);
       if (!res.ok) throw Error(res.error);
     } else if (op === "move") {
-      for (const n of a[0]) if (!Number.isFinite(n?.position?.x) || !Number.isFinite(n?.position?.y)) throw Error("\u8282\u70B9\u4F4D\u7F6E\u65E0\u6548");
+      for (const n of a[0]) if (!Number.isFinite(n?.position?.x) || !Number.isFinite(n?.position?.y) || Math.abs(n.position.x) > 1e6 || Math.abs(n.position.y) > 1e6) throw Error("\u8282\u70B9\u4F4D\u7F6E\u65E0\u6548");
       s.onNodesChange(a[0].map((n) => ({ ...n, type: "position", dragging: false })));
       return view();
     } else if (op === "removeNodes") s.onNodesChange(a[0].map((id) => ({ type: "remove", id })));

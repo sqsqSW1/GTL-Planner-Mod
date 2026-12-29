@@ -511,7 +511,7 @@ function dispatch(op,a){
    for(const n of data.nodes)if(Math.abs(n.position?.x)>1000000||Math.abs(n.position?.y)>1000000||['__proto__','constructor','prototype'].includes(n.id))throw Error('节点位置或标识无效');
    const res=s.importPlanJson(a[0]);if(!res.ok)throw Error(res.error);
  }else if(op==='move'){
-   for(const n of a[0])if(!Number.isFinite(n?.position?.x)||!Number.isFinite(n?.position?.y))throw Error('节点位置无效');
+   for(const n of a[0])if(!Number.isFinite(n?.position?.x)||!Number.isFinite(n?.position?.y)||Math.abs(n.position.x)>1000000||Math.abs(n.position.y)>1000000)throw Error('节点位置无效');
    s.onNodesChange(a[0].map(n=>({...n,type:'position',dragging:false})));
    return view();
  }else if(op==='removeNodes')s.onNodesChange(a[0].map(id=>({type:'remove',id})));

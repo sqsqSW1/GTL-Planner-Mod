@@ -996,11 +996,23 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       const { plans, activePlanId } = get();
       const cur = plans.find((p) => p.id === activePlanId);
       if (!cur) return;
-      const nextNodes = applyNodeChanges(changes, cur.nodes as never[]) as unknown as SavedPlan['nodes'];
-      const nextPlan = { ...cur, nodes: nextNodes };
+      // A whole group is one drag. Preserve exact coordinates and skip unchanged history.
+      const positions = new Map<string, {x:number, y:number}>();
+      for (const change of changes) {
+        if (change.type === 'position' && change.position) positions.set(change.id, change.position);
+      }
+      let changed = false;
+      const nextNodes = cur.nodes.map(node => {
+        const pos = positions.get(node.id);
+        if (!pos || (node.position.x === pos.x && node.position.y === pos.y)) return node;
+        changed = true;
+        return { ...node, position: pos };
+      });
+      if (!changed) return;
+      const nextPlan = { ...cur, nodes: nextNodes, updatedAt: Date.now() };
       const nextPlans = plans.map((p) => (p.id === activePlanId ? nextPlan : p));
       if (hasDragEnd) persistPlans(nextPlans, activePlanId);
-      set({ plans: nextPlans });
+      set({ plans: nextPlans, ...(hasDragEnd ? {past:[...get().past.slice(-39),cur],future:[]} : {}) });
     },
 
     onEdgesChange: (changes) => {

@@ -13,7 +13,7 @@ import java.io.File;
 import static org.lwjgl.glfw.GLFW.*;
 @Mod.EventBusSubscriber(modid="gtlplanner")
 public class WorldHarness {
-    static int count,stage,wait,guardStage;
+    static int count,stage,wait,guardStage,previewWait;
     static long beforeReuse;
     static int worldIndexStep;
     static WorldRecipes originalIndex;
@@ -53,12 +53,43 @@ public class WorldHarness {
         }
         throw new AssertionError("recipe not found "+id);
     }
+    static final java.util.Map<String,int[]> originalLayout=new java.util.HashMap<>();
+    static java.util.Set<String> group;
+    static void pointer(BoardScreen b,int event,double x,double y){
+        double u=b.viewport.toRawX(x),v=b.viewport.toRawY(y);
+        if(event==0)b.m_6375_(u,v,0);
+        else if(event==1)b.m_7979_(u,v,0,0,0);
+        else b.m_6348_(u,v,0);
+    }
+    static void dragCard(BoardScreen b,int offsetX,int offsetY,boolean release){
+        var n=b.boxes.get(group.iterator().next());
+        double x=b.sx(n.x+24),y=b.sy(n.y+7);
+        pointer(b,0,x,y);pointer(b,1,x+offsetX*b.zoom,y+offsetY*b.zoom);
+        if(release)pointer(b,2,x+offsetX*b.zoom,y+offsetY*b.zoom);
+    }
+    static void checkPositions(BoardScreen b,int dx,int dy){
+        for(var n:b.boxes.values()){
+            var xy=originalLayout.get(n.id);
+            check(n.x==xy[0]+(group.contains(n.id)?dx:0)&&n.y==xy[1]+(group.contains(n.id)?dy:0),"move "+n.id);
+        }
+        check(BoardScreen.num(b.solve,"totalMachineCount")==39&&BoardScreen.arr(b.plan,"edges").size()==10,"unchanged line");
+    }
     static void gridTest(Minecraft mc){
         if(stage==1){
             if(mc.f_91074_==null||JeiLink.runtime==null||mc.f_91080_!=null)return;
             BoardScreen.open(null);stage=201;return;
         }
         if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending>0)return;
+        // Background calculations can complete before the preview panel's first render.
+        String expectedButton=switch(stage){
+            case 257 -> "查看配置与节电量";
+            case 261 -> "确认整线配置";
+            case 266 -> "查看工序配置";
+            default -> null;
+        };
+        if(expectedButton!=null&&b.hits.stream().noneMatch(hit->hit.left()!=null&&hit.tip()!=null&&hit.tip().startsWith(expectedButton))){
+            if(++previewWait<10)return;
+        }else previewWait=0;
         System.out.println("[GRID] "+stage+" "+b.title+" rows="+b.rows.size()+" hits="+b.hits.size()+" scroll="+b.scroll);
         if(b.title!=null){
             for(var h:b.hits){
@@ -143,7 +174,28 @@ public class WorldHarness {
             case 268 -> press(b,"确认整线配置");
             case 269 -> press(b,"写入整线配置");
             case 270 -> {check(BoardScreen.num(b.solve,"totalMachineCount")==11,"all 11 steps single");b.action("undo");}
-            case 271 -> {check(BoardScreen.num(b.solve,"totalMachineCount")==39,"restore original 39");System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+            case 271 -> {
+                check(BoardScreen.num(b.solve,"totalMachineCount")==39,"restore original 39");
+                for(var n:b.boxes.values())originalLayout.put(n.id,new int[]{n.x,n.y});
+                pointer(b,0,b.sx(-820),b.sy(48));pointer(b,1,b.sx(-410),b.sy(320));
+            }
+            case 272 -> {
+                check(b.selection.framing&&b.selected.size()==3,"frame three");
+                pointer(b,2,b.sx(-410),b.sy(320));group=java.util.Set.copyOf(b.selected);
+            }
+            case 273 -> dragCard(b,22,56,true);
+            case 274 -> {checkPositions(b,22,56);b.action("undo");}
+            case 275 -> {checkPositions(b,0,0);b.action("redo");}
+            case 276 -> {checkPositions(b,22,56);dragCard(b,-14,28,false);b.m_7933_(GLFW_KEY_ESCAPE,0,0);checkPositions(b,22,56);}
+            case 277 -> {b.m_7933_(GLFW_KEY_A,0,GLFW_MOD_CONTROL);check(b.selected.size()==11,"select all");}
+            case 278 -> {pointer(b,0,b.sx(-410),b.sy(48));pointer(b,1,b.sx(-660),b.sy(332));}
+            case 279 -> {
+                check(b.selection.framing&&b.selected.equals(group),"crossing selection");
+                pointer(b,2,b.sx(-660),b.sy(332));b.action("undo");
+            }
+            case 280 -> {checkPositions(b,0,0);pointer(b,0,b.sx(-410),b.sy(48));pointer(b,2,b.sx(-410),b.sy(48));check(b.selected.isEmpty(),"clear");
+                System.out.println("[GRID] PASS");stage=12;mc.m_91395_();return;}
+
         }
         stage++;
     }

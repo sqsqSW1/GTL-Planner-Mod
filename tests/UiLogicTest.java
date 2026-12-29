@@ -269,7 +269,36 @@ public class UiLogicTest {
         System.out.println("MENU GRID PASS "+checks+" scroll bounds + mixed band, fixed tabs, UiIcons, UiCharts ("+donut.spanCount()+" spans) & AltPicker");
     }
 
+    static void checkSelection(){
+        CanvasSelection c=new CanvasSelection();
+        c.begin("A",1,1,false);c.finish(false);
+        c.begin("B",1,1,true);c.finish(false);
+        eq(Set.of("A","B"),c.ids,"extend card");
+        c.begin("A",1,1,true);c.finish(false);
+        eq(Set.of("B"),c.ids,"toggle card");
+        c.begin(null,10,100,true);
+        req(!c.track(11,99,.6),"ignore tiny movements");
+        c.track(100,10,.6);
+        req(c.includes(10,10,100,100)&&!c.includes(9,10,100,100),"enclosure");
+        c.setFrame(Set.of("A"));eq(Set.of("A","B"),c.ids,"union");
+        c.setFrame(Set.of("C"));eq(Set.of("C","B"),c.ids,"shrink selection");
+        c.finish(true);eq(Set.of("B"),c.ids,"cancel selection");
+        c.begin(null,100,10,false);c.track(30,60,.6);
+        req(c.includes(20,20,31,55)&&!c.includes(0,20,30,55),"cross and edge touch");
+        c.setFrame(Set.of("A","B"));c.finish(false);
+        for(double z:new double[]{.08,.25,.5,1,1.15,2,3}){
+            c.begin("A",23,56,true);
+            for(int i=0;i<40;i++)c.track(23+i*.75,56+i*.333,z);
+            c.track(23+100*z,56-53*z,z);
+            eq(100,c.offsetX,"total dx");eq(-53,c.offsetY,"total dy");
+            c.finish(false);eq(Set.of("A","B"),c.ids,"drag keeps group");
+        }
+        c.begin(null,1,1,false);c.finish(false);req(c.ids.isEmpty(),"blank click");
+        System.out.println("SELECTION PASS enclosure, crossing, additive, toggle, cancel, blank, rigid offsets at 7 zooms");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkSelection();
         checkMenuGrid();
         checkBus();
         checkLayout();
