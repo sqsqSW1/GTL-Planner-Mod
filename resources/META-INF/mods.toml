@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="See notices/THIRD-PARTY.txt"
 [[mods]]
 modId="gtlplanner"
-version="0.10.0"
+version="0.10.1"
 displayName="GTL Planner | GTL 产线规划器"
 displayTest="IGNORE_ALL_VERSION"
 description='''GTL 1.4.5.5 原生客户端产线规划，JEI 配方联动与自动配平。'''

@@ -69,7 +69,12 @@ export class GtlDataset {
     ]);
     const rawMachines = catalog.machines;
     for (let i = 0; i < rawMachines.length; i++) {
-      const baseM = machineRules(rawMachines[i]);
+      // GTRecipeTypes.FURNACE_RECIPES proxies vanilla smelting. Keep the source ID
+      // and include the alias in the machine model so validation and reload agree.
+      const machine = machineRules(rawMachines[i]);
+      const baseM = machine.types.includes('gtceu:electric_furnace') && !machine.types.includes('minecraft:smelting')
+        ? { ...machine, types: [...machine.types, 'minecraft:smelting'] }
+        : machine;
       const m =
         CONVERSION_MACHINES.has(baseM.id) && !baseM.types.includes('gtceu:em_resonance_conversion_field')
           ? { ...baseM, types: [...baseM.types, 'gtceu:em_resonance_conversion_field'] }
@@ -264,6 +269,7 @@ export class GtlDataset {
   }
   getDefaultMachineForRecipe(r: CatalogRecipe, maxTier = 14): CatalogMachine | undefined {
     const list = this.candidates(r, maxTier);
+    if (r.t === 'minecraft:smelting') return list.find(m => m.id === 'minecraft:furnace') ?? list[0];
     const reqTemp = Number(r.data?.ebf_temp || 0);
     if (r.t === 'gtceu:em_resonance_conversion_field') {
       return (

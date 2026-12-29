@@ -77,7 +77,7 @@ public class WorldHarness {
     static void gridTest(Minecraft mc){
         if(stage==1){
             if(mc.f_91074_==null||JeiLink.runtime==null||mc.f_91080_!=null)return;
-            BoardScreen.open(null);stage=201;return;
+            BoardScreen.open(null);stage=Boolean.getBoolean("gtlp.smelting")?301:201;return;
         }
         if(!(mc.f_91080_ instanceof BoardScreen b)||b.pending>0)return;
         // Background calculations can complete before the preview panel's first render.
@@ -99,6 +99,24 @@ public class WorldHarness {
         }
         if(stage>201)shot(mc,stage);
         switch(stage){
+            case 301 -> b.action("createPlan","钙粉烧炼");
+            case 302 -> b.machines("gtceu:smelting/dust_calcium__demagnetize_from_dust",null,"",false);
+            case 303 -> {
+                check(b.rows.size()==22,"21 smelting machines plus auto");
+                b.rows.stream().filter(r->r.text().equals("进阶熔炉")).findFirst().orElseThrow().click().run();
+            }
+            case 304 -> {
+                var n=b.boxes.values().iterator().next();
+                check(BoardScreen.s(n.d,"machineId").equals("gtceu:advanced_multi_smelter"),"advanced");
+                b.action("updateMachineConfig",n.id,java.util.Map.of("pinnedCount",1));
+            }
+            case 305 -> {
+                var n=b.boxes.values().iterator().next();
+                var ph=BoardScreen.o(n.z,"physics");
+                check(BoardScreen.num(ph,"actualEUt")==8192&&BoardScreen.num(ph,"totalParallel")==256&&BoardScreen.num(ph,"actualDuration")==25,"coil batch");
+                b.configure(n);
+            }
+            case 306 -> {System.out.println("[GRID] SMELTING PASS");stage=12;mc.m_91395_();return;}
             case 201 -> {check(b.boxes.size()==4,"four machines");b.capacityPanel();}
             case 202 -> {check(b.rows.stream().filter(r->r.kind()==MenuGrid.Kind.METER).count()==4,"four load cards");press(b,"按已建台数上限");}
             case 203 -> {check(BoardScreen.isCapacityMode(b.solve),"mode");b.capacityPanel();}

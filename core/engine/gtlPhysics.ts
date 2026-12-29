@@ -389,6 +389,10 @@ export function computeMachinePhysics(
   explain = true,
 ): MachinePhysicsResult {
   if (m) m = machineRules(m);
+  // Conversion is per machine. Never mutate the shared recipe or change its persisted ID.
+  const smelting = r.t === 'minecraft:smelting';
+  if (smelting && m?.types.includes('gtceu:electric_furnace'))
+    r = { ...r, t: 'gtceu:electric_furnace', eu: 4 };
   const base = r.eu || 0,
     gen = r.eup || 0,
     rawD = Math.max(1, r.d || 1);
@@ -485,6 +489,11 @@ export function computeMachinePhysics(
       rawD + ' t × ' + formatNumber(maintMul, 4) + ' (' + formatNumber(1 / maintMul, 2) + '×) → ' + d + ' t',
     );
   }
+  if (smelting && r.t === 'gtceu:electric_furnace') {
+    explain && step('烧炼转电炉', '基础 4 EU/t · 原配方 ' + rawD + ' t');
+    if (id === 'gtladditions:helioflare_power_forge')
+      return fail('需伪恒星主机与无线供电参数，暂不计算该模块的烧炼产能');
+  }
   if (multiOnlyLaser(m) && amps < 256) return fail('需要激光仓，请设置对应总安培');
   if (profile === 'crafting' || r.t === 'minecraft:crafting' || r.t === 'minecraft:smelting') {
     if (r.t === 'minecraft:campfire_cooking') {
@@ -558,6 +567,13 @@ export function computeMachinePhysics(
     const oc = c.steamOC ?? -1,
       basic = ['gtceu:steam_grinder', 'gtceu:steam_oven'].includes(id);
     if (base > (m.multi && !basic && oc >= 0 ? 128 : 32)) return fail('超过蒸汽设备配方等级');
+    if (id === 'gtceu:dimensionally_transcendent_steam_oven' && r.t === 'gtceu:electric_furnace') {
+      const par = Math.min(524288, c.availableCrafts || 524288);
+      const flow = Math.ceil(Math.max(1, Math.floor(base * 0.01)) * par * 0.5 * 3 ** Math.max(0, oc));
+      p.auxiliary = { 'gtceu:steam': flow * 20 };
+      explain && step('超维度蒸汽熔炉', par + ' 路 · 1 t · 蒸汽 ' + flow + ' L/t');
+      return finish(1, par);
+    }
     if (!base || id.includes('dimensionally')) return fail('未核实此蒸汽工艺，暂不估算');
     const par = m.multi ? (large ? 64 : 8) : 1;
     const ticks = !m.multi
@@ -708,9 +724,12 @@ export function computeMachinePhysics(
       : strip
         ? stripMax
         : (fuxi || ice || id.includes('syphon') ? c.parallelLimit : coilPar) * threads;
-    const batch = c.batchSize ?? 1;
+    const batch = core
+      ? Math.min(c.batchSize ?? limit, c.availableCrafts || Infinity)
+      : c.batchSize ?? 1;
+    if (core) explain && step('线圈并行', coil.temperature + ' K · ' + coilPar + ' × 64 = ' + formatExactInt(limit) + ' 份/批');
     if (batch > limit) return fail('本轮超过并行上限 ' + formatExactInt(limit));
-    const total = base * d * batch * (strip ? 4 : ice && c.heatCapacitor ? 0.35 : 1);
+    const total = base * (core ? rawD * maintMul : d) * batch * (strip ? 4 : ice && c.heatCapacitor ? 0.35 : 1);
     const duration = core
       ? Math.floor(Math.max(minTicks, total / power))
       : Math.round(Math.max(minTicks, total / power));
@@ -816,7 +835,7 @@ export function computeMachinePhysics(
     const start = 4 * Math.max(1, Math.floor(par / 8 / discount));
     if (start > power) return fail('多重熔炉供电不足');
     eu = start;
-    ticks = 256;
+    ticks = Math.max(1, Math.floor(256 * maintMul));
 
     while (
       eu * 4 <= power &&
@@ -829,7 +848,7 @@ export function computeMachinePhysics(
     }
     p.actualEUt = eu;
     p.adjustedBaseEUt = start;
-    p.adjustedBaseDuration = 256;
+    p.adjustedBaseDuration = Math.max(1, Math.floor(256 * maintMul));
     explain && step('多重熔炉', par + ' 路 · ' + eu + ' EU/t');
     return finish(ticks, par);
   }

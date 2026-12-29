@@ -1259,6 +1259,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
               ...((patch.amps != null || patch.voltageTier != null || patch.hatchCount != null)
                 ? {energyLinked:null, energyLinkedHatches:null, laserLinked:null, laserLinkedHatches:null} : {}),
               ...patch,
+              ...(patch.batchSize === 0 && cfg.machineId === 'gtceu:advanced_multi_smelter' ? {batchSize: undefined} : {}),
             },
           };
         });

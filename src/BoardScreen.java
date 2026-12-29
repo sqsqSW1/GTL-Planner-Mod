@@ -1496,7 +1496,9 @@ public final class BoardScreen extends Screen {
                 else if(isPreview)mt.append(" [无目标预览]");
             }
             int dispLim=expCard?(int)num(expNode,"parallelLimit"):(int)num(d,"parallelLimit");
-            mt.append("\n单机并行: ").append(fmt(num(ph,"totalParallel"))).append("（上限 ").append(fmt(dispLim)).append("） · ").append(fmt(num(ph,"actualDuration"))).append("t · ").append(fmt(num(ph,"actualEUt"))).append(" EU/t");
+            mt.append("\n单机并行: ").append(fmt(num(ph,"totalParallel")));
+            if(yes(info,"parallel"))mt.append("（仓上限 ").append(fmt(dispLim)).append("）");
+            mt.append(" · ").append(fmt(num(ph,"actualDuration"))).append("t · ").append(fmt(num(ph,"actualEUt"))).append(" EU/t");
             mt.append("\n配平依据: ").append(expCard?s(expansion,"operatingConditionLabel"):basisShortLabel(solve));
             mt.append(hatchTip);
             if(!s(z,"statusMessage").isEmpty()||!s(ph,"error").isEmpty())mt.append("\n").append(s(z,"statusMessage")).append(" ").append(s(ph,"error"));
@@ -3255,7 +3257,8 @@ public final class BoardScreen extends Screen {
             };
             if(!change&&!arr(v,"rows").isEmpty())row("自动选择并加入规划",TEAL,"",()->add.accept(null),null);
             for(var entry:arr(v,"rows")){
-                JsonObject m=entry.getAsJsonObject();String id=s(m,"id");tile(id,s(m,"name"),id,WHITE,id,()->add.accept(id));
+                JsonObject m=entry.getAsJsonObject();String id=s(m,"id");boolean host=id.equals("gtladditions:helioflare_power_forge")&&rid.contains(":smelting/");
+                tile(id,s(m,"name"),host?"需伪恒星主机 · 暂不计算":id,host?AMBER:WHITE,id,()->add.accept(id));
             }
             if(rows.isEmpty())info("当前科技上限下没有可用机型，请调整上限。");
         },"machines",rid);
@@ -3519,6 +3522,10 @@ public final class BoardScreen extends Screen {
         menu("专用参数   /   仅对应机型生效");
         for(String pair:("hatchCount:同档供电仓数量:1 fusionHatches:聚变能源仓:16 availableCwu:可用算力:1 labUpgrade:实验室升级:0 swarmCount:蜂群数量:1 steamOC:蒸汽超频:0 elevatorTier:电梯等级:8 moduleTier:模块等级:1 robotCount:机器人:0 batchSize:批处理份数:1 minimumTicks:最低耗时:20 extraThreads:额外线程:0 astralArrays:星阵等级:0 astralArrayCount:嵌入星阵数:0 rotorPower:转子功率:100 rotorEfficiency:转子效率:100").split(" ")){
             var p=pair.split(":");String k=p[0];double old=b.d.has(k)?num(b.d,k):Double.parseDouble(p[2]);
+            if(k.equals("batchSize")&&s(b.d,"machineId").equals("gtceu:advanced_multi_smelter")){
+                command("ui:wrench","批处理份数",b.d.has(k)?fmt(old):"自动 · 线圈上限",BLUE,"",()->number("批处理份数（0 恢复自动）",b.d.has(k)?old:0,n->patch(b,k,n)));
+                continue;
+            }
             if(k.equals("hatchCount")){
                 if(num(b.info,"energyMax")>=2||num(b.info,"laserMax")>=2)
                     row(p[1]+"     "+fmt(old),()->choose(p[1],new String[]{"1","2"},v->patch(b,k,Integer.parseInt(v))));
@@ -4977,7 +4984,7 @@ public final class BoardScreen extends Screen {
         text("点击柱条、环形扇区或图例定位机器 / 设目标  ·  D 打开看板  ·  Esc 关闭",x+pad,y+b-12,MUTED);
     }
     void help(){
-        menu("GTL Planner  0.10.0   /   快捷操作");
+        menu("GTL Planner  0.10.1   /   快捷操作");
         card(ACTION,"产线图表看板","柱状图与环形图","D",BLUE,"打开净产出/输入排行、工序负载柱状图与耗电占比环形图",this::dashboardPanel,"ui:gauge",null,-1);
         card(ACTION,"局部聚焦","一层 / 两层","L",TEAL,"先选中机器，Esc 退出聚焦",()->{closePanel();localFocus((focusDepth+1)%3);},"ui:focus",null,-1);
         card(ACTION,"智能扩产","查看产能缺口","E",GOLD,"",this::startOrOpenExpansion,"ui:rocket",null,-1);

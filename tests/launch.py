@@ -14,6 +14,7 @@ shutil.copy(jar,game/'mods'/jar.name)
 names={'version_name':mc.name,'library_directory':str(lib),'classpath_separator':';','classpath':';'.join(map(str,libs()+[mc/(mc.name+'.jar')])),'game_directory':str(game),'assets_root':str(home/'assets'),'assets_index_name':j['assets'],'auth_player_name':'PlannerTest','auth_uuid':'11111111111141118111111111111111','auth_access_token':'0','user_type':'legacy','version_type':'release','natives_directory':str(game/'natives'),'launcher_name':'PlannerTest','launcher_version':'1','clientid':'0','auth_xuid':'0'}
 def sub(s):return re.sub(r'\$\{([a-z_]+)\}',lambda m:names[m[1]],s)
 args=['-Dfile.encoding=UTF-8','-Xms1G','-Xmx5800m','-XX:+UseG1GC','-Djava.net.preferIPv4Stack=true','-Dforge.logging.console.level=info','-Dgtlp.harness=true']
+if '--smelting' in sys.argv:args.append('-Dgtlp.smelting=true')
 if '--grid' in sys.argv:args.append('-Dgtlp.grid=true')
 if '--audit' in sys.argv:args.append('-Dgtlp.audit=true')
 if '--combined' in sys.argv or '--audit' in sys.argv:args.append('-Dgtlp.combined=true')

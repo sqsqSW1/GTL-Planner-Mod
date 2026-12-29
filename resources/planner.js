@@ -4728,6 +4728,9 @@ var GTL = (() => {
   var fakeTier = (v) => v < 32 ? 0 : 1 + Math.floor(Math.log2(Math.floor(v / 32)) / 2);
   function computeMachinePhysics(r, m, c, explain = true) {
     if (m) m = machineRules(m);
+    const smelting = r.t === "minecraft:smelting";
+    if (smelting && m?.types.includes("gtceu:electric_furnace"))
+      r = { ...r, t: "gtceu:electric_furnace", eu: 4 };
     const base = r.eu || 0, gen = r.eup || 0, rawD = Math.max(1, r.d || 1);
     const rawMaint = c.maintenanceDurationMultiplier;
     const maintMul = m?.multi && structures[m.id]?.[4] && !(gen && !base) && !r.data?.duration_is_total_cwu && typeof rawMaint === "number" && Number.isFinite(rawMaint) && rawMaint > 0 && Math.abs(rawMaint - 1) > 1e-9 ? rawMaint : 1;
@@ -4797,6 +4800,11 @@ var GTL = (() => {
         rawD + " t \xD7 " + formatNumber(maintMul, 4) + " (" + formatNumber(1 / maintMul, 2) + "\xD7) \u2192 " + d + " t"
       );
     }
+    if (smelting && r.t === "gtceu:electric_furnace") {
+      explain && step("\u70E7\u70BC\u8F6C\u7535\u7089", "\u57FA\u7840 4 EU/t \xB7 \u539F\u914D\u65B9 " + rawD + " t");
+      if (id === "gtladditions:helioflare_power_forge")
+        return fail("\u9700\u4F2A\u6052\u661F\u4E3B\u673A\u4E0E\u65E0\u7EBF\u4F9B\u7535\u53C2\u6570\uFF0C\u6682\u4E0D\u8BA1\u7B97\u8BE5\u6A21\u5757\u7684\u70E7\u70BC\u4EA7\u80FD");
+    }
     if (multiOnlyLaser(m) && amps < 256) return fail("\u9700\u8981\u6FC0\u5149\u4ED3\uFF0C\u8BF7\u8BBE\u7F6E\u5BF9\u5E94\u603B\u5B89\u57F9");
     if (profile === "crafting" || r.t === "minecraft:crafting" || r.t === "minecraft:smelting") {
       if (r.t === "minecraft:campfire_cooking") {
@@ -4854,6 +4862,13 @@ var GTL = (() => {
       const hp = id.includes(":hp_"), large = id.includes(":large_steam_");
       const oc = c.steamOC ?? -1, basic = ["gtceu:steam_grinder", "gtceu:steam_oven"].includes(id);
       if (base > (m.multi && !basic && oc >= 0 ? 128 : 32)) return fail("\u8D85\u8FC7\u84B8\u6C7D\u8BBE\u5907\u914D\u65B9\u7B49\u7EA7");
+      if (id === "gtceu:dimensionally_transcendent_steam_oven" && r.t === "gtceu:electric_furnace") {
+        const par3 = Math.min(524288, c.availableCrafts || 524288);
+        const flow2 = Math.ceil(Math.max(1, Math.floor(base * 0.01)) * par3 * 0.5 * 3 ** Math.max(0, oc));
+        p.auxiliary = { "gtceu:steam": flow2 * 20 };
+        explain && step("\u8D85\u7EF4\u5EA6\u84B8\u6C7D\u7194\u7089", par3 + " \u8DEF \xB7 1 t \xB7 \u84B8\u6C7D " + flow2 + " L/t");
+        return finish(1, par3);
+      }
       if (!base || id.includes("dimensionally")) return fail("\u672A\u6838\u5B9E\u6B64\u84B8\u6C7D\u5DE5\u827A\uFF0C\u6682\u4E0D\u4F30\u7B97");
       const par2 = m.multi ? large ? 64 : 8 : 1;
       const ticks2 = !m.multi ? d * (hp ? 1 : 2) : basic ? d * 1.5 : d * (large ? 0.5 : 1) / 2 ** Math.max(0, oc);
@@ -4979,9 +4994,10 @@ var GTL = (() => {
         (1536 + Math.floor(Math.max(coil.temperature - 21600, 0) / 1200) * 300) * (n ? 2 ** (6 + 10 * ((n - 1) / 184) ** 2) : 1)
       );
       const limit2 = ore ? Number.MAX_SAFE_INTEGER : strip ? stripMax : (fuxi || ice || id.includes("syphon") ? c.parallelLimit : coilPar) * threads;
-      const batch = c.batchSize ?? 1;
+      const batch = core ? Math.min(c.batchSize ?? limit2, c.availableCrafts || Infinity) : c.batchSize ?? 1;
+      if (core) explain && step("\u7EBF\u5708\u5E76\u884C", coil.temperature + " K \xB7 " + coilPar + " \xD7 64 = " + formatExactInt(limit2) + " \u4EFD/\u6279");
       if (batch > limit2) return fail("\u672C\u8F6E\u8D85\u8FC7\u5E76\u884C\u4E0A\u9650 " + formatExactInt(limit2));
-      const total = base * d * batch * (strip ? 4 : ice && c.heatCapacitor ? 0.35 : 1);
+      const total = base * (core ? rawD * maintMul : d) * batch * (strip ? 4 : ice && c.heatCapacitor ? 0.35 : 1);
       const duration = core ? Math.floor(Math.max(minTicks, total / power)) : Math.round(Math.max(minTicks, total / power));
       if (duration > INT_MAX) return fail("\u6279\u6B21\u8D85\u51FA\u65F6\u957F\u8303\u56F4\uFF0C\u8BF7\u51CF\u5C11\u672C\u8F6E\u4EFD\u6570");
       p.actualEUt = Math.min(power, Math.floor(total / minTicks));
@@ -5051,7 +5067,7 @@ var GTL = (() => {
       const start = 4 * Math.max(1, Math.floor(par2 / 8 / discount));
       if (start > power) return fail("\u591A\u91CD\u7194\u7089\u4F9B\u7535\u4E0D\u8DB3");
       eu = start;
-      ticks = 256;
+      ticks = Math.max(1, Math.floor(256 * maintMul));
       while (eu * 4 <= power && ticks >= 2 && p.ocCount < fakeTier(power) - Math.max(1, getTierForVoltage(start))) {
         p.ocCount++;
         eu *= 4;
@@ -5059,7 +5075,7 @@ var GTL = (() => {
       }
       p.actualEUt = eu;
       p.adjustedBaseEUt = start;
-      p.adjustedBaseDuration = 256;
+      p.adjustedBaseDuration = Math.max(1, Math.floor(256 * maintMul));
       explain && step("\u591A\u91CD\u7194\u7089", par2 + " \u8DEF \xB7 " + eu + " EU/t");
       return finish(ticks, par2);
     }
@@ -8666,7 +8682,8 @@ var GTL = (() => {
       ]);
       const rawMachines = catalog.machines;
       for (let i = 0; i < rawMachines.length; i++) {
-        const baseM = machineRules(rawMachines[i]);
+        const machine = machineRules(rawMachines[i]);
+        const baseM = machine.types.includes("gtceu:electric_furnace") && !machine.types.includes("minecraft:smelting") ? { ...machine, types: [...machine.types, "minecraft:smelting"] } : machine;
         const m = CONVERSION_MACHINES.has(baseM.id) && !baseM.types.includes("gtceu:em_resonance_conversion_field") ? { ...baseM, types: [...baseM.types, "gtceu:em_resonance_conversion_field"] } : baseM;
         this.machinesById.set(m.id, m);
         const types = m.types;
@@ -8841,6 +8858,7 @@ var GTL = (() => {
     }
     getDefaultMachineForRecipe(r, maxTier = 14) {
       const list = this.candidates(r, maxTier);
+      if (r.t === "minecraft:smelting") return list.find((m) => m.id === "minecraft:furnace") ?? list[0];
       const reqTemp = Number(r.data?.ebf_temp || 0);
       if (r.t === "gtceu:em_resonance_conversion_field") {
         return list.find((m) => m.id === "gtladditions:subatomic_transmutatioon_core") ?? list.find((m) => m.id === "gtceu:large_block_conversion_room") ?? list[0];
@@ -9868,7 +9886,8 @@ var GTL = (() => {
                 coilCount: cfg2.coilCount,
                 ...patch.machineId ? validParts(ds.catalog, ds.machinesById.get(patch.machineId), cfg2, r) : {},
                 ...patch.amps != null || patch.voltageTier != null || patch.hatchCount != null ? { energyLinked: null, energyLinkedHatches: null, laserLinked: null, laserLinkedHatches: null } : {},
-                ...patch
+                ...patch,
+                ...patch.batchSize === 0 && cfg2.machineId === "gtceu:advanced_multi_smelter" ? { batchSize: void 0 } : {}
               }
             };
           });
